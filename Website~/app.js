@@ -862,6 +862,8 @@
       dev.forEach(function (r, i) { row(r, i, devList); });
       setText('#dl-dev-n', String(dev.length));
       devBox.hidden = !dev.length;
+      // Open on first show when a Dev build is the newest release, so a new beta is not missed.
+      if (!devBox._set) { devBox._set = true; devBox.open = !!d.releases[0] && isDev(d.releases[0]); }
     }
     var hiddenN = Math.max(0, stable.length - SHOW);
     if (more) {
