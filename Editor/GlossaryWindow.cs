@@ -262,12 +262,6 @@ namespace Avistry.Textures
         void ShowMenu(Rect anchor)
         {
             var menu = new GenericMenu();
-            int toasts = AvatarTextureWindow.LearnToastPrefs.Mode;
-            menu.AddItem(new GUIContent(Loc.T("Show toasts/Automatic (on in Simple, off in Advanced)")), toasts < 0, () => AvatarTextureWindow.LearnToastPrefs.Mode = -1);
-            menu.AddItem(new GUIContent(Loc.T("Show toasts/Always")), toasts == 1, () => AvatarTextureWindow.LearnToastPrefs.Mode = 1);
-            menu.AddItem(new GUIContent(Loc.T("Show toasts/Never")), toasts == 0, () => AvatarTextureWindow.LearnToastPrefs.Mode = 0);
-            menu.AddItem(new GUIContent(Loc.T("Show dots on new info icons")), StudioGUI.ShowDots, () => StudioGUI.ShowDots = !StudioGUI.ShowDots);
-            menu.AddSeparator("");
             menu.AddItem(new GUIContent(Loc.T("I know Unity already")), false, () => Learn.MarkTierDone(1));
             menu.AddItem(new GUIContent(Loc.T("A–Z order/By tier")), !_sortByName, () => { _sortByName = false; Repaint(); });
             menu.AddItem(new GUIContent(Loc.T("A–Z order/By name")), _sortByName, () => { _sortByName = true; Repaint(); });
@@ -275,15 +269,17 @@ namespace Avistry.Textures
             if (Learn.HasBackup) menu.AddItem(new GUIContent(Loc.T("Bring back my skill progress")), false, BringBack);
             else menu.AddDisabledItem(new GUIContent(Loc.T("Bring back my skill progress")));
             menu.AddItem(new GUIContent(Loc.T("Reset skill progress…")), false, ResetProgress);
-            menu.AddSeparator("");
-            OnlineGuide.AddMenu(menu, null);
-            menu.AddSeparator("");
-            menu.AddItem(new GUIContent(Loc.T("Validate glossary")), false, () => EditorApplication.ExecuteMenuItem("Tools/Avistry/Validate glossary"));
+            if (GlossaryValidator.ForMaintainers)
+            {
+                menu.AddSeparator("");
+                menu.AddItem(new GUIContent(Loc.T("Validate glossary")), false, () => EditorApplication.ExecuteMenuItem("Tools/Avistry/Developer/Validate glossary"));
+            }
             menu.DropDown(anchor);
         }
 
         void ResetProgress()
         {
+            // The backup lives only until Unity closes, so this still asks first.
             if (!StudioDialog.Ask(Loc.T("Reset your skill progress?"),
                     Loc.T("This clears what you've read and done on this computer. Your textures, layers and saves aren't touched."),
                     Loc.T("Reset"), Loc.T("Cancel"))) return;

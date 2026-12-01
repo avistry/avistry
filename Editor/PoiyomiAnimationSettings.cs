@@ -34,8 +34,17 @@ namespace Avistry.Textures
 
         internal static bool IsMarked(Material material, string property)
         {
-            string flag = material.GetTag(property + "Animated", false, "");
-            return flag == "1" || flag == "2";
+            return IsAnimatedFlag(material.GetTag(property + "Animated", false, ""));
+        }
+
+        // Thry's lock step keeps a property live for any non-empty tag other than "0", not only "1" and "2".
+        static bool IsAnimatedFlag(string flag) => flag.Length != 0 && flag != "0";
+
+        // Marks a property so the next lock keeps it animatable; callers pass an unlocked, editable material and own Undo.
+        internal static void Mark(Material material, string property)
+        {
+            if (material == null || !material.HasProperty(property) || IsMarked(material, property)) return;
+            material.SetOverrideTag(property + "Animated", "1");
         }
 
         internal static void ClearMark(Material material, Setting setting)
@@ -70,7 +79,7 @@ namespace Avistry.Textures
                 if (!renamed)
                 {
                     string flag = material.GetTag(property + "Animated", false, "");
-                    if (flag != "1" && flag != "2") continue;
+                    if (!IsAnimatedFlag(flag)) continue;
                     if (flag == "2" && ending != null && material.HasProperty(property + ending)) continue;
                     renamed = !locked && flag == "2";
                 }

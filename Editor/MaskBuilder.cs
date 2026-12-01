@@ -65,19 +65,6 @@ namespace Avistry.Textures
                 .ToList();
         }
 
-        public static Texture2D Create(Material mat, EmptySlot slot, Texture reference, MeshUV uv, ICollection<int> onlyIslands)
-            => Create(mat, slot, reference, uv, onlyIslands, null, null, out _);
-
-        internal static Texture2D Create(Material mat, EmptySlot slot, Texture reference, MeshUV uv, ICollection<int> onlyIslands,
-            System.Func<bool> canAssign, System.Action beginAssignment, out bool assigned)
-        {
-            assigned = false;
-            if (mat == null || slot == null) return null;
-            var size = Dimensions(reference);
-            var png = EncodeMask(size.x, size.y, slot.startsWhite, uv, onlyIslands, default);
-            return ImportAndAssign(mat, slot, reference, size, png, canAssign, beginAssignment, out assigned);
-        }
-
         internal static Vector2Int Dimensions(Texture reference)
         {
             int rw = reference != null ? reference.width : 1024, rh = reference != null ? reference.height : 1024;

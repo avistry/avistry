@@ -651,10 +651,15 @@
     };
   }
 
+  function isDev(r) { return !!r.prerelease || String(r.version || '').indexOf('-') >= 0; }
+
   function fromReleases(d) {
     if (!d || !d.releases || !d.releases.length) throw new Error('no releases');
     state.releases = d;
-    var L = d.releases.filter(function (r) { return r.version === d.latest; })[0] || d.releases[0], files = {};
+    // Buttons and version labels always point at the newest Stable version, never a Dev build.
+    var stable = d.releases.filter(function (r) { return !isDev(r); });
+    var L = stable.filter(function (r) { return r.version === d.latest; })[0] || stable[0], files = {};
+    if (!L) throw new Error('no stable release');
     (L.files || []).forEach(function (f) { files[f.kind] = f.url; });
     return { version: L.version, date: L.date, releaseUrl: L.url, unitypackage: files.unitypackage, zip: files.zip,
       sha256: L.sha256 || {}, virustotal: L.virustotal || {} };
@@ -668,6 +673,7 @@
         return fetch('latest.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
       })
       .then(function (d) {
+        if (d && isDev(d)) throw new Error('dev build');
         d = normalizeRelease(d);
         if (d && typeof d.version === 'string' && /^\d+\.\d+\.\d+/.test(d.version)) {
           state.release = d;
@@ -806,13 +812,15 @@
     list.textContent = '';
     var SHOW = 4, more = $('#dl-more'), open = !!list._open;
     function icon(id) { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#' + id); s.appendChild(u); return s; }
-    d.releases.forEach(function (r, i) {
-      var li = mk('li', 'dl-row' + (r.version === d.latest ? ' is-latest' : ''));
-      if (i >= SHOW && !open) li.hidden = true;
+    var stable = d.releases.filter(function (r) { return !isDev(r); }), dev = d.releases.filter(isDev);
+    function row(r, i, into) {
+      var latest = !isDev(r) && r.version === d.latest;
+      var li = mk('li', 'dl-row' + (latest ? ' is-latest' : ''));
+      if (into === list && i >= SHOW && !open) li.hidden = true;
       var head = mk('div', 'dl-row-h');
       head.appendChild(mk('b', 'dl-row-v tnum', 'v' + r.version));
-      if (r.version === d.latest) head.appendChild(mk('span', 'tag tag--new', t('dl.newest') || 'Latest'));
-      else if (r.prerelease) head.appendChild(mk('span', 'tag', t('dl.pre') || 'Pre-release'));
+      if (latest) head.appendChild(mk('span', 'tag tag--new', t('dl.newest') || 'Latest'));
+      else if (isDev(r)) head.appendChild(mk('span', 'tag', t('dl.pre') || 'Pre-release'));
       var meta = mk('span', 'dl-row-d tnum', formatDate(r.date, true));
       head.appendChild(meta);
       if (typeof r.downloads === 'number') {
@@ -844,9 +852,18 @@
         links.appendChild(na);
       }
       li.appendChild(links);
-      list.appendChild(li);
-    });
-    var hiddenN = Math.max(0, d.releases.length - SHOW);
+      into.appendChild(li);
+    }
+    stable.forEach(function (r, i) { row(r, i, list); });
+    // Dev builds sit in their own closed group so the newest Stable version stays at the top of the page.
+    var devBox = $('#dl-dev'), devList = $('#dl-dev-list');
+    if (devBox && devList) {
+      devList.textContent = '';
+      dev.forEach(function (r, i) { row(r, i, devList); });
+      setText('#dl-dev-n', String(dev.length));
+      devBox.hidden = !dev.length;
+    }
+    var hiddenN = Math.max(0, stable.length - SHOW);
     if (more) {
       more.hidden = open || !hiddenN;
       more.textContent = fmt(t('dl.older') || 'Show {n} older versions', { n: hiddenN });

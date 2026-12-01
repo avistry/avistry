@@ -38,11 +38,13 @@ namespace Avistry.Textures
         [SerializeField] OutputMode _outputMode = OutputMode.DuplicateMaterial;
         [SerializeField] bool _dither = true;
         [SerializeField] bool _foldHelp;
-        [SerializeField] bool _foldBrushAdvanced;
+        // Not serialised: the fold starts closed in every session so the Paint tab stays short.
+        [NonSerialized] bool _foldBrushAdvanced;
         [SerializeField] bool _focusWhilePainting = true;
         [SerializeField] float _panelWidth = 300f;
         [SerializeField] float _canvasHeightFraction = 0.45f;
         [SerializeField] string _newBrushName = "";
+        [SerializeField] ModuleShellState _shellState;
 
         Material _material;
         Renderer _builtRenderer;
@@ -65,7 +67,7 @@ namespace Avistry.Textures
         enum Tab { Target = 0, Select = 1, Paint = 2, Layers = 3, Save = 4, Colour = 5 }
         [SerializeField] Tab _tab = Tab.Target;
         [SerializeField] bool _unsaved;
-        [SerializeField] bool _foldMoreBrushes, _foldOutputOptions;
+        [SerializeField] bool _foldOutputOptions;
         [SerializeField] string _lastBakePng, _lastBakeMaterial, _lastBakeRecipe, _lastSavedEdit;
         [SerializeField] bool _lastBakeClearedLayers;
         Texture _pendingTexture;
@@ -91,7 +93,7 @@ namespace Avistry.Textures
         int ActiveIndex => _recipe == null ? -1 : _recipe.layers.FindIndex(l => l != null && l.id == _activeLayerId);
         Layer ActiveLayer { get { int i = ActiveIndex; return i >= 0 ? _recipe.layers[i] : null; } }
 
-        [MenuItem("Tools/Avistry/Textures")]
+        [MenuItem("Tools/Avistry/Textures", false, 19)]
         public static void Open() => Open(true);
 
         internal static void Open(bool pickSelection)
@@ -101,6 +103,7 @@ namespace Avistry.Textures
                 ? GetWindow<AvatarTextureWindow>("Avistry Textures", true, inspector)
                 : GetWindow<AvatarTextureWindow>("Avistry Textures", true);
             w.minSize = new Vector2(340, 420);
+            w.SwitchToTexturesNow();
             if (pickSelection) w.PickSelectionIfEmpty();
         }
 
@@ -141,7 +144,9 @@ namespace Avistry.Textures
 
         void OnEnable()
         {
+            ActivateShell();
             RefreshWindowTitle();
+            if (!s_open.Contains(this)) s_open.Add(this);
             SupportSession.Open(this);
             wantsMouseMove = true;
             HookUpdateCheck();
@@ -157,7 +162,7 @@ namespace Avistry.Textures
             }
             _needsRebuild = true;
             TryRestoreRenderer();
-            ClearHistory();
+            RestoreHistory();
             EditorApplication.hierarchyChanged -= OnHierarchyChanged;
             EditorApplication.hierarchyChanged += OnHierarchyChanged;
             SceneView.duringSceneGui += OnSceneGUI;
@@ -167,6 +172,10 @@ namespace Avistry.Textures
             Learn.ConceptDone -= OnLearnConceptDone;
             Learn.ConceptDone += OnLearnConceptDone;
             EditorApplication.playModeStateChanged += OnPlayMode;
+            // Before Teardown, which marks the target for rebuild and would make the flush skip its write.
+            HookAutosave();
+            AssemblyReloadEvents.beforeAssemblyReload -= SaveHistory;
+            AssemblyReloadEvents.beforeAssemblyReload += SaveHistory;
             AssemblyReloadEvents.beforeAssemblyReload += Teardown;
             ObserveEditorActivity();
             EditorApplication.update += ObserveEditorActivity;
@@ -174,6 +183,7 @@ namespace Avistry.Textures
 
         void OnDisable()
         {
+            s_open.Remove(this);
             SupportSession.Close(this);
             EditorApplication.hierarchyChanged -= OnHierarchyChanged;
             UpdateCheck.Changed -= Repaint;
@@ -182,17 +192,21 @@ namespace Avistry.Textures
             Undo.undoRedoPerformed -= OnUndoRedo;
             Undo.undoRedoEvent -= OnUndoRedoEvent;
             EditorApplication.playModeStateChanged -= OnPlayMode;
+            AssemblyReloadEvents.beforeAssemblyReload -= SaveHistory;
             AssemblyReloadEvents.beforeAssemblyReload -= Teardown;
             EditorApplication.update -= ObserveEditorActivity;
+            UnhookAutosave();
             EditorApplication.update -= ToastTick;
             Learn.ConceptDone -= OnLearnConceptDone;
             EditorApplication.update -= LearnToastTick;
+            if (_shellState != null) _shellState.Shell.Deactivate();
             Teardown();
         }
 
         void OnDestroy()
         {
             if (_recipe != null && !EditorUtility.IsPersistent(_recipe)) DestroyImmediate(_recipe);
+            if (_shellState != null) DestroyImmediate(_shellState);
         }
 
         void Teardown()
@@ -226,6 +240,7 @@ namespace Avistry.Textures
         void OnUndoRedo()
         {
             _recallSelection = false;
+            _toastShowUndo = false;
             bool interruptedSceneStroke = _sceneStrokeDraft != null;
             if (interruptedSceneStroke) CancelStroke();
             _comp?.InvalidateLivePrefix();
@@ -263,6 +278,13 @@ namespace Avistry.Textures
             if (_recipe == null || _recipe.layers.Count == 0 || (SaveEditAsset() != null && !_unsaved)) base.SaveChanges();
         }
 
+        // "Don't Save" on close is a decision to drop the layers, so the kept copy must not come back as an offer.
+        public override void DiscardChanges()
+        {
+            AutosaveForget();
+            base.DiscardChanges();
+        }
+
         void MarkEdited(int? historyGroup = null)
         {
             RefreshEditedRecipe();
@@ -282,23 +304,38 @@ namespace Avistry.Textures
             Repaint();
         }
 
-        bool ConfirmTargetChange(string what)
+        bool ConfirmTargetChange(string what, bool sameTexture = false)
         {
-            if (!PlanTargetChange(what, out var apply)) return false;
+            if (!PlanTargetChange(what, out var apply, sameTexture)) return false;
             apply();
             return true;
         }
 
-        bool PlanTargetChange(string what, out Action apply)
+        // The layers are saved as a draft here, while the old target is still the current one; the returned action
+        // only clears them, and runs when the caller switches.
+        bool PlanTargetChange(string what, out Action apply, bool sameTexture = false)
         {
             apply = () => _savedBlockVisible = false;
             if (_recipe == null || _recipe.layers.Count == 0) return true;
             int n = _recipe.layers.Count;
             string tex = CurrentSlot != null ? CurrentSlot.texture.name : Loc.T("this texture");
-            int c = StudioDialog.AskComplex(Loc.F("Switch {0}?", what), Msg.M4TargetChange(n, tex, _unsaved),
-                Msg.BtnMoveLayers, Msg.BtnCancel, Msg.BtnStartEmpty);
+            string title = Loc.F("Switch {0}?", what);
+            int c = StudioDialog.AskComplex(title, Msg.M4aKeepDraft(n, tex, sameTexture),
+                sameTexture ? Msg.BtnMoveLayers : Msg.BtnKeepDraft, Msg.BtnCancel, sameTexture ? Msg.BtnKeepDraft : Msg.BtnMoveLayers);
             if (c == 1) return false;
-            if (c == 2)
+            bool clear = false;
+            if (sameTexture ? c == 2 : c == 0)
+            {
+                if (SaveProjectDraft(DefaultDraftName()) != null) clear = true;
+                else
+                {
+                    // No draft was written, so nothing is cleared unless the person says so.
+                    c = StudioDialog.AskComplex(title, Msg.M4TargetChange(n, tex, _unsaved), Msg.BtnMoveLayers, Msg.BtnCancel, Msg.BtnStartEmpty);
+                    if (c == 1) return false;
+                    clear = c == 2;
+                }
+            }
+            if (clear)
                 apply = () =>
                 {
                     Undo.RecordObject(_recipe, "Start fresh");
@@ -307,14 +344,27 @@ namespace Avistry.Textures
                     _recipe.layers.Clear();
                     _activeLayerId = null;
                     _unsaved = false;
+                    AutosaveForget();
                 };
             return true;
+        }
+
+        static bool RendererUsesTexture(Renderer r, Texture texture)
+        {
+            if (r == null || texture == null) return false;
+            foreach (var material in r.sharedMaterials)
+            {
+                if (material == null || material.shader == null) continue;
+                foreach (var property in material.GetTexturePropertyNames())
+                    if (material.GetTexture(property) == texture) return true;
+            }
+            return false;
         }
 
         void SetRendererChecked(Renderer r)
         {
             if (r == null || r == _renderer) return;
-            if (!ConfirmTargetChange("part")) return;
+            if (!ConfirmTargetChange("part", RendererUsesTexture(r, CurrentSlot?.texture))) return;
             SetRenderer(r);
         }
 
@@ -336,6 +386,8 @@ namespace Avistry.Textures
             _alsoUvs.Clear();
             _needsRebuild = true;
             if (r != null) LearnTargetPicked(r);
+            // The test sandbox works on copies, which must not become the shared avatar or a recent part.
+            if (!_automationSandbox) AvistryContext.RaisePartPicked(r);
         }
 
         void Rebuild() => RebuildUsing(null);
@@ -414,6 +466,7 @@ namespace Avistry.Textures
                 _uv = prepared ?? MeshUV.Build(includedSlots, slot.uvChannel);
                 if (_uv == null) { _status = Msg.M25SlotStatus(true); _statusFix = StatusFix.PickAnotherMesh; }
                 else ClaimSceneBar();
+                WarnMissingUvChannel(slot.uvChannel);
                 RecallSelectionAfterSwitch(slot);
                 _selection.RemoveAll(i => _uv == null || i >= _uv.islandCount);
 
@@ -446,14 +499,18 @@ namespace Avistry.Textures
             finally
             {
                 if (prepared != null && prepared != _uv) prepared.ReleaseSurfaceMesh();
-                if (!ReferenceEquals(oldRenderer, _renderer) || oldMesh != _builtTargetMesh || oldMaterial != _material ||
+                if (_keepHistoryOnRebuild) _keepHistoryOnRebuild = false;
+                else if (!ReferenceEquals(oldRenderer, _renderer) || oldMesh != _builtTargetMesh || oldMaterial != _material ||
                     oldSlot?.texture != CurrentSlot?.texture)
                     ClearHistory();
             }
         }
 
         static Dictionary<(string guid, long localId), string> s_bakedReceipts;
-        static int s_bakedReceiptStamp;
+        static bool s_bakedReceiptsDirty = true;
+
+        [InitializeOnLoadMethod]
+        static void WatchBakedReceipts() => EditorApplication.projectChanged += () => s_bakedReceiptsDirty = true;
 
         static TextureRecipe FindEditThatMade(Texture tex)
         {
@@ -467,7 +524,7 @@ namespace Avistry.Textures
                 if (nearby != null && nearby.bakedTexture == tex) return nearby;
             }
 
-            if (s_bakedReceipts == null || s_bakedReceiptStamp != _envStamp) IndexBakedReceipts();
+            if (s_bakedReceipts == null || s_bakedReceiptsDirty) IndexBakedReceipts();
             var key = (guid, localId);
             if (s_bakedReceipts.TryGetValue(key, out string receiptGuid))
             {
@@ -490,7 +547,7 @@ namespace Avistry.Textures
                     index.TryAdd((guid, localId), receiptGuid);
             }
             s_bakedReceipts = index;
-            s_bakedReceiptStamp = _envStamp;
+            s_bakedReceiptsDirty = false;
         }
 
         void OpenSavedEdit(TextureRecipe r)
@@ -615,7 +672,7 @@ namespace Avistry.Textures
                     ComposeSceneStrokePreview(liveLayer);
                 else if (_liveStroke != null && ReferenceEquals(layers, _recipe.layers))
                     _comp.ComposeLivePreview(layers, _uv, liveLayer, _envStamp);
-                else _comp.Compose(layers, _uv);
+                else _comp.Compose(layers, _uv, ReferenceEquals(layers, _recipe.layers));
             }
             _sceneGradientPose = _uv?.PoseVersion ?? 0;
 
@@ -634,6 +691,8 @@ namespace Avistry.Textures
         void OnGUI()
         {
             var e = Event.current;
+            var shell = Shell;
+            shell.HandleNavInput(e);
             if (e.type == EventType.Layout) _drawEditorActivity = _editorActivity;
             if (e.type == EventType.Layout && ((_renderer == null && _material != null) ||
                 (CurrentSlot != null && CurrentSlot.texture == null))) _needsRebuild = true;
@@ -641,14 +700,32 @@ namespace Avistry.Textures
             if (_imgDrag != null && (SelectedImage != _imgOriginal || GUIUtility.hotControl != _imgDragControl)) CancelImageDrag();
             if (_selectionVisualsDirty && e.type == EventType.Layout) { _selectionVisualsDirty = false; RebuildSelectionVisuals(); }
             if (_dirty && e.type == EventType.Layout) ComposeNow();
+            hasUnsavedChanges = _unsaved && _recipe != null && _recipe.layers.Count > 0;
+            if (e.type == EventType.Layout && hasUnsavedChanges != _titleUnsaved) RefreshWindowTitle();
+            if (e.type == EventType.Layout && shell.ShowingTextures) shell.Observe(TexturesEntry);
+
+            const float toolbarH = 21f;
+            var toolbar = new Rect(0, 0, position.width, toolbarH);
+            if (e.type == EventType.Repaint) EditorStyles.toolbar.Draw(toolbar, false, false, false, false);
+            float barW = Mathf.Min(position.width, shell.BarWidth(position.width));
+            float rightW = ModuleBar.RightWidth(shell, position.width);
+            shell.DrawBar(new Rect(0, 0, barW, toolbarH));
+            ModuleBar.DrawRight(toolbar, shell);
+            ShowShortcutsIfQueued();
+            if (!shell.ShowingTextures)
+            {
+                shell.DrawBody(new Rect(0, toolbarH, position.width, position.height - toolbarH));
+                return;
+            }
+
             HandleShortcuts(e);
+            HandleSelectKeys(e);
+            HandleLayerCommands(e);
             ReleaseGradientDragControl();
             ReleaseImageDragControl();
             LearnToastInput(e);
             LearnPulse.Latch();
 
-            const float toolbarH = 21f;
-            var toolbar = new Rect(0, 0, position.width, toolbarH);
             float bodyH = position.height - toolbarH;
             Rect canvas, panel, splitter;
             bool sideBySide = position.width >= MinPanelWidth + MinCanvasWidth;
@@ -667,7 +744,7 @@ namespace Avistry.Textures
                 splitter = new Rect(0, canvas.yMax - 3, position.width, 7);
             }
 
-            DrawToolbar(toolbar);
+            DrawToolbar(new Rect(barW, 0, Mathf.Max(0f, position.width - barW - rightW), toolbarH));
             HandleSplitter(splitter, sideBySide, toolbarH, bodyH);
             DrawCanvas(canvas);
             if (e.type == EventType.Repaint)
@@ -679,7 +756,6 @@ namespace Avistry.Textures
             DrawPanelArea(panel);
             DrawLearnToast(canvas);
             LearnPoll();
-            hasUnsavedChanges = _unsaved && _recipe != null && _recipe.layers.Count > 0;
         }
 
         void SetPanelWidth(float w) => _panelWidth = Mathf.Clamp(w, MinPanelWidth, Mathf.Max(MinPanelWidth, position.width - MinCanvasWidth));
@@ -719,9 +795,9 @@ namespace Avistry.Textures
             {
                 case KeyCode.Escape when PickingForPaint && !_marqueeActive: SetPickForPaint(false); e.Use(); break;
                 case KeyCode.S: SetTool(Tool.Select); e.Use(); break;
-                case KeyCode.X: SwapColours(); e.Use(); break;
                 case KeyCode.LeftBracket: ResizeBrush(1f / 1.2f); e.Use(); break;
                 case KeyCode.RightBracket: ResizeBrush(1.2f); e.Use(); break;
+                case KeyCode.F1: _showShortcutsNext = true; e.Use(); Repaint(); break;
                 case KeyCode.I when CanvasPainting:
                     _eyedropperArmed = !_eyedropperArmed;
                     if (_eyedropperArmed) Toast(Loc.T("Eyedropper: click the texture or the model to pick a colour."), MessageType.Info, 3f);
@@ -729,6 +805,83 @@ namespace Avistry.Textures
                     Repaint();
                     break;
             }
+        }
+
+        // Ctrl+A, Ctrl+Shift+A, Ctrl+I and + / - act on the pieces while the Limit tab is open. They use the same functions as
+        // the buttons, so Undo and the selection toast behave the same.
+        void HandleSelectKeys(Event e)
+        {
+            bool selectAllCommand = e.commandName == "SelectAll" && (e.type == EventType.ValidateCommand || e.type == EventType.ExecuteCommand);
+            if (e.type != EventType.KeyDown && !selectAllCommand) return;
+            if (EditorGUIUtility.editingTextField || _tab != Tab.Select || _uv == null || _needsRebuild || _liveStroke != null || _marqueeActive) return;
+            bool ctrl = e.control || e.command;
+            if (selectAllCommand)
+            {
+                e.Use();
+                if (e.type == EventType.ExecuteCommand) SelectEverything();
+                return;
+            }
+            if (ctrl && e.keyCode == KeyCode.A)
+            {
+                if (e.shift) SelectNothing(); else SelectEverything();
+                e.Use();
+            }
+            else if (ctrl && !e.shift && e.keyCode == KeyCode.I)
+            {
+                InvertSelection();
+                e.Use();
+            }
+            else if (!ctrl && !e.alt && !HasFaceSelection)
+            {
+                // Key code only: Unity sends a second KeyDown with the typed character, which would grow twice.
+                int dir = e.keyCode is KeyCode.Plus or KeyCode.KeypadPlus or KeyCode.Equals ? 1
+                    : e.keyCode is KeyCode.Minus or KeyCode.KeypadMinus ? -1 : 0;
+                if (dir == 0) return;
+                GrowSelection(dir);
+                e.Use();
+            }
+        }
+
+        // Ctrl+D and Delete arrive as commands. They act on the selected layer; the change runs after this event so
+        // its dialogs and the new layer list never change the controls of the frame being drawn.
+        void HandleLayerCommands(Event e)
+        {
+            if (e.type != EventType.ValidateCommand && e.type != EventType.ExecuteCommand) return;
+            bool duplicate = e.commandName == "Duplicate";
+            if (!duplicate && e.commandName != "Delete" && e.commandName != "SoftDelete") return;
+            if (EditorGUIUtility.editingTextField || (_tab != Tab.Paint && _tab != Tab.Layers) || ActiveLayer == null) return;
+            if (duplicate && ActiveLayer is MixedMergeLayer) return;
+            e.Use();
+            if (e.type == EventType.ValidateCommand) return;
+            string id = _activeLayerId;
+            EditorApplication.delayCall += () =>
+            {
+                if (this == null || _recipe == null) return;
+                int i = _recipe.layers.FindIndex(l => l != null && l.id == id);
+                if (i < 0) return;
+                if (duplicate) DuplicateLayer(i);
+                else RemoveLayerConfirmed(i);
+            };
+        }
+
+        // 1 to 9 are 10 to 90 percent and 0 is 100, like the number row of most painting apps. They only act while painting,
+        // so the keys stay free in the Select tab.
+        int StrengthKeyPercent(Event e, bool inScene)
+        {
+            if (!inScene && (_tab != Tab.Paint || _tool != Tool.Paint)) return -1;
+            int digit = e.keyCode >= KeyCode.Alpha0 && e.keyCode <= KeyCode.Alpha9 ? e.keyCode - KeyCode.Alpha0
+                : e.keyCode >= KeyCode.Keypad0 && e.keyCode <= KeyCode.Keypad9 ? e.keyCode - KeyCode.Keypad0 : -1;
+            return digit < 0 ? -1 : digit == 0 ? 100 : digit * 10;
+        }
+
+        void SetStrengthFromKey(int percent, SceneView scene)
+        {
+            Undo.RecordObject(this, "Set brush strength");
+            _brush.opacity = percent / 100f;
+            MarkBrushEdited();
+            string text = Loc.F("Strength {0}%", percent);
+            Toast(text, MessageType.Info, 1.5f);
+            if (scene != null) scene.ShowNotification(new GUIContent(text), 1.0);
         }
 
         bool HandlePaintToolShortcut(Event e, SceneView scene = null)
@@ -741,7 +894,9 @@ namespace Avistry.Textures
                 KeyCode.J => 4,
                 _ => -1,
             };
-            if (index < 0) return false;
+            int strength = index < 0 ? StrengthKeyPercent(e, scene != null) : -1;
+            bool swap = index < 0 && strength < 0 && e.keyCode == KeyCode.X;
+            if (index < 0 && strength < 0 && !swap) return false;
             bool texturePlacement = _gradDrag != null || _imgDrag != null;
             if (_liveStroke != null || _marqueeActive || (scene != null && (texturePlacement || _sceneGradientDraft != null)))
             {
@@ -749,6 +904,19 @@ namespace Avistry.Textures
                 return true;
             }
             if (GUIUtility.hotControl != 0 && !texturePlacement) return false;
+
+            if (swap)
+            {
+                SwapColours();
+                e.Use();
+                return true;
+            }
+            if (strength >= 0)
+            {
+                SetStrengthFromKey(strength, scene);
+                e.Use();
+                return true;
+            }
 
             CanPaint(out string problem);
             if (problem == null && index >= 3 && MaskSelectedForEditing)
@@ -770,7 +938,8 @@ namespace Avistry.Textures
         void SetTab(Tab t)
         {
             if (!TabAvailable(t, out var why)) { Toast(why, MessageType.Warning); return; }
-            if (_tab == Tab.Paint && t != Tab.Paint)
+            bool wasPaint = _tab == Tab.Paint || _tab == Tab.Layers, toPaint = t == Tab.Paint || t == Tab.Layers;
+            if (wasPaint && !toPaint)
             {
                 EndStroke();
                 _eyedropperArmed = false;
@@ -786,7 +955,7 @@ namespace Avistry.Textures
                 CancelImageDrag();
                 CancelMixedMergePreview();
             }
-            if (t != Tab.Paint) CancelSceneGradient();
+            if (!toPaint) CancelSceneGradient();
             _tab = t;
             if (t == Tab.Select) SetTool(Tool.Select);
             else if (t == Tab.Paint) SetTool(Tool.Paint);
@@ -804,10 +973,10 @@ namespace Avistry.Textures
             if (WaitingForPreview) { why = PreviewWaitText; return false; }
             if (t == Tab.Colour)
             {
-                if (_material == null) { why = Loc.T("Pick a part in 1 · Pick first."); return false; }
+                if (_material == null) { why = Loc.T("Pick a part in Pick first."); return false; }
                 return true;
             }
-            if (_comp == null) { why = Loc.T("Pick a part and a texture in 1 · Pick first."); return false; }
+            if (_comp == null) { why = Loc.T("Pick a part and a texture in Pick first."); return false; }
             if (t != Tab.Select && CurrentSlot?.role == TextureRole.Normal)
             {
                 why = Msg.M20NormalMap();
@@ -820,7 +989,7 @@ namespace Avistry.Textures
         {
             if (t == Tool.Paint && CurrentSlot?.role == TextureRole.Normal)
             {
-                Toast(Loc.T("Normal maps can't be painted. Pick a colour or mask texture in 1 · Pick."), MessageType.Warning);
+                Toast(Loc.T("Normal maps can't be painted. Pick a colour or mask texture in Pick."), MessageType.Warning);
                 return;
             }
             if (t == Tool.Select) SetPickForPaint(false);
@@ -942,7 +1111,7 @@ namespace Avistry.Textures
             if (hitPiece >= 0 && seedPiece == hitPiece) return null;
             if (pieces.Contains(seedPiece))
                 return hitPiece < 0 ? null : Loc.T("Two pieces share this spot. Fill the shared area from the texture view.");
-            return Loc.T("No fill pixel on this piece. Click farther inside or raise Preview size in Advanced Pick settings.");
+            return Loc.T("No fill pixel on this piece. Click farther inside or raise Preview size (More options, View > Preview size).");
         }
 
         string BeginStroke(Vector2 uv, float pressure, int island, MeshUV.SurfaceHit? hit = null) =>
@@ -1379,7 +1548,6 @@ namespace Avistry.Textures
             InheritLayerGroupAtInsertion(layer, index);
             _recipe.layers.Insert(index, layer);
             _activeLayerId = layer.id;
-            if (!(layer is PaintLayer)) _openLayerSettings = true;
             MarkEdited();
             Learn.Did(LearnEvents.LayerAdded);
             Learn.Did(LearnEvents.LayerAddedOf(layer.GetType().Name));
@@ -1454,7 +1622,7 @@ namespace Avistry.Textures
             var dup = copy.layers[i];
             DestroyImmediate(copy);
             dup.id = Guid.NewGuid().ToString("N");
-            dup.name += " copy";
+            dup.name = Loc.F("{0} copy", dup.name);
             Undo.RecordObject(_recipe, "Duplicate layer");
             Undo.RecordObject(this, "Duplicate layer");
             _recipe.layers.Insert(i + 1, dup);
@@ -1534,7 +1702,8 @@ namespace Avistry.Textures
             string message = pausedDraftLayers > 0
                 ? Loc.F("Opened draft “{0}”. Layers with unverified UV layouts are paused ({1}).",
                     ProjectDraftName(AssetDatabase.GetAssetPath(source)), pausedDraftLayers)
-                : Loc.F("Opened saved edit “{0}” ({1} layer{2}).", source.name, _recipe.layers.Count, _recipe.layers.Count == 1 ? "" : "s");
+                : _recipe.layers.Count == 1 ? Loc.F("Opened saved edit “{0}” (1 layer).", source.name)
+                : Loc.F("Opened saved edit “{0}” ({1} layers).", source.name, _recipe.layers.Count);
             Toast(message, MessageType.Info, pausedDraftLayers > 0 ? 7f : 4f);
             if (_tab == Tab.Target) SetTab(Tab.Paint);
             Learn.Did(LearnEvents.EditReopened);

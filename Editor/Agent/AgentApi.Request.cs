@@ -18,6 +18,8 @@ namespace Avistry.Textures
             public bool use;
             public int size;
             public string detail;
+            public Texture2D texture;
+            public TextureRole role;
             public AgentAccess.Request request;
         }
 
@@ -61,7 +63,7 @@ namespace Avistry.Textures
             else if ((action == "bake_ao" || action == "make_normal_map") && w.AutoCurrentSlot.role != TextureRole.Color)
                 return Fail(action, AgentResult.Codes.Unsupported, "This map is made from a colour texture, and another kind is open.", "Use set_target with the main colour texture first.");
 
-            var work = new PendingWork { kind = action, use = a.use ?? false, size = size };
+            var work = new PendingWork { kind = action, use = a.use ?? false, size = size, texture = w.AutoCurrentSlot.texture, role = w.AutoCurrentSlot.role };
             string texture = w.AutoCurrentSlot.texture != null ? w.AutoCurrentSlot.texture.name : "the texture";
             string summary = Summary(w, work, texture, out work.detail);
 
@@ -169,7 +171,7 @@ namespace Avistry.Textures
                 var w = Window();
                 if (w == null) res = NoWindow(req.kind);
                 else if (AgentAccess.Current < AgentAccess.Level.LookAndEdit) res = Fail(req.kind, AgentResult.Codes.ReadOnly, "The AI helper may only look now.", AgentResult.ReadOnlyHint);
-                else res = Execute(w, work);
+                else res = StaleCheck(w, work) ?? Execute(w, work);
             }
             catch (Exception ex)
             {
@@ -177,6 +179,20 @@ namespace Avistry.Textures
                 res = Fail(req.kind, AgentResult.Codes.Unsupported, "Something went wrong while running this request.", "Ask the person to look at the Console in Unity.");
             }
             req.result = Clean(res);
+        }
+
+        // The person may change the target while the request waits; approval covers what was asked, not what is open now.
+        static AgentResult StaleCheck(AvatarTextureWindow w, PendingWork work)
+        {
+            var slot = w.AutoCurrentSlot;
+            const string stale = "The target changed. Ask again.";
+            if (slot == null || w.AutoCompositor == null || slot.texture != work.texture || slot.role != work.role)
+                return Fail(work.kind, AgentResult.Codes.Expired, stale, "Ask again if it is still needed.");
+            if (work.kind == "save_png" && w.AutoOutputMode == OutputMode.UpdateOriginalMaterial)
+                return Fail(work.kind, AgentResult.Codes.Unsupported, "The person's save setting would change the original material.", "Ask them to choose a copy of the material in the Save tab.");
+            if ((work.kind == "bake_ao" || work.kind == "make_normal_map") && slot.role != TextureRole.Color)
+                return Fail(work.kind, AgentResult.Codes.Expired, stale, "Ask again if it is still needed.");
+            return null;
         }
 
         static AgentResult Execute(AvatarTextureWindow w, PendingWork work)

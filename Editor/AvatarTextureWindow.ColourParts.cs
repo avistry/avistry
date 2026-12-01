@@ -9,7 +9,6 @@ namespace Avistry.Textures
     {
         [SerializeField] bool _rcByPart;
         [SerializeField] string _rcPartId;
-        [SerializeField] bool _openRecolourScope = true;
         [SerializeField] Renderer _rcLastPickRenderer;
         [SerializeField] string _paintLayerBeforeRecolour;
         [System.NonSerialized] RecolourPartLayer _highlightedColourPart;
@@ -130,7 +129,7 @@ namespace Avistry.Textures
 
         string UniquePartName(string baseName)
         {
-            if (string.IsNullOrEmpty(baseName)) baseName = "Part";
+            if (string.IsNullOrEmpty(baseName)) baseName = Loc.T("Group");
             var names = new HashSet<string>(Parts.Select(p => p.name));
             if (!names.Contains(baseName)) return baseName;
             for (int n = 2; ; n++) if (!names.Contains($"{baseName} {n}")) return $"{baseName} {n}";
@@ -217,8 +216,8 @@ namespace Avistry.Textures
             if (part == null)
             {
                 if (remove) return;
-                NewPart(islands, from != null ? from.name : "Part");
-                Toast(Loc.F("New part “{0}”: colour it with the controls below. Click more pieces to add them.", CurrentPart?.name), MessageType.Info, 5f);
+                NewPart(islands, from != null ? from.name : Loc.T("Group"));
+                Toast(Loc.F("New group “{0}”: colour it with the controls below. Click more pieces to add them.", CurrentPart?.name), MessageType.Info, 5f);
                 return;
             }
             Undo.RecordObject(_recipe, "Colour part pieces");
@@ -397,7 +396,7 @@ namespace Avistry.Textures
             if (!mesh.Raycast(ray, out var hit) || FrontBlocker(ray, Vector3.Distance(ray.origin, hit.point)) != null) return;
             if (!SetMeshesIncluded(new[] { u }, true) || !RaycastVisible(ray, out var h, out _) || RendererOfHit(h) != r) return;
             PartPick(new List<int> { h.island }, add, remove, r);
-            Toast(Loc.F("Included {0}: its material ‘{1}’ uses the same texture, so it's coloured (and saved) along with this one. Ctrl+Z undoes.", r.name, u.material.name), MessageType.Info, 6f);
+            Toast(Loc.F("Included {0}: its material ‘{1}’ uses the same texture, so it's coloured (and saved) along with this one. Ctrl+Z undoes.", r.name, u.material.name), MessageType.Info, 6f, Undo.GetCurrentGroup(), r);
             Repaint();
         }
 
@@ -414,7 +413,7 @@ namespace Avistry.Textures
             if (e.type == EventType.Layout) HandleUtility.AddDefaultControl(id);
             var part = CurrentPart;
             DrawSceneOverlay(Loc.T("<b>Avistry · Recolour by part</b>") + "   " +
-                             (part != null ? Loc.F("click to add or remove pieces of “{0}” · Shift add · Ctrl remove", part.name) : Loc.T("click a part of the model to start colouring it")) +
+                             (part != null ? Loc.F("click to add or remove pieces of “{0}” · Shift add · Ctrl remove", part.name) : Loc.T("click a piece of the model to start colouring it")) +
                              Loc.T(" · Alt+drag moves the camera"));
             switch (e.type)
             {
@@ -507,12 +506,12 @@ namespace Avistry.Textures
                 s_recolourScopes = new[]
                 {
                     new GUIContent(Loc.T("Material"), Loc.T("Recolour everything on the selected materials, through the shader's colour settings (no new PNG)")),
-                    new GUIContent(Loc.T("Pieces"), Loc.T("Colour one part of the model, then the next: each part keeps its own colour. Changes the texture (save it in 5 · Save)")),
+                    new GUIContent(Loc.T("Pieces"), Loc.T("Colour one piece of the model, then the next: each group keeps its own colour. Changes the texture (save it in Save)")),
                 };
                 s_recolourMethods = new[]
                 {
-                    new GUIContent(Loc.T("Rotate colours"), Loc.T("Turn the part's colours around the colour wheel. Keeps every colour's own look, but can't colour white or grey.")),
-                    new GUIContent(Loc.T("Tint"), Loc.T("Give the part one colour and keep its light and shadow. Works on white and grey.")),
+                    new GUIContent(Loc.T("Rotate colours"), Loc.T("Turn the group's colours around the colour wheel. Keeps every colour's own look, but can't colour white or grey.")),
+                    new GUIContent(Loc.T("Tint"), Loc.T("Give the group one colour and keep its light and shadow. Works on white and grey.")),
                 };
                 s_recolourPaletteLanguage = Loc.Current;
             }
@@ -535,79 +534,79 @@ namespace Avistry.Textures
             return () =>
             {
                 if (!ByPart || _uv != uv || _recipe != recipe || CurrentPart != part) return;
-                NewPart(islands, name ?? "Part");
-                if (islands.Count == 0) Toast(Loc.T("New part: now click it on the model in the Scene view."), MessageType.Info, 4f);
+                NewPart(islands, name ?? Loc.T("Group"));
+                if (islands.Count == 0) Toast(Loc.T("New group: now click it on the model in the Scene view."), MessageType.Info, 4f);
             };
         }
 
+        // In the panel only the next useful buttons show: with no group yet just New group, then Select too.
+        // Add a part lives in the Recolour card menu (AddPartChoices); the Scene bar keeps all three.
         void DrawColourPartActions(float width, bool scene, ref System.Action change)
         {
             var pick = new GUIContent(Loc.T("Select"), Loc.T("Select on model") + "\n" + Loc.T("Click a piece to choose where the colour goes."));
             bool fromSelection = CurrentPart == null && _selection.Count > 0;
-            var add = new GUIContent(Loc.T("New part"), fromSelection
-                ? Loc.F("A new part from the {0} selected piece(s)", _selection.Count) : Loc.T("Start a new part, then click it on the model"));
-            var whole = new GUIContent(Loc.T("Whole part ▾"), Loc.T("Add every piece of a part to this part"));
+            var add = new GUIContent(Loc.T("New group"), fromSelection
+                ? _selection.Count == 1 ? Loc.T("A new group from the selected piece") : Loc.F("A new group from the {0} selected pieces", _selection.Count) : Loc.T("Start a new group, then click it on the model"));
+            var whole = new GUIContent(Loc.T("Add a part ▾"), Loc.T("Add every piece of a part to this group"));
+            bool showPick = scene || Parts.Count > 0, showWhole = scene;
+            int count = 1 + (showPick ? 1 : 0) + (showWhole ? 1 : 0);
             const float gap = 3f, height = 26f;
-            float min = scene ? 26f : Mathf.Max(StudioGUI.SelectionCellWidth(pick),
-                Mathf.Max(StudioGUI.SelectionCellWidth(add), StudioGUI.SelectionCellWidth(whole)));
-            int columns = Mathf.Clamp(Mathf.FloorToInt((width + gap) / (min + gap)), 1, 3);
-            int rows = (3 + columns - 1) / columns;
+            float min = scene ? 26f : Mathf.Max(showPick ? StudioGUI.SelectionCellWidth(pick) : 0f,
+                Mathf.Max(StudioGUI.SelectionCellWidth(add), showWhole ? StudioGUI.SelectionCellWidth(whole) : 0f));
+            int columns = Mathf.Clamp(Mathf.FloorToInt((width + gap) / (min + gap)), 1, count);
+            int rows = (count + columns - 1) / columns;
             var row = EditorGUILayout.GetControlRect(false, rows * (height + gap) - gap, GUILayout.MinWidth(0f));
             float cellWidth = (Mathf.Min(width, row.width) - (columns - 1) * gap) / columns;
             Rect Cell(int i) => new Rect(row.x + (i % columns) * (cellWidth + gap), row.y + (i / columns) * (height + gap), cellWidth, height);
 
-            var recipe = _recipe;
             var uv = _uv;
+            int slot = 0;
+            Rect pickCell = default;
             using (new EditorGUI.DisabledScope(!MainSlotEdited || uv == null))
             {
-                if (DrawRecolourButton(Cell(0), SelectGlyph.Click, pick, scene, _recolourInScene))
+                if (showPick)
                 {
-                    bool enabled = !_recolourInScene;
-                    change = () => ChangeSceneBar("Toggle recolour picking", () => _recolourInScene = enabled);
-                }
-                if (DrawRecolourButton(Cell(1), SelectGlyph.Add, add, scene))
-                    change = PlanNewColourPart();
-                using (new EditorGUI.DisabledScope(uv == null || uv.parts.Count == 0))
-                    if (DrawRecolourButton(Cell(2), SelectGlyph.Part, whole, scene))
+                    pickCell = Cell(slot++);
+                    if (DrawRecolourButton(pickCell, SelectGlyph.Click, pick, scene, scene && _recolourInScene))
                     {
-                        var menu = new GenericMenu();
-                        foreach (var renderer in uv.parts.Select(p => p.renderer).Where(r => r != null).Distinct().OrderBy(r => r != _rcLastPickRenderer))
-                        {
-                            var choice = renderer;
-                            menu.AddItem(new GUIContent(NoSubmenu(choice.name) + (choice == _rcLastPickRenderer ? Loc.T("  (last clicked)") : "")), false, () =>
-                            {
-                                if (this != null && ByPart && _uv == uv && _recipe == recipe && choice != null) AddWholeMesh(choice);
-                            });
-                        }
-                        menu.DropDown(Cell(2));
+                        bool enabled = !_recolourInScene;
+                        change = () => ChangeSceneBar("Toggle recolour picking", () => _recolourInScene = enabled);
                     }
+                }
+                var addCell = Cell(slot++);
+                if (DrawRecolourButton(addCell, SelectGlyph.Add, add, scene))
+                    change = PlanNewColourPart();
+                if (showWhole)
+                {
+                    var wholeCell = Cell(slot++);
+                    using (new EditorGUI.DisabledScope(uv == null || uv.parts.Count == 0))
+                        if (DrawRecolourButton(wholeCell, SelectGlyph.Part, whole, scene))
+                        {
+                            var menu = new GenericMenu();
+                            AddPartChoices(menu, "");
+                            menu.DropDown(wholeCell);
+                        }
+                }
+                if (scene) StudioGUI.Track("scene.newColourPart", addCell);
             }
-            if (scene)
-            {
-                StudioGUI.Count("scene.recolourOnModel", Cell(0));
-                StudioGUI.Track("scene.newColourPart", Cell(1));
-            }
-            else StudioGUI.Track("colour.pickOnModel", Cell(0));
+            if (scene) StudioGUI.Count("scene.recolourOnModel", pickCell);
+            else if (showPick) StudioGUI.Track("colour.pickOnModel", pickCell);
         }
 
-        void DrawPartChoice(bool offerWholeMaterial = true)
+        // One menu entry per part (renderer) of the model; choosing one adds all its pieces to the current group.
+        void AddPartChoices(GenericMenu menu, string prefix)
         {
-            SyncPartSelection();
-            string scope = ByPart ? Loc.T("Pieces") : Loc.T("Material");
-            if (!StudioGUI.BeginFoldGroup(ref _openRecolourScope, Loc.T("Which part"), scope))
+            var uv = _uv;
+            var recipe = _recipe;
+            if (uv == null) return;
+            foreach (var renderer in uv.parts.Select(p => p.renderer).Where(r => r != null).Distinct().OrderBy(r => r != _rcLastPickRenderer))
             {
-                StudioGUI.EndGroup();
-                return;
+                var choice = renderer;
+                menu.AddItem(new GUIContent(prefix + NoSubmenu(choice.name) + (choice == _rcLastPickRenderer ? Loc.T("  (last clicked)") : "")), false, () =>
+                {
+                    if (this != null && ByPart && _uv == uv && _recipe == recipe && choice != null) AddWholeMesh(choice);
+                });
             }
-            if (offerWholeMaterial)
-            {
-                int mode = DrawRecolourChoice(true, ByPart ? 1 : 0, PanelContentWidth, false);
-                StudioGUI.Count("colour.scope", GUILayoutUtility.GetLastRect());
-                if (mode != (ByPart ? 1 : 0))
-                    ChangeRecolourChoice(mode == 1 ? (System.Action)EnterByPart : LeaveByPart);
-            }
-            if (ByPart) DrawPartsList();
-            StudioGUI.EndGroup();
         }
 
         static void ChangeRecolourChoice(System.Action change)
@@ -617,99 +616,6 @@ namespace Avistry.Textures
             change();
             Undo.FlushUndoRecordObjects();
             Undo.IncrementCurrentGroup();
-        }
-
-        void DrawPartsList()
-        {
-            if (_comp == null || _uv == null)
-            {
-                StudioGUI.CheckRow(StudioGUI.Check.Problem, _uv == null && _comp != null
-                    ? Loc.T("This part has no pieces to pick, so only Everything works here.")
-                    : Loc.T("Pick the part and its texture in 1 · Pick first."));
-                return;
-            }
-            if (!MainSlotEdited)
-            {
-                var main = MaterialMainTexture;
-                StudioGUI.CheckRow(StudioGUI.Check.Problem, main != null
-                    ? Loc.F("Parts colour the main texture (‘{0}’), but ‘{1}’ is open.", main.name, CurrentSlot?.texture?.name)
-                    : Loc.T("This material has no main texture to colour."));
-                if (main != null && GUILayout.Button(Loc.F("Edit ‘{0}’", main.name))) QueuePrepareByPart();
-                return;
-            }
-
-            GUILayout.Label(Loc.T("Click a part of the model in the Scene view (or on the texture) to colour it. Click again to take a piece out; " +
-                            "Shift+click adds, Ctrl+click removes. Then make a new part for the next piece."), StudioGUI.Hint);
-
-            StudioGUI.Count("colour.parts");
-            System.Action pending = null;
-            var parts = Parts;
-            var e = Event.current;
-            for (int k = parts.Count - 1; k >= 0; k--)
-            {
-                var p = parts[k];
-                bool current = p.id == _rcPartId;
-                var row = EditorGUILayout.BeginHorizontal(GUILayout.Height(22));
-                if (e.type == EventType.Repaint && current) EditorGUI.DrawRect(row, StudioGUI.RowActive);
-                if (e.type == EventType.MouseDown && e.button == 0 && row.Contains(e.mousePosition) && !current) { var pp = p; pending = () => SelectPart(pp); }
-
-                var sw = GUILayoutUtility.GetRect(18, 18, GUILayout.Width(18), GUILayout.Height(20));
-                sw.y += 2; sw.height = 16;
-                if (e.type == EventType.Repaint)
-                {
-                    EditorGUI.DrawRect(sw, p.swatch);
-                    StudioGUI.DrawBorder(sw, current ? StudioGUI.Accent : StudioGUI.HeaderLine, current ? 2 : 1);
-                }
-                if (current)
-                {
-                    EditorGUI.BeginChangeCheck();
-                    string nm = EditorGUILayout.DelayedTextField(p.name, GUILayout.MinWidth(40));
-                    if (EditorGUI.EndChangeCheck() && !string.IsNullOrWhiteSpace(nm))
-                    {
-                        Undo.RecordObject(_recipe, "Rename part");
-                        p.name = nm.Trim();
-                        MarkEdited();
-                    }
-                }
-                else GUILayout.Label(new GUIContent(p.name, Loc.T("Click to colour this part")), p.enabled ? StudioGUI.RowLabel : StudioGUI.RowLabelDisabled, GUILayout.MinWidth(40));
-                int n = p.islands.Count(i => i >= 0);
-                string info = (n == 0 ? Loc.T("no pieces") : Loc.F("{0} piece{1}", n, n == 1 ? "" : "s")) + (p.IsIdentity ? " · " + Loc.T("unchanged") : p.IsTint ? " · " + Loc.T("tint") : $" · {p.hue:+0;-0;0}°");
-                GUILayout.Label(info, StudioGUI.MiniRight, GUILayout.Width(Mathf.Min(110f, Mathf.Max(60f, StudioGUI.MiniRight.CalcSize(new GUIContent(info)).x + 2f))));
-                if (GUILayout.Button(new GUIContent("×", Loc.F("Delete “{0}” (Ctrl+Z brings it back)", p.name)), EditorStyles.miniButton, GUILayout.Width(22)))
-                {
-                    var pp = p;
-                    pending = () => DeletePart(pp);
-                }
-                EditorGUILayout.EndHorizontal();
-            }
-            if (parts.Count == 0)
-                StudioGUI.CheckRow(StudioGUI.Check.Note, Loc.T("No parts yet. Click the first part on the model (for example the front hair)."));
-
-            DrawColourPartActions(PanelContentWidth, false, ref pending);
-
-            int others = _textureUsers.Count(u => u.slot.renderer != null && !IsAlsoIncluded(u));
-            var shown = _uv.parts.Select(x => x.renderer).Where(r => r != null).Distinct().Count();
-            if (others > 0)
-            {
-                StudioGUI.CheckRow(StudioGUI.Check.Note, others == 1 ? Loc.T("1 more part uses this texture with its own material and will change too when you save.") : Loc.F("{0} more parts use this texture with their own material and will change too when you save.", others));
-                if (GUILayout.Button(Loc.T("Include them so they can be coloured too"))) QueuePrepareByPart();
-            }
-            else if (shown > 1)
-                GUILayout.Label(Loc.F("{0} parts use this texture; you can click any of them.", shown), StudioGUI.Hint);
-
-            if (pending != null) { EditorApplication.delayCall += () => { if (this != null) { pending(); Repaint(); } }; }
-        }
-
-        void DrawPartsFooter()
-        {
-            StudioGUI.BeginGroup(null);
-            GUILayout.Label(Loc.T("Preview colours on the texture, then save them as a new PNG in 5 · Save. Ctrl+Z undoes each step."), StudioGUI.Hint);
-            if (Recolour.Supports(_material))
-                GUILayout.Label(Loc.T("Use Everything to adjust material-wide shadow, rim and emission colours."), StudioGUI.Hint);
-            using (new EditorGUI.DisabledScope(Parts.Count == 0))
-                if (GUILayout.Button(new GUIContent(Loc.T("  Save as PNG in 5 · Save →"), StudioGUI.Icon("SaveAs", "").image), GUILayout.Height(26)))
-                    EditorApplication.delayCall += () => SetTab(Tab.Save);
-            StudioGUI.EndGroup();
         }
 
         internal string AutoPartMode(bool byPart)
@@ -722,7 +628,7 @@ namespace Avistry.Textures
 
         internal RecolourPartLayer AutoPartNew(List<int> islands, string name)
         {
-            var p = NewPart(islands ?? new List<int>(), string.IsNullOrEmpty(name) ? (islands != null && islands.Count > 0 ? RendererOfIsland(islands[0])?.name : null) ?? "Part" : name);
+            var p = NewPart(islands ?? new List<int>(), string.IsNullOrEmpty(name) ? (islands != null && islands.Count > 0 ? RendererOfIsland(islands[0])?.name : null) ?? Loc.T("Group") : name);
             AutoSettle();
             return p;
         }
@@ -746,7 +652,7 @@ namespace Avistry.Textures
                 part.autoTinted = false;
                 _rcThumbKey = null;
                 MarkEdited();
-                Toast(Loc.T("This part is white/grey, so it's tinted: a hue shift can't colour grey."), MessageType.Info, 4f);
+                Toast(Loc.T("This group is white/grey, so it's tinted: a hue shift can't colour grey."), MessageType.Info, 4f);
                 return;
             }
             var m = part.Settings;

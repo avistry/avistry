@@ -75,7 +75,7 @@ namespace Avistry.Textures
         void ReportSceneGradientGesture(SceneView scene, string reason, float seconds)
         {
             Toast(reason, MessageType.Info, seconds);
-            scene.ShowNotification(new GUIContent(reason), 3.0);
+            SceneNotifyIfCanvasHidden(scene, reason, seconds);
         }
 
         void DrawSceneGradientRecovery(float width, ref System.Action change)

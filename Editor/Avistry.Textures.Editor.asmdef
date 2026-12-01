@@ -1,7 +1,9 @@
 {
     "name": "Avistry.Textures.Editor",
     "rootNamespace": "Avistry.Textures",
-    "references": [],
+    "references": [
+        "Avistry.Updater.Editor"
+    ],
     "includePlatforms": [
         "Editor"
     ],

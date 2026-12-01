@@ -10,7 +10,6 @@ namespace Avistry.Textures
     {
         enum MapTool { Occlusion, Normal, FaceShadow }
 
-        [SerializeField] bool _foldMaps;
         [SerializeField] MapTool _mapTool;
         [SerializeField] MapBaker.AoSettings _ao = new MapBaker.AoSettings();
         [SerializeField] MapBaker.NormalSettings _nrm = new MapBaker.NormalSettings();
@@ -113,23 +112,22 @@ namespace Avistry.Textures
 
         static string PreviousMapTargetHint() => Loc.T("Make a map for this part to enable Apply to material.");
 
+        // The body of the Make maps Tool card: no fold of its own, progress and Cancel on one row.
         void DrawMapsGroup()
         {
             var slot = CurrentSlot;
             if (slot == null || _comp == null || _uv == null) return;
-            bool open = StudioGUI.Section(ref _foldMaps, Loc.T("Make maps"),
-                tooltip: Loc.T("Bake soft shading in creases from the model, make a normal map from the texture's details, or make a toon face shadow map"));
-            StudioGUI.Count("maps.foldout", GUILayoutUtility.GetLastRect());
-            if (!open) return;
 
             if (_aoSteps != null || _pixelJob != null)
             {
                 bool ao = _aoSteps != null;
-                EditorGUILayout.LabelField(ao ? Loc.T("Ambient occlusion") : _pixelJob.Title,
-                    (ao ? Mathf.RoundToInt(_aoSteps.Current * 100) : _pixelJob.Percent) + "%");
-                if (GUILayout.Button(Msg.BtnCancel, EditorStyles.miniButton))
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (ao) _aoCancel.Cancel(); else _pixelJob.Cancel();
+                    GUILayout.Label((ao ? Loc.T("Ambient occlusion") : _pixelJob.Title) + "  " + (ao ? Mathf.RoundToInt(_aoSteps.Current * 100) : _pixelJob.Percent) + "%");
+                    if (GUILayout.Button(Msg.BtnCancel, EditorStyles.miniButton, GUILayout.ExpandWidth(false)))
+                    {
+                        if (ao) _aoCancel.Cancel(); else _pixelJob.Cancel();
+                    }
                 }
                 return;
             }
@@ -140,13 +138,15 @@ namespace Avistry.Textures
                 return;
             }
 
-            _mapTool = (MapTool)WrapToolbar((int)_mapTool, new[]
+            _mapTool = (MapTool)StudioGUI.Segmented((int)_mapTool, new[]
             {
                 new GUIContent(Loc.T("Ambient occlusion"), Loc.T("Bake shading from the model into a Multiply layer")),
                 new GUIContent(Loc.T("Normal map"), Loc.T("Make a PNG for bumps and fine surface detail")),
                 new GUIContent(Loc.T("Face shadow"), Loc.T("Make a PNG for toon face shading")),
-            }, EditorStyles.miniButton);
-            StudioGUI.Count("maps.type", GUILayoutUtility.GetLastRect());
+            });
+            var typeRect = GUILayoutUtility.GetLastRect();
+            StudioGUI.Count("maps.foldout", typeRect);
+            StudioGUI.Count("maps.type", typeRect);
             switch (_mapTool)
             {
                 case MapTool.Occlusion: DrawOcclusionMap(slot); break;
@@ -167,12 +167,11 @@ namespace Avistry.Textures
 
         void DrawMapSourceRecovery(TextureSlot slot)
         {
-            StudioGUI.BeginGroup(null);
             var (sourceIndex, hasChoice) = MapColourSources();
             if (sourceIndex >= 0)
             {
-                GUILayout.Label(Loc.T("Maps are made from a colour texture."), StudioGUI.Hint);
-                GUILayout.Label(Loc.F("Colour source: {0}", _slots[sourceIndex].texture.name), StudioGUI.Hint);
+                StudioGUI.HintLine(Loc.T("Maps are made from a colour texture."));
+                LinkRow(Loc.T("Colour source"), _slots[sourceIndex].texture.name, _slots[sourceIndex].texture);
                 using (new EditorGUI.DisabledScope(_needsRebuild))
                 {
                     bool open = GUILayout.Button(Loc.T("Use colour source"), GUILayout.Height(24f));
@@ -182,13 +181,12 @@ namespace Avistry.Textures
             }
             else if (hasChoice)
             {
-                GUILayout.Label(Loc.T("Maps are made from a colour texture."), StudioGUI.Hint);
+                StudioGUI.HintLine(Loc.T("Maps are made from a colour texture."));
                 bool pick = GUILayout.Button(Loc.T("Choose a colour texture"), GUILayout.Height(24f));
                 StudioGUI.Count("maps.chooseColourTexture", GUILayoutUtility.GetLastRect());
                 if (pick) RevealMapControl("pick.image");
             }
-            else GUILayout.Label(Loc.T("This material has no colour texture. Choose another material or part."), StudioGUI.Hint);
-            StudioGUI.EndGroup();
+            else StudioGUI.HintLine(Loc.T("This material has no colour texture. Choose another material or part."));
         }
 
         void UseMapColourSource(TextureSlot slot, int sourceIndex)
@@ -234,7 +232,6 @@ namespace Avistry.Textures
             else if (control.StartsWith("maps.nrm", StringComparison.Ordinal)) _mapTool = MapTool.Normal;
             else if (control.StartsWith("maps.face", StringComparison.Ordinal)) _mapTool = MapTool.FaceShadow;
             else if (control != "maps.foldout") return control;
-            _foldMaps = true;
             if (CurrentSlot == null || CurrentSlot.role == TextureRole.Color || control == "maps.foldout") return control;
             var (sourceIndex, hasChoice) = MapColourSources();
             return sourceIndex >= 0 ? "maps.useColourTexture" : hasChoice ? "maps.chooseColourTexture" : "maps.foldout";
@@ -258,9 +255,8 @@ namespace Avistry.Textures
 
         void DrawOcclusionMap(TextureSlot slot)
         {
-            StudioGUI.BeginGroup(Loc.T("shading in creases"), infoId: "ambient-occlusion");
-            GUILayout.Label(Loc.T("Soft shading where parts are close: creases, under the hair, between fingers. It's added as a " +
-                            "Multiply layer you can fade with Layer opacity or a mask."), StudioGUI.Hint);
+            StudioGUI.HintLine(Loc.T("Soft shading where parts are close: creases, under the hair, between fingers. It's added as a " +
+                                     "Multiply layer you can fade with Layer opacity or a mask."));
             DrawMapSetting("maps.aoQuality", new GUIContent(Loc.T("Quality"), Loc.T("How many directions the shading is measured from. More = smoother, a little slower")),
                 _ao.samples, AoSampleCounts, AoSampleNames(), value => _ao.samples = value);
             StudioGUI.Count("maps.aoSpread");
@@ -287,15 +283,14 @@ namespace Avistry.Textures
                     (existingAo != null ? Loc.F(". Updates the “{0}” layer", existingAo.name) : Loc.T(". Adds a Multiply layer"))), StudioGUI.InfoBlue, 26f);
             StudioGUI.Count("maps.aoBake", GUILayoutUtility.GetLastRect());
             if (bake) DelayMapAction(slot, BeginOcclusionBake);
-            StudioGUI.EndGroup();
         }
 
         void DrawNormalMap(TextureSlot slot)
         {
-            StudioGUI.BeginGroup(Loc.T("bumps from the texture"), infoId: "normal-map");
-            GUILayout.Label(Loc.T("Make a normal map from light and dark details such as stitches, fabric or scales."), StudioGUI.Hint);
             string prop = MapBaker.NormalProperty(_material);
-            if (prop == null) GUILayout.Label(Loc.T("You can save a PNG. This shader has no normal map slot Avistry can apply to."), StudioGUI.Hint);
+            StudioGUI.HintLine(prop == null ? Loc.T("You can save a PNG. This shader has no normal map slot Avistry can apply to.")
+                : Loc.T("Make a normal map from light and dark details such as stitches, fabric or scales."),
+                Loc.T("Make a normal map from light and dark details such as stitches, fabric or scales."));
             StudioGUI.Count("maps.nrmWithLayers");
             _nrm.withLayers = EditorGUILayout.ToggleLeft(new GUIContent(Loc.T("Include my layers"),
                 Loc.T("On: use your edited texture without ambient occlusion. Off: use the original texture.")), _nrm.withLayers);
@@ -323,7 +318,7 @@ namespace Avistry.Textures
                     Loc.T("Keep the bumps of the normal map the material already has and add these on top. Off: the new map replaces it")), _nrm.combine);
             }
             else if (current != null && !currentIsOurs)
-                GUILayout.Label(Loc.F("The material's normal map ‘{0}’ can't be read, so the new one would replace it.", current.name), StudioGUI.Hint);
+                StudioGUI.HintLine(Loc.F("The material's normal map ‘{0}’ can't be read, so the new one would replace it.", current.name));
 
             var made = _madeNormalFor(slot);
             string makeTip = prop != null ? Loc.T("Saves a normal map PNG. Use Apply to material to put it on your avatar.") : null;
@@ -340,16 +335,15 @@ namespace Avistry.Textures
                         ? Loc.T("Enable the assigned normal map. Unity may keep it enabled after Undo.")
                         : Loc.T("Puts it in the material's normal map slot and switches normal mapping on. Ctrl+Z undoes it"), () => UseMadeNormalMap(made));
                 if (prop != null && MaterialWriter.IsPoiyomiLocked(_material) && current == null)
-                    StudioGUI.CheckRow(StudioGUI.Check.Note, Loc.T("This Poiyomi material is locked. A new normal map may not show until you unlock it (in the material, or 2 · Recolour)."));
+                    StudioGUI.CheckRow(StudioGUI.Check.Note, Loc.T("This Poiyomi material is locked. A new normal map may not show until you unlock it (in the material, or Recolour)."));
             }
-            else if (_madeNormal != null && _madeNormalSource == slot.texture) GUILayout.Label(PreviousMapTargetHint(), StudioGUI.Hint);
-            StudioGUI.EndGroup();
+            else if (_madeNormal != null && _madeNormalSource == slot.texture) StudioGUI.HintLine(PreviousMapTargetHint());
         }
 
         void DrawGeneratedMap(TextureSlot slot, Texture2D made, bool canApply, bool inUse, string applyId, string tooltip, Action apply)
         {
             GUILayout.Space(3f);
-            GUILayout.Label(Loc.F("Saved PNG: {0}", made.name), StudioGUI.Hint);
+            LinkRow(Loc.T("Saved PNG"), made.name, made);
             if (inUse) StudioGUI.CheckRow(StudioGUI.Check.Ok, Loc.T("In use ✓"));
             else if (canApply)
             {
@@ -408,8 +402,8 @@ namespace Avistry.Textures
         void BakeAmbientOcclusion()
         {
             var slot = CurrentSlot;
-            if (slot == null || _uv == null || _comp == null) { Toast(Loc.T("Pick a part and its texture first (1 · Pick)."), MessageType.Warning); return; }
-            if (slot.role != TextureRole.Color) { Toast(Loc.T("Ambient occlusion is made for colour textures. Pick the main texture in 1 · Pick."), MessageType.Warning); return; }
+            if (slot == null || _uv == null || _comp == null) { Toast(Loc.T("Pick a part and its texture first (Pick)."), MessageType.Warning); return; }
+            if (slot.role != TextureRole.Color) { Toast(Loc.T("Ambient occlusion is made for colour textures. Pick the main texture in Pick."), MessageType.Warning); return; }
             var size = MapSize(_ao.size, _comp.SourceWidth, _comp.SourceHeight, AoMaxSize, out bool aoCapped);
             string dimensions = $"{size.x}×{size.y}";
 
@@ -448,7 +442,7 @@ namespace Avistry.Textures
                 }
                 _activeLayerId = layer.id;
                 MarkEdited();
-                Toast(Loc.F("Updated “{0}” ({1} px, {2:0.0} s{3}).", layer.name, dimensions, res.seconds, casters), MessageType.Info, 5f);
+                Toast(Loc.F("Updated “{0}” ({1} px, {2:0.0} s{3}).", layer.name, dimensions, res.seconds, casters), MessageType.Info, 5f, Undo.GetCurrentGroup(), res.texture);
             }
             else
             {
@@ -474,10 +468,12 @@ namespace Avistry.Textures
 
         void DrawAoLayerNote()
         {
-            GUILayout.Label(Loc.T("Baked from the model. Lower Layer opacity for lighter shading. Spread and Strength are in " +
-                            "1 · Pick › Make maps."), StudioGUI.Hint);
+            GUILayout.Label(Advanced
+                ? Loc.T("Baked from the model. Lower Layer opacity for lighter shading. Spread and Strength are in Save > More ways to save > Extra maps.")
+                : Loc.T("Baked from the model. Lower Layer opacity for lighter shading. Spread and Strength are in Save > More ways to save > Extra maps (turn on More options)."), StudioGUI.Hint);
             StudioGUI.Count("maps.aoBakeAgain");
-            if (GUILayout.Button(new GUIContent(Loc.T("Bake again"), Loc.T("Bakes it again with the settings in 1 · Pick › Make maps, in the current pose")), EditorStyles.miniButton) && CurrentSlot is TextureSlot slot)
+            if (GUILayout.Button(new GUIContent(Loc.T("Bake again"), Advanced ? Loc.T("Bakes it again with the settings in Save > More ways to save > Extra maps, in the current pose")
+                : Loc.T("Bakes it again with the settings in Save > More ways to save > Extra maps (turn on More options), in the current pose")), EditorStyles.miniButton) && CurrentSlot is TextureSlot slot)
                 DelayMapAction(slot, BeginOcclusionBake);
         }
 
@@ -507,7 +503,7 @@ namespace Avistry.Textures
                 MapBaker.AssignNormalMap(material, made);
             });
             Toast(reenables ? Loc.T("Normal mapping is back on. Unity may keep it enabled after Undo.")
-                : Loc.F("‘{0}’ now uses ‘{1}’ as its normal map. Ctrl+Z undoes it.", material.name, made.name), MessageType.Info, 5f);
+                : Loc.F("‘{0}’ now uses ‘{1}’ as its normal map. Ctrl+Z undoes it.", material.name, made.name), MessageType.Info, 5f, Undo.GetCurrentGroup(), material);
             SceneView.RepaintAll();
             Repaint();
         }

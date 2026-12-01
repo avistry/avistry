@@ -2502,6 +2502,11 @@ html::-webkit-scrollbar { width: 13px; }
 .dl-file.is-main:hover { background: color-mix(in srgb, var(--cyan) 16%, transparent); }
 .dl-notes { border-color: transparent; color: var(--ink-2); }
 .dl-more { margin: 14px 0 0 26px; }
+.dl-devbuilds { margin-top: 32px; }
+.dl-devbuilds .note-lg { margin-top: 4px; }
+#versions .dl-devbuilds .dl-list { margin-top: 16px; }
+#versions .dl-devbuilds .dl-list::before { background: var(--line); }
+#versions .dl-devbuilds .dl-row { background: transparent; border-style: dashed; }
 @media (max-width: 559px) { #versions .dl-row { flex-direction: column; align-items: flex-start; } }
 
 .dl-dev-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; padding: 0; list-style: none; }

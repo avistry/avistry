@@ -187,7 +187,8 @@ namespace Avistry.Textures
         internal static void Reset()
         {
             var b = Cur;
-            Backup = ToJson(b);
+            // A second reset must not replace a real backup with the empty state.
+            if (b.read.Count > 0 || b.done.Count > 0 || b.celebrated.Count > 0) Backup = ToJson(b);
             b.read.Clear();
             b.done.Clear();
             b.celebrated.Clear();

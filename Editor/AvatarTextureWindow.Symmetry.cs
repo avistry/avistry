@@ -42,12 +42,8 @@ namespace Avistry.Textures
             if (!force && CurrentSymmetry != null) return true;
             var settings = MirrorSettings;
             if (!force && _symTriedFor == _uv && _symTriedSettings == settings && _symTriedPose == _uv.PoseVersion) return false;
-            try
-            {
-                EditorUtility.DisplayProgressBar(Loc.T("Avistry"), Loc.T("Finding the mirror plane of the model…"), 0.5f);
-                _symMap = SymmetryMap.BuildWithPlane(_uv, settings.axis, settings.angles, settings.shift);
-            }
-            finally { EditorUtility.ClearProgressBar(); }
+            // The Paint panel shows Measuring… while this is queued, so no progress bar flashes on every mirror change.
+            _symMap = SymmetryMap.BuildWithPlane(_uv, settings.axis, settings.angles, settings.shift);
             _symMapFor = _uv;
             _symMapSettings = settings;
             _symMapPose = _uv.PoseVersion;
@@ -213,7 +209,7 @@ namespace Avistry.Textures
                 axis => axis <= SymmetryMap.Axis.FrontBack || axis == _symmetryAxis);
             var names = Array.ConvertAll(axes, MirrorAxisLabel);
             var label = new GUIContent(Loc.T("Mirror direction"), !Advanced && !MirrorToolRequiresClassicAxis
-                ? Loc.T("Advanced adds Both axes and Custom plane.")
+                ? Loc.T("More options adds Both axes and Custom plane.")
                 : Loc.T("Which way the model is mirrored. Auto picks the best match (almost always left ↔ right)."));
             var current = Array.IndexOf(axes, _symmetryAxis) >= 0 ? _symmetryAxis : SymmetryMap.Axis.Auto;
             float labelWidth = EditorStyles.label.CalcSize(label).x + 6f;
@@ -244,49 +240,39 @@ namespace Avistry.Textures
             });
         }
 
-        void DrawSceneMirrorSettings(float width, ref Action change)
+        // The options behind the Mirror cell of the paint mode strip, which owns the on/off switch.
+        void DrawMirrorOptionsBody(float width)
         {
-            var toggle = SceneBarRow(width);
-            bool enabled = EditorGUI.ToggleLeft(toggle, Loc.T("Mirror"), _symmetry);
-            StudioGUI.Count("scene.mirror", toggle);
-            if (enabled != _symmetry) change = () => SetSymmetryEnabled(enabled);
-            if (!_symmetry) return;
-
-            var axis = DrawMirrorAxisChoice("scene.mirrorAxis", width);
-            if (axis != _symmetryAxis) change = () => SetMirrorAxis(axis);
-        }
-
-        void DrawSymmetryControls()
-        {
-            bool on;
+            var check = new GUIContent(Loc.T("Check again"), Loc.T("Re-measure, e.g. after moving or posing the avatar"));
+            float checkWidth = EditorStyles.miniButton.CalcSize(check).x + 6f;
+            SymmetryMap.Axis axis;
             using (new EditorGUILayout.HorizontalScope())
             {
-                StudioGUI.Count("paint.mirror");
-                on = EditorGUILayout.ToggleLeft(new GUIContent(Loc.T("Mirror strokes to the other side (symmetry)"),
-                    Loc.T("Everything you paint is also painted on the other side of the model, mirrored through the 3D part (works even when the texture isn't laid out symmetrically).")), _symmetry);
-                StudioGUI.Info("seam");
+                using (new EditorGUILayout.VerticalScope())
+                    axis = DrawMirrorAxisChoice("paint.mirrorAxis", Mathf.Max(1f, width - checkWidth - 4f));
+                using (new EditorGUILayout.VerticalScope(GUILayout.Width(checkWidth)))
+                {
+                    GUILayout.FlexibleSpace();
+                    using (new EditorGUI.DisabledScope(MirrorNeedsClassicAxis))
+                        if (GUILayout.Button(check, EditorStyles.miniButton)) QueueEnsureSymmetry(true);
+                    StudioGUI.Count("paint.mirrorCheck", GUILayoutUtility.GetLastRect());
+                }
             }
-            SetSymmetryEnabled(on);
+            SetMirrorAxis(axis);
+            // The plane and its Scene view guide stay reachable with Mirror off, so the Scene bar can set them first.
+            if (_symmetryAxis == SymmetryMap.Axis.Custom && Advanced) DrawCustomMirrorSettings();
             if (_symmetry)
             {
                 if (GradientToolActive) GUILayout.Label(Loc.T("Gradients aren't mirrored (they're layers across the texture)."), StudioGUI.Hint);
-                var check = new GUIContent(Loc.T("Check again"), Loc.T("Re-measure, e.g. after moving or posing the avatar"));
-                float checkWidth = EditorStyles.miniButton.CalcSize(check).x + 6f;
-                SymmetryMap.Axis axis;
-                using (new EditorGUILayout.HorizontalScope())
+                if (!Advanced && (_symmetryAxis == SymmetryMap.Axis.Custom || _symmetryAxis == SymmetryMap.Axis.Both))
                 {
-                    using (new EditorGUILayout.VerticalScope())
-                        axis = DrawMirrorAxisChoice("paint.mirrorAxis", Mathf.Max(1f, PanelContentWidth - checkWidth - 4f));
-                    using (new EditorGUILayout.VerticalScope(GUILayout.Width(checkWidth)))
+                    GUILayout.Label(Loc.T("This mirror uses a custom plane. Turn on More options to see or change it."), StudioGUI.Hint);
+                    if (GUILayout.Button(Loc.T("More options"), EditorStyles.miniButton, GUILayout.ExpandWidth(false)))
                     {
-                        GUILayout.FlexibleSpace();
-                        using (new EditorGUI.DisabledScope(MirrorNeedsClassicAxis))
-                            if (GUILayout.Button(check, EditorStyles.miniButton)) QueueEnsureSymmetry(true);
-                        StudioGUI.Count("paint.mirrorCheck", GUILayoutUtility.GetLastRect());
+                        SetAdvanced(true);
+                        GUIUtility.ExitGUI();
                     }
                 }
-                SetMirrorAxis(axis);
-                if (_symmetryAxis == SymmetryMap.Axis.Custom && Advanced) DrawCustomMirrorSettings();
                 if (_symmetryAxis == SymmetryMap.Axis.Both)
                     GUILayout.Label(Loc.T("Mirrors left ↔ right and up ↔ down together."), StudioGUI.Hint);
                 var map = CurrentSymmetry;
@@ -315,23 +301,23 @@ namespace Avistry.Textures
                     else
                         StudioGUI.CheckRow(StudioGUI.Check.Problem, Loc.F("Only {0}% of this part is symmetric (common for hair and accessories). Strokes are only mirrored where the other side matches.", pct));
                 }
-                StudioGUI.Count("paint.mirrorPlane");
-                bool plane = EditorGUILayout.ToggleLeft(new GUIContent(Loc.T("Show the mirror plane in the Scene view")), _showMirrorPlane);
-                if (plane != _showMirrorPlane)
-                {
-                    Undo.RecordObject(this, "Show or hide mirror plane");
-                    _showMirrorPlane = plane;
-                    SceneView.RepaintAll();
-                }
+            }
+            StudioGUI.Count("paint.mirrorPlane");
+            bool plane = EditorGUILayout.ToggleLeft(new GUIContent(Loc.T("Show the mirror plane in the Scene view")), _showMirrorPlane);
+            if (plane != _showMirrorPlane)
+            {
+                Undo.RecordObject(this, "Show or hide mirror plane");
+                _showMirrorPlane = plane;
+                SceneView.RepaintAll();
             }
         }
 
         string SymmetryFailReason()
         {
             if (_uv == null || _uv.parts.Count == 0 || _uv.parts.TrueForAll(p => p.renderer == null))
-                return Loc.T("Couldn't mirror: no part was found in the scene for this texture. Pick the part again in 1 · Pick, then press Check again.");
+                return Loc.T("Couldn't mirror: no part was found in the scene for this texture. Pick the part again in Pick, then press Check again.");
             if (_uv.TriangleCount == 0)
-                return Loc.T("Couldn't mirror: this part has no triangles to measure. Pick a different part in 1 · Pick.");
+                return Loc.T("Couldn't mirror: this part has no triangles to measure. Pick a different part in Pick.");
             return Loc.T("Couldn't mirror: the part isn't mirrored (no usable shape was found to measure). Try another Mirror direction, or turn mirroring off for this part.");
         }
 

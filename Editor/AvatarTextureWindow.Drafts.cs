@@ -12,7 +12,6 @@ namespace Avistry.Textures
     {
         static readonly Regex DraftSuffix = new Regex(@"_edit( \d+)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         const string InvalidDraftNameCharacters = "<>:\"/\\|?*";
-        [SerializeField] bool _openSaveDrafts = true;
         string _draftName;
 
         string DefaultDraftName() => DefaultDraftName(_recipe?.sourceTexture);
@@ -50,6 +49,7 @@ namespace Avistry.Textures
             }
 
             _lastSavedEdit = path;
+            s_draftStamp++;
             bool sameEdit = _recipe == recipe && _historyRevision == revision && _renderer == part && _materialIndex == materialIndex &&
                 recipe.sourceTexture == texture && recipe.sourceMaterial == material;
             if (sameEdit)
@@ -288,9 +288,64 @@ namespace Avistry.Textures
             OpenSavedEditOnLoadedSource(edit);
         }
 
-        void DrawBrowseDraftsButton()
+        static int s_draftStamp;
+
+        [InitializeOnLoadMethod]
+        static void WatchDraftAssets() => EditorApplication.projectChanged += () => s_draftStamp++;
+
+        [NonSerialized] DraftItem _partDraft;
+        [NonSerialized] string _partDraftKey;
+
+        // The newest project draft made for this part, material slot and texture, offered while the edit is empty.
+        // Looked up on Layout only and kept until the target or the project changes, since it reads every draft.
+        DraftItem DraftForPart()
         {
-            bool pressed = GUILayout.Button(Loc.T("Browse drafts…"));
+            if (Event.current.type != EventType.Layout) return _partDraft;
+            var slot = CurrentSlot;
+            string key = null;
+            if (_comp != null && !_needsRebuild && _recipe != null && _recipe.layers.Count == 0 && slot?.texture != null &&
+                _recipe.sourceTexture == slot.texture && _renderer != null)
+                key = _renderer.GetInstanceID() + "|" + _materialIndex + "|" + slot.texture.GetInstanceID() + "|" + s_draftStamp;
+            if (key == _partDraftKey) return _partDraft;
+            _partDraftKey = key;
+            _partDraft = key == null ? null : FindDraftForPart(slot.texture);
+            return _partDraft;
+        }
+
+        DraftItem FindDraftForPart(Texture texture)
+        {
+            DraftItem newest = null;
+            var newestAt = DateTime.MinValue;
+            foreach (var item in ProjectDrafts())
+            {
+                var edit = item.edit;
+                if (edit.sourceTexture != texture || edit.materialIndex != _materialIndex || edit.rendererPath != _recipe.rendererPath ||
+                    (edit.sourceMaterial != null && edit.sourceMaterial != _material)) continue;
+                var at = File.GetLastWriteTimeUtc(item.path);
+                if (newest == null || at > newestAt) { newest = item; newestAt = at; }
+            }
+            return newest;
+        }
+
+        void DrawDraftForPart()
+        {
+            var draft = DraftForPart();
+            if (draft == null) return;
+            StudioGUI.Count("pick.draftForPart");
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label(new GUIContent(Loc.T("You have a draft for this part."), draft.name), StudioGUI.Hint);
+                if (GUILayout.Button(new GUIContent(Loc.T("Open"), Loc.F("Open the draft “{0}”.", draft.name)), EditorStyles.miniButton, GUILayout.ExpandWidth(false)))
+                {
+                    var edit = draft.edit;
+                    EditorApplication.delayCall += () => { if (this != null) OpenProjectDraft(edit); };
+                }
+            }
+        }
+
+        void DrawBrowseDraftsButton(bool mini = false)
+        {
+            bool pressed = mini ? GUILayout.Button(Loc.T("Browse drafts…"), EditorStyles.miniButton) : GUILayout.Button(Loc.T("Browse drafts…"));
             var button = GUILayoutUtility.GetLastRect();
             StudioGUI.Count("drafts.browse", button);
             if (pressed) PopupWindow.Show(button, new DraftChooser(this));
@@ -557,7 +612,7 @@ namespace Avistry.Textures
 
             bool DrawDraft(DraftItem item, float y, float width, float textWidth, float buttonWidth, GUIContent open)
             {
-                GUI.Label(new Rect(0f, y, textWidth, RowLine), new GUIContent(item.name, item.name), EditorStyles.miniBoldLabel);
+                StudioGUI.ObjectName(new Rect(0f, y, textWidth, RowLine), item.name, item.edit, EditorStyles.miniBoldLabel, item.name);
                 var location = item.missingSource ? item.folder : Loc.F("{0} · {1}", item.texture, item.folder);
                 GUI.Label(new Rect(0f, y + RowLine, textWidth, RowLine), new GUIContent(location, location), EditorStyles.miniLabel);
                 float statusY = y + 2f * RowLine;
@@ -579,27 +634,5 @@ namespace Avistry.Textures
             }
         }
 
-        void DrawSaveDraftGroup(bool hasLayers)
-        {
-            if (!StudioGUI.BeginFoldGroup(ref _openSaveDrafts, Loc.T("Drafts"), infoId: "asset"))
-            {
-                StudioGUI.EndGroup();
-                return;
-            }
-            GUILayout.Label(Loc.T("Keep your layers in this project so you can continue later."), StudioGUI.Hint);
-            using (new EditorGUI.DisabledScope(!hasLayers))
-            {
-                EditorGUI.BeginChangeCheck();
-                string name = EditorGUILayout.TextField(Loc.T("Draft name"), _draftName ?? DefaultDraftName());
-                if (EditorGUI.EndChangeCheck()) _draftName = name;
-                bool save = GUILayout.Button(Loc.T("Save draft"));
-                StudioGUI.Count("save.saveLater", GUILayoutUtility.GetLastRect());
-                if (save && SaveProjectDraft(_draftName) != null) _draftName = null;
-            }
-            DrawBrowseDraftsButton();
-            if (!string.IsNullOrEmpty(_lastSavedEdit) && !_unsaved)
-                GUILayout.Label(Loc.F("Last saved: {0}", ProjectDraftName(_lastSavedEdit)), StudioGUI.Hint);
-            StudioGUI.EndGroup();
-        }
     }
 }

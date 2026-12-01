@@ -21,6 +21,7 @@ namespace Avistry.Textures
         internal static string BtnGoToPick => Loc.T("Go to Pick");
         internal static string BtnMoveLayers => Loc.T("Move layers");
         internal static string BtnStartEmpty => Loc.T("Start empty");
+        internal static string BtnKeepDraft => Loc.T("Keep as draft");
         internal static string BtnCancel => Loc.T("Cancel");
         internal static string BtnUnlock => Loc.T("Unlock");
         internal static string BtnRemoveLimit => Loc.T("Remove limit");
@@ -53,6 +54,13 @@ namespace Avistry.Textures
             return unsaved
                 ? Loc.F("You have {0} layers that are not saved yet on \"{1}\". Move to the new texture with the same layers, or start empty?", layerCount, textureName)
                 : Loc.F("You have {0} layers on \"{1}\". Move to the new texture with the same layers, or start empty?", layerCount, textureName);
+        }
+
+        internal static string M4aKeepDraft(int layerCount, string textureName, bool sameTexture)
+        {
+            return sameTexture
+                ? Loc.F("You have {0} layers on \"{1}\", and the new part uses the same texture. Move them there, or keep them as a draft you can open again?", layerCount, textureName)
+                : Loc.F("You have {0} layers on \"{1}\". Keep them as a draft you can open again, or move them to the new texture?", layerCount, textureName);
         }
 
         internal static string M5SharedMaterial(string materialName, string meshName, int otherMeshes)

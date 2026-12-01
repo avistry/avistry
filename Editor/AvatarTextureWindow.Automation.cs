@@ -244,7 +244,30 @@ namespace Avistry.Textures
 
         internal void AutoSetTab(string name)
         {
+            SwitchToTexturesNow();
             if (System.Enum.TryParse<Tab>(name, true, out var t)) SetTab(t);
+        }
+
+        // Test-only module navigation; not on the AI helper's allowlist.
+        internal void AutoNavigate(string module, string page = null) { Shell.Navigate(module, page); ApplyNavNow(); Repaint(); }
+
+        internal void AutoBack() { Shell.Back(); ApplyNavNow(); Repaint(); }
+
+        internal void AutoForward() { Shell.Forward(); ApplyNavNow(); Repaint(); }
+
+        internal string AutoModule() => Shell.Module;
+
+        internal List<string> AutoHistory()
+        {
+            var h = Shell.History;
+            var lines = new List<string>();
+            for (int i = 0; i < h.entries.Count; i++)
+            {
+                var e = h.entries[i];
+                string line = e.module + "/" + e.page + (string.IsNullOrEmpty(e.focus) ? "" : "/" + e.focus);
+                lines.Add(i == h.index ? line + " *" : line);
+            }
+            return lines;
         }
 
         internal void AutoSetPaintTool(int t) { SetTool(Tool.Paint); SetPaintTool(t); }

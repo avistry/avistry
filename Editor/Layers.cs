@@ -420,7 +420,7 @@ namespace Avistry.Textures
             m.SetVector("_Params0", new Vector4(position.x, position.y, size.x, size.y));
             m.SetVector("_Params1", new Vector4(rotation * Mathf.Deg2Rad, tiled ? 1 : 0, (int)copy, mask != null ? maskChannel : -1));
             m.SetVector("_Color0", Gamma(tint));
-            if (this is ImageLayer il) m.SetVector("_ImageST", il.imageST);
+            m.SetVector("_ImageST", imageST);
         }
     }
 

@@ -6,6 +6,7 @@ namespace Avistry.Textures
     {
         static readonly SelectGlyph[] PaintGlyphs =
             { SelectGlyph.Paint, SelectGlyph.Erase, SelectGlyph.Fill, SelectGlyph.Gradient, SelectGlyph.Blend };
+        static readonly SelectGlyph[] PaintGlyphs3 = { SelectGlyph.Paint, SelectGlyph.Erase, SelectGlyph.Fill };
         static readonly SelectGlyph[] MaskPaintGlyphs = { SelectGlyph.Reveal, SelectGlyph.Hide, SelectGlyph.Fill };
         static readonly SelectGlyph[] MaskFillGlyphs = { SelectGlyph.Reveal, SelectGlyph.Hide };
         static readonly SelectGlyph[] BlendGlyphs = { SelectGlyph.Blur, SelectGlyph.Smudge };
@@ -14,7 +15,7 @@ namespace Avistry.Textures
         sealed class PaintPaletteLabels
         {
             internal readonly string language = Loc.Current;
-            internal readonly GUIContent[] paint, paintWhilePicking, maskPaint, maskFill, blend, gradientShape;
+            internal readonly GUIContent[] paint, paintWhilePicking, paint3, paintWhilePicking3, maskPaint, maskFill, blend, gradientShape;
 
             internal PaintPaletteLabels()
             {
@@ -27,6 +28,8 @@ namespace Avistry.Textures
                     new GUIContent(Loc.T("Blend"), Loc.T("Blur or smudge what's already there (J). Works on a Paint layer, so it can be erased or undone.")),
                 };
                 paint = System.Array.ConvertAll(paintWhilePicking, item => Choice(item.text, item.tooltip));
+                paint3 = new[] { paint[0], paint[1], paint[2] };
+                paintWhilePicking3 = new[] { paintWhilePicking[0], paintWhilePicking[1], paintWhilePicking[2] };
                 maskPaint = new[]
                 {
                     Choice(Loc.T("Show"), Loc.T("Paint to show this part of the layer again (B)")),
@@ -62,8 +65,12 @@ namespace Avistry.Textures
         int PaintToolPalette(int current, bool mask, float width, bool scene, bool picking = false, int keyboard = 0)
         {
             var labels = PaintLabels;
-            var tools = mask ? labels.maskPaint : picking ? labels.paintWhilePicking : labels.paint;
-            return ToolPalette(current, mask ? MaskPaintGlyphs : PaintGlyphs, tools, width, scene, !picking, keyboard);
+            // Gradient and Blend stay out of Simple, but an active one must not strand the user.
+            bool basic = !mask && !Advanced && current < 3;
+            var tools = mask ? labels.maskPaint
+                : basic ? (picking ? labels.paintWhilePicking3 : labels.paint3)
+                : picking ? labels.paintWhilePicking : labels.paint;
+            return ToolPalette(current, mask ? MaskPaintGlyphs : basic ? PaintGlyphs3 : PaintGlyphs, tools, width, scene, !picking, keyboard);
         }
     }
 }

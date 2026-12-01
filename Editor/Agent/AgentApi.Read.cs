@@ -120,7 +120,7 @@ namespace Avistry.Textures
             return D(
                 ("id", l.id), ("index", index), ("kind", KindWord(l)), ("name", l.name), ("enabled", l.enabled),
                 ("opacity", l.opacity), ("blend", l.blend.ToString()),
-                ("mask_mode", MaskWords[(int)l.maskMode]), ("pieces", pieces), ("clip", l.clipToBelow),
+                ("mask_mode", (int)l.maskMode >= 0 && (int)l.maskMode < MaskWords.Length ? MaskWords[(int)l.maskMode] : "other"), ("pieces", pieces), ("clip", l.clipToBelow),
                 ("fields", FieldValues(l)));
         }
 

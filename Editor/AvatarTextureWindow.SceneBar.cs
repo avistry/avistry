@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,23 +9,26 @@ namespace Avistry.Textures
     {
         const int PlacedGradientView = -1;
         const float SceneBarWidth = 250f;
-        static readonly SelectGlyph[] WorkflowGlyphs = { SelectGlyph.Click, SelectGlyph.Recolour, SelectGlyph.Paint };
         static string s_workflowLanguage;
         static GUIContent[] s_workflowLabels;
         [SerializeField] bool _recolourInScene = true;
         [SerializeField] bool _sceneGradientOptions;
         [SerializeField] bool _sceneToolsCollapsed;
+        [SerializeField] bool _sceneOnModelFold;
+        [NonSerialized] SceneView _sceneBarView;
+        [NonSerialized] bool _sceneShowGradientMode, _sceneBoneQueued;
         static GUIStyle s_sceneSelectionButton;
 
         internal static AvatarTextureWindow SceneBarOwner;
+        static readonly List<AvatarTextureWindow> s_open = new List<AvatarTextureWindow>();
 
-        internal bool SceneBarVisible => _renderer != null && _uv != null && _matchPick == MatchPick.None && !_scenePickArmed;
+        internal bool SceneBarVisible => _renderer != null && _uv != null && _matchPick == MatchPick.None && !_scenePickArmed && ShowingTextures;
 
         internal static AvatarTextureWindow SceneBarWindow()
         {
             if (SceneBarOwner != null && SceneBarOwner._uv != null) return SceneBarOwner;
-            foreach (var w in Resources.FindObjectsOfTypeAll<AvatarTextureWindow>())
-                if (!w._automationSandbox && w._uv != null && w.SceneBarVisible) return w;
+            foreach (var w in s_open)
+                if (w != null && !w._automationSandbox && w._uv != null && w.SceneBarVisible) return w;
             return SceneBarOwner;
         }
 
@@ -52,6 +56,7 @@ namespace Avistry.Textures
         {
             SceneSelectionHoverTip = null;
             if (_uv == null) return;
+            _sceneBarView = scene;
             float width = availableWidth > 1f ? Mathf.Min(SceneBarWidth, Mathf.Floor(availableWidth)) : SceneBarWidth;
             Action change = null;
             int mode = SceneBarMode;
@@ -59,6 +64,7 @@ namespace Avistry.Textures
             bool showGradientMode = mode == 2 && !PickingForPaint && !MaskEditing
                 && PaintToolIndex == 3 && SelectedGradient?.sceneProjection == true;
             if (showGradientMode && EditingPlacedSceneGradient) view = PlacedGradientView;
+            _sceneShowGradientMode = showGradientMode;
             if (details.view != view) details = (view, Vector2.zero);
             bool canPaint = CanPaint(out string why);
             float labelWidth = EditorGUIUtility.labelWidth;
@@ -69,25 +75,10 @@ namespace Avistry.Textures
                 {
                     DrawSceneBarModes(mode, canPaint, why, width, ref change);
                     int paintToolKeyboard = mode == 2 ? GUIUtility.GetControlID(FocusType.Keyboard) : 0;
-                    if (mode != 1) DrawSceneBarInput(mode == 2, canPaint, ref change);
-                    if (mode == 2 && canPaint && ScenePainting && _uvPaintLimit != UvPaintLimit.None)
-                        DrawScenePaintAreaStatus(width);
                     if (mode == 2 && ScenePainting && EmptyLockedPaintDestination is PaintLayer blockedPaint)
                         DrawSceneAllowNewPaint(width, blockedPaint, ref change);
-                    if (mode == 0) DrawSceneSelectionHandoff(scene, width, ref change);
-                    if (mode == 2 && canPaint && _tab == Tab.Paint && !MaskEditing)
-                        DrawQuickScenePaintSelection(width, ref change);
-                    bool isolated = SceneIsIsolated;
-                    if (mode == 2 || isolated) DrawSceneIsolation(width, isolated, canPaint, ref change);
-                    if (showGradientMode)
-                    {
-                        using (new EditorGUI.DisabledScope(!canPaint))
-                        {
-                            DrawSceneGradientMode(width, ref change);
-                            DrawSceneGradientFrame(scene, width, ref change);
-                        }
-                    }
-                    if (SceneGradientActive) DrawSceneGradientStopsButton(scene, width, ref change);
+                    // Restoring the Scene view stays one click away in every mode; starting it lives in the paint folds.
+                    if (SceneIsIsolated && mode != 2) DrawSceneIsolation(width, true, canPaint, ref change);
                     DrawSceneGradientRecovery(width, ref change);
                     var toolsRect = SceneBarRow(width, 22f);
                     var show = new GUIContent(Loc.T("Tool controls"), _sceneToolsCollapsed
@@ -161,8 +152,70 @@ namespace Avistry.Textures
             SelectUiChanged();
         }
 
-        void DrawSceneSelectionActions(SceneView scene, float width, ref Action change)
+        static readonly SelectMode[] LimitPieceTools = { SelectMode.Click, SelectMode.Box, SelectMode.Lasso, SelectMode.Wand, SelectMode.Part, SelectMode.Tile };
+        static readonly SelectMode[] LimitFaceTools = { SelectMode.Face, SelectMode.BoundaryLoop, SelectMode.FaceLoop, SelectMode.Vertex, SelectMode.Edge };
+
+        // Click, Box and Lasso stay on the row; the rest are the More menu. More options adds the face tools to that
+        // menu. The active tool is always listed so the row can show it.
+        StudioGUI.ToolDef[] LimitToolDefs()
         {
+            var list = new List<StudioGUI.ToolDef>();
+            string arrows = "\n" + Loc.T("Click a choice, then use arrow keys or Shift+scroll to switch.");
+            void Add(SelectMode mode, string prefix)
+            {
+                var glyph = (SelectGlyph)(int)mode;
+                var label = SelectionLabel(glyph);
+                string tip = label.tooltip ?? "";
+                int hint = tip.IndexOf(arrows, StringComparison.Ordinal);
+                if (hint >= 0) tip = tip.Substring(0, hint);
+                list.Add(new StudioGUI.ToolDef
+                {
+                    id = (int)mode, glyph = glyph, content = new GUIContent(label.text, tip),
+                    menuPath = prefix + label.text, enabled = true,
+                });
+            }
+            foreach (var mode in LimitPieceTools) Add(mode, "");
+            foreach (var mode in LimitFaceTools)
+                if (Advanced || mode == _selectMode) Add(mode, Loc.T("Faces") + "/");
+            return list.ToArray();
+        }
+
+        void DrawSceneBarLimit(float width, ref Action change)
+        {
+            int active = ScenePicking ? (int)_selectMode : -1;
+            int picked = StudioGUI.ToolRow(active, LimitToolDefs(), 3, width,
+                id => ChangeSceneBar("Choose selection tool", () => SetSelectMode((SelectMode)id, true)));
+            StudioGUI.Count("scene.limitTools", GUILayoutUtility.GetLastRect());
+            if (picked != active && picked >= 0)
+            {
+                var mode = (SelectMode)picked;
+                change = () => ChangeSceneBar("Choose selection tool", () => SetSelectMode(mode, true));
+            }
+            if (_selectMode == SelectMode.Wand) DrawSelectModeOptions(width);
+
+            var row = SceneBarRow(width, 24f);
+            float half = Mathf.Floor((row.width - 3f) * 0.5f);
+            var everything = new Rect(row.x, row.y, half, row.height);
+            var nothing = new Rect(everything.xMax + 3f, row.y, half, row.height);
+            if (StudioGUI.SelectionCell(everything, SelectGlyph.All, SelectionLabel(SelectGlyph.All), false, true)) SelectEverything();
+            StudioGUI.Count("scene.limitEverything", everything);
+            if (StudioGUI.SelectionCell(nothing, SelectGlyph.None, SelectionLabel(SelectGlyph.None), false, true)) SelectNothing();
+            StudioGUI.Count("scene.limitNothing", nothing);
+
+            DrawSceneLimitPaintAction(width, ref change);
+            var pick = SceneBarRow(width, 24f);
+            bool picking = _pickInScene;
+            if (StudioGUI.SelectionCell(pick, SelectGlyph.Click, new GUIContent(Loc.T("Pick on the model"), Loc.T("Turn off to use the Scene view normally.")), _pickInScene, true))
+                picking = !_pickInScene;
+            StudioGUI.Count("scene.pickOnModel", pick);
+            if (picking != _pickInScene)
+                change = () => ChangeSceneBar("Select on model", () => { _pickInScene = picking; _hoverIsland = -1; CancelMarquee(); });
+            if (Advanced) DrawSceneLimitMore(width);
+        }
+
+        void DrawSceneLimitPaintAction(float width, ref Action change)
+        {
+            var scene = _sceneBarView;
             if (PendingLayerLimit is Layer limitTarget)
             {
                 using (new EditorGUI.DisabledScope(!CanApplyLayerLimit(limitTarget)))
@@ -170,40 +223,87 @@ namespace Avistry.Textures
                         change = () => ApplyPendingLayerLimitFromView(limitTarget, scene);
                 return;
             }
-
-            if (!CanPaintCurrentSelection) return;
-            var paint = PaintSelectionContent();
-            var gradient = CanGradientCurrentSelection ? GradientSelectionContent() : null;
-            const string paintId = "scene.paintSelected";
-            const string gradientId = "scene.gradientSelected";
-            float paintWidth = StudioGUI.SelectionCellWidth(paint);
-            float gradientWidth = gradient == null ? 0f : StudioGUI.SelectionCellWidth(gradient);
-            var paintRect = SceneBarRow(width, 25f);
-            Rect gradientRect = default;
-            if (gradient != null)
-            {
-                if (paintWidth + gradientWidth + 4f <= width)
-                {
-                    float split = Mathf.Floor((paintRect.width - 4f) * paintWidth / (paintWidth + gradientWidth));
-                    gradientRect = new Rect(paintRect.x + split + 4f, paintRect.y, paintRect.width - split - 4f, paintRect.height);
-                    paintRect.width = split;
-                }
-                else gradientRect = SceneBarRow(width, 25f);
-            }
-            if (StudioGUI.SelectionCell(paintRect, SelectGlyph.PaintSelected, paint, false, true)) change = PaintCurrentSceneSelection;
-            StudioGUI.Count(paintId, paintRect);
-            if (gradient == null) return;
-            if (StudioGUI.SelectionCell(gradientRect, SelectGlyph.Gradient, gradient, false, true)) change = GradientCurrentSceneSelection;
-            StudioGUI.Count(gradientId, gradientRect);
+            bool can = CanPaintCurrentSelection;
+            string why = can ? null : !CanPaint(out string blocked) ? blocked : Loc.T("Select pieces first.");
+            var rect = SceneBarRow(width, 25f);
+            bool previous = GUI.enabled;
+            GUI.enabled = previous && can;
+            // The count rides on this cell so the bar needs no prose line of its own.
+            var paintContent = PaintSelectionContent();
+            int count = SelectedElementCount;
+            if (count > 0) paintContent = new GUIContent(Loc.F("Paint selected ({0})", count), paintContent.tooltip);
+            bool click = StudioGUI.SelectionCell(rect, SelectGlyph.PaintSelected, paintContent, false, true);
+            GUI.enabled = previous;
+            if (!can) StudioGUI.TipOver(rect, why);
+            StudioGUI.Count("scene.paintSelected", rect);
+            if (click && can) change = PaintCurrentSceneSelection;
         }
 
-        void DrawSceneSelectionHandoff(SceneView scene, float width, ref Action change)
+        // More options: how a new pick combines with the old one, and the ways to adjust a selection.
+        void DrawSceneLimitMore(float width)
         {
-            int selected = SelectedElementCount;
-            bool faces = HasFaceSelection || selected == 0 && FaceSelectionTool;
-            GUILayout.Label(SceneSelectionSummary(selected, faces), EditorStyles.miniLabel, GUILayout.MaxWidth(width));
-            StudioGUI.Count("scene.selectionCount", GUILayoutUtility.GetLastRect());
-            DrawSceneSelectionActions(scene, width, ref change);
+            var row = SceneBarRow(width, 24f);
+            bool mask = WandMasksLayer;
+            // Replace is the default, so it lives in the Refine menu; a changed operation stays visible beside it so it can be seen and undone.
+            bool opCell = mask || _selectOp != SelectOp.Replace;
+            float half = Mathf.Floor((row.width - 3f) * 0.5f);
+            var op = new Rect(row.x, row.y, opCell ? half : 0f, row.height);
+            var refine = opCell ? new Rect(op.xMax + 3f, row.y, half, row.height) : row;
+            var glyphs = mask ? MaskActionGlyphs : OperationGlyphs;
+            int current = mask ? (WandHides ? 1 : 0) : (int)_selectOp;
+            void AddOperationItems(GenericMenu m)
+            {
+                for (int i = 0; i < glyphs.Length; i++)
+                {
+                    int pick = i;
+                    m.AddItem(new GUIContent(SelectionLabel(glyphs[i]).text), i == current, () =>
+                    {
+                        if (mask) ChangeSceneBar("Set Wand mask action", () => _wandMaskAction = pick == 1 ? WandMaskAction.Hide : WandMaskAction.Reveal);
+                        else ChangeSceneBar("Set selection operation", () => _selectOp = (SelectOp)pick);
+                    });
+                }
+            }
+            if (opCell)
+            {
+                var currentLabel = SelectionLabel(glyphs[current]);
+                if (StudioGUI.SelectionCell(op, glyphs[current], new GUIContent(currentLabel.text + " ▾", currentLabel.tooltip), false, true))
+                {
+                    var menu = new GenericMenu();
+                    AddOperationItems(menu);
+                    menu.DropDown(op);
+                }
+                StudioGUI.Count("scene.limitOp", op);
+            }
+            else StudioGUI.Track("scene.limitOp", refine);
+
+            var refineLabel = new GUIContent(Loc.T("Refine"), Loc.T("Adjust the selection: by bone, the other side, grow or shrink."));
+            if (StudioGUI.SelectionCell(refine, SelectGlyph.Invert, new GUIContent(refineLabel.text + " ▾", refineLabel.tooltip), false, true))
+            {
+                var menu = new GenericMenu();
+                StudioGUI.AddItem(menu, Loc.T("By bone…"), CanSelectByBone, Loc.T("Pick a part that bends with a skeleton"), () =>
+                {
+                    _sceneBoneQueued = true;
+                    SceneView.RepaintAll();
+                });
+                StudioGUI.AddItem(menu, Loc.T("Add other side"), CanMirrorSelection, Loc.T("Select a piece first"), () => AddMirroredSelection());
+                if (!opCell)
+                {
+                    menu.AddSeparator("");
+                    AddOperationItems(menu);
+                }
+                menu.AddSeparator("");
+                StudioGUI.AddItem(menu, Loc.T("Grow"), _selection.Count > 0, Loc.T("Select a piece first"), () => GrowSelection(1));
+                StudioGUI.AddItem(menu, Loc.T("Shrink"), _selection.Count > 0, Loc.T("Select a piece first"), () => GrowSelection(-1));
+                StudioGUI.AddItem(menu, Loc.T("Invert"), _uv != null, Loc.T("Nothing to invert yet."), InvertSelection);
+                menu.DropDown(refine);
+            }
+            StudioGUI.Count("scene.limitRefine", refine);
+            // The bone picker is a popup, so it opens here where the Refine rect is valid, not inside the menu callback.
+            if (_sceneBoneQueued && Event.current.type == EventType.Repaint)
+            {
+                _sceneBoneQueued = false;
+                PopupWindow.Show(refine, new BonePopup(this));
+            }
         }
 
         static string SceneSelectionSummary(int selected, bool faces)
@@ -226,15 +326,7 @@ namespace Avistry.Textures
         {
             if (mode == 1) DrawSceneBarRecolour(width, ref change);
             else if (mode == 2) DrawSceneBarPaint(canPaint, width, paintToolKeyboard, ref change);
-            else DrawSceneBarSelect(width);
-
-            if (mode == 0 || mode == 2 && canPaint && _tab == Tab.Paint && !MaskEditing) return;
-            string selection = SceneSelectionSummary(HighlightElements.Count, HighlightUsesFaces);
-            var row = SceneBarRow(width, 24f);
-            var spot = new Rect(row.xMax - 26f, row.y, 26f, row.height);
-            var wire = new Rect(spot.x - 29f, row.y, 26f, row.height);
-            GUI.Label(new Rect(row.x + 2f, row.y, Mathf.Max(0f, wire.x - row.x - 5f), row.height), selection, EditorStyles.miniLabel);
-            DrawSceneViewGuides(wire, spot);
+            else DrawSceneBarLimit(width, ref change);
         }
 
         void DrawSceneViewGuides(Rect wire, Rect spotlight)
@@ -253,30 +345,21 @@ namespace Avistry.Textures
 
         void DrawSceneBarModes(int mode, bool canPaint, string why, float width, ref Action change)
         {
-            int keyboard = GUIUtility.GetControlID(FocusType.Keyboard);
             if (s_workflowLabels == null || s_workflowLanguage != Loc.Current)
             {
                 s_workflowLanguage = Loc.Current;
-                string tip = " " + Loc.T("Use arrow keys after choosing a tool, or hold Shift while scrolling here.");
                 s_workflowLabels = new[] {
-                    new GUIContent(Loc.T("Select"), Loc.T("Switch to selecting pieces on the model") + tip),
-                    new GUIContent(Loc.T("Recolour"), Loc.T("Adjust colours while looking at the model") + tip),
-                    new GUIContent(Loc.T("Paint"), Loc.T("Switch to painting on the model") + tip)
+                    new GUIContent(Loc.T("Limit"), Loc.T("Choose where painting is allowed: select pieces on the model")),
+                    new GUIContent(Loc.T("Recolour"), Loc.T("Adjust colours while looking at the model")),
+                    new GUIContent(Loc.T("Paint"), Loc.T("Paint on the model"))
                 };
             }
             int active = PickingForPaint ? 0 : mode;
-            string paintTip = s_workflowLabels[2].tooltip;
-            if (!canPaint) s_workflowLabels[2].tooltip = why;
-            int next = ToolPalette(active, WorkflowGlyphs, s_workflowLabels, width, true, keyboard: keyboard);
-            s_workflowLabels[2].tooltip = paintTip;
+            var cells = new[] { s_workflowLabels[0], s_workflowLabels[1],
+                canPaint ? s_workflowLabels[2] : new GUIContent(s_workflowLabels[2].text, why) };
+            int next = StudioGUI.Segmented(active, cells, new[] { true, true, canPaint }, 22f, GUILayout.Width(width));
             StudioGUI.Count("scene.workflow", GUILayoutUtility.GetLastRect());
-            if (next == active) return;
-            bool keepFocus = GUIUtility.keyboardControl == keyboard;
-            change = () =>
-            {
-                SetSceneBarMode(next);
-                if (keepFocus) GUIUtility.keyboardControl = keyboard;
-            };
+            if (next != active) change = () => SetSceneBarMode(next);
         }
 
         void SetSceneBarMode(int mode)
@@ -305,7 +388,15 @@ namespace Avistry.Textures
             bool materialColour = Recolour.Supports(_material);
             if (materialColour)
             {
-                int scope = DrawRecolourChoice(true, ByPart ? 1 : 0, width, true);
+                // Text cells: the icon-only pair left a beginner guessing what the row did.
+                int scope = StudioGUI.Segmented(ByPart ? 1 : 0, new[]
+                {
+                    new GUIContent(Loc.T("Material"), Loc.T("Recolour everything on the selected materials, through the shader's colour settings (no new PNG)")),
+                    new GUIContent(Loc.T("Pieces"), Loc.T("Colour one piece of the model, then the next: each group keeps its own colour. Changes the texture (save it in Save)")),
+                }, null, 22f, GUILayout.Width(width));
+                var scopeRect = GUILayoutUtility.GetLastRect();
+                StudioGUI.Count("SceneTool.Material", new Rect(scopeRect.x, scopeRect.y, scopeRect.width * 0.5f, scopeRect.height));
+                StudioGUI.Count("SceneTool.Piece", new Rect(scopeRect.center.x, scopeRect.y, scopeRect.width * 0.5f, scopeRect.height));
                 if (scope != (ByPart ? 1 : 0))
                     change = () => ChangeSceneBar("Change recolour scope", () =>
                     {
@@ -315,17 +406,21 @@ namespace Avistry.Textures
             }
             if (!materialColour && !ByPart)
             {
-                if (CanRecolourPieces && SceneToolCell(SceneBarRow(width, 26f), SelectGlyph.Piece,
-                        new GUIContent(Loc.T("Pieces"), Loc.T("Recolour pieces"))))
-                    change = () => ChangeSceneBar("Recolour pieces", EnterByPart);
-                else if (!CanRecolourPieces)
+                if (!CanRecolourPieces)
+                {
                     GUILayout.Label(Loc.T("Pick a part with a colour texture to recolour it here."), StudioGUI.Hint);
+                    return;
+                }
+                // Same layout as the Pieces mode, so the sliders are visible before the first click.
+                if (GUILayout.Button(Loc.T("Recolour pieces"), EditorStyles.miniButton))
+                    change = () => ChangeSceneBar("Recolour pieces", EnterByPart);
+                using (new EditorGUI.DisabledScope(true)) DrawSceneBarColourSliders(null, width);
+                DrawSceneMoreInPanel(width);
                 return;
             }
 
             if (ByPart)
             {
-                DrawColourPartActions(width, true, ref change);
                 var part = CurrentPart;
                 if (part == null || !MainSlotEdited)
                 {
@@ -334,16 +429,9 @@ namespace Avistry.Textures
                         : Loc.T("Pick a part with a colour texture to recolour it here."), StudioGUI.Hint);
                     if (!MainSlotEdited && CanRecolourPieces && GUILayout.Button(Loc.T("Open main colour texture"), EditorStyles.miniButton))
                         change = QueuePrepareByPart;
-                    return;
                 }
-                int currentMethod = part.IsTint ? 1 : 0;
-                int method = DrawRecolourChoice(false, currentMethod, width, true);
-                StudioGUI.Count("scene.recolourMethod", GUILayoutUtility.GetLastRect());
-                if (method != currentMethod)
-                    change = () => ChangeRecolourChoice(() => SetPartMode(part,
-                        method == 1 ? RecolourPartLayer.PartMode.Tint : RecolourPartLayer.PartMode.Shift));
-                if (part.IsTint) DrawPartTintControls(part, width);
-                else DrawSceneBarColourSliders(part, width);
+                else if (!part.IsTint) DrawSceneBarColourSliders(part, width);
+                DrawSceneMoreInPanel(width);
                 return;
             }
 
@@ -360,11 +448,18 @@ namespace Avistry.Textures
             }
             FinalizeRecolourIfIdle();
             DrawSceneBarColourSliders(null, width);
-            using (new GUILayout.HorizontalScope())
-            {
-                if (_rcEntries.Count > 0) DrawMainTintAction(true);
-                if (CanAddColourMatchLayer(out _)) DrawAddColourMatchButton(width);
-            }
+            DrawSceneMoreInPanel(width);
+        }
+
+        // Tint, colour match and the rest of the Recolour tab live in the panel; this link brings the window forward.
+        void DrawSceneMoreInPanel(float width)
+        {
+            var row = SceneBarRow(width, 18f);
+            var content = new GUIContent(Loc.T("More in the panel") + " ›", Loc.T("Tint, Colour Match and applying the colours are in the Recolour tab of the Avistry window."));
+            StudioGUI.Count("scene.recolourMore", row);
+            if (!GUI.Button(row, content, EditorStyles.linkLabel)) return;
+            Focus();
+            Repaint();
         }
 
         void DrawSceneBarColourSliders(RecolourPartLayer part, float width)
@@ -383,19 +478,6 @@ namespace Avistry.Textures
                 _rc.saturation = saturation;
                 _rc.brightness = brightness;
                 ApplyRecolour();
-            }
-        }
-
-        void DrawSceneBarInput(bool paint, bool canPaint, ref Action change)
-        {
-            bool active = paint && !PickingForPaint ? (ScenePainting || SceneGradientActive) : ScenePicking;
-            string label = paint && !PickingForPaint ? Loc.T("Paint on model") : Loc.T("Select on model");
-            using (new EditorGUI.DisabledScope(paint && !canPaint))
-            {
-                var toggle = new GUIContent(label,
-                    Loc.T("Turn off to use the Scene view normally. Your tools and selected pieces stay in place."));
-                bool on = EditorGUILayout.ToggleLeft(toggle, active);
-                if (on != active) change = () => SetSceneBarInput(paint ? Tool.Paint : Tool.Select, on);
             }
         }
 
@@ -454,6 +536,7 @@ namespace Avistry.Textures
                 DrawSelectOpSwitch(width, onModel);
                 DrawSelectionSetActions(width, onModel);
             }
+            if (onModel) DrawSelectionExtraActions(width);
             if (onModel)
             {
                 var spotlight = new Rect(captionRow.xMax - 26f, captionRow.y, 26f, captionRow.height);
@@ -475,9 +558,10 @@ namespace Avistry.Textures
             {
                 int toolIndex = PaintToolIndex;
                 bool mask = MaskEditing;
-                if (!mask && _tab == Tab.Paint)
+                if (!mask && _tab == Tab.Paint && PickingForPaint)
                 {
-                    if (PickingForPaint) { DrawSceneBarSelect(width); return; }
+                    DrawSceneBarLimit(width, ref change);
+                    return;
                 }
                 int shown = mask && toolIndex >= 3 ? -1 : toolIndex;
                 int selected = PaintToolPalette(shown, mask, width, scene: true, keyboard: keyboard);
@@ -489,8 +573,9 @@ namespace Avistry.Textures
                         SetPaintTool(selected);
                     });
 
-                if (!mask && (toolIndex == 0 || toolIndex == 2)) DrawScenePaintColours(width, toolIndex == 0);
-                if (toolIndex != 2 && toolIndex != 3) DrawSceneBrushPreset(width, ref change);
+                if (!_paintInScene) DrawScenePaintOnModelButton(width, ref change);
+                if (!mask && toolIndex <= 2) DrawSceneBarLayer(width);
+                if (!mask && (toolIndex == 0 || toolIndex == 2)) DrawScenePaintColours(width, Advanced && toolIndex == 0);
                 if (mask && toolIndex == 2)
                 {
                     GUILayout.Label(new GUIContent(Loc.T("On the mask"), Loc.T("What a fill does to the layer mask")), EditorStyles.miniLabel);
@@ -502,13 +587,21 @@ namespace Avistry.Textures
                 }
                 if (toolIndex == 2) DrawSceneFillSettings(width, ref change);
                 else if (!mask) DrawScenePaintVariant(toolIndex, width, ref change);
-                if (_symmetry && MirrorNeedsClassicAxis) GUILayout.Label(MirrorClassicHint, StudioGUI.Hint);
-                if (toolIndex != 3)
-                {
-                    DrawScenePaintStrength(toolIndex, width);
-                    DrawScenePaintOptions(toolIndex, width, ref change);
-                }
+                if (toolIndex != 2 && toolIndex != 3) DrawScenePaintSize(width);
+                DrawLimitChip(width, true);
+                if (toolIndex != 3) DrawSceneBrushFold(toolIndex, width, ref change);
+                DrawSceneOnModelFold(width, canPaint, ref change);
             }
+        }
+
+        // Shown only while painting on the model is off, so the way back is on the first screen when it is needed.
+        void DrawScenePaintOnModelButton(float width, ref Action change)
+        {
+            var row = SceneBarRow(width, 22f);
+            var content = new GUIContent(Loc.T("Paint on the model"), Loc.T("Drag on the model in the Scene view. Alt+drag and right-drag still move the camera."));
+            StudioGUI.Count("scene.paintOnModel", row);
+            if (GUI.Button(row, content, EditorStyles.miniButton))
+                change = () => SetSceneBarInput(Tool.Paint, true);
         }
 
         void DrawScenePaintVariant(int tool, float width, ref Action change)
@@ -530,14 +623,13 @@ namespace Avistry.Textures
 
         void DrawSceneGradientControls(float width, ref Action change)
         {
+            if (_sceneShowGradientMode) DrawSceneGradientMode(width, ref change);
             var placed = SelectedGradient;
             if (EditingPlacedSceneGradient)
             {
                 DrawPlacedSceneGradientControls(placed, width, ref change);
                 return;
             }
-            if (placed?.sceneProjection != true) GUILayout.Label(Loc.T("New gradient"), EditorStyles.miniLabel);
-            if (!Advanced) DrawGradientDirection(width);
             EditorGUI.BeginChangeCheck();
             var rampRect = SceneBarRow(width);
             var ramp = EditorGUI.GradientField(rampRect, new GUIContent(Loc.T("Colours"),
@@ -547,9 +639,32 @@ namespace Avistry.Textures
 
             var shape = (GradientShape)ToolPalette((int)_grad.shape, GradientShapeGlyphs, PaintLabels.gradientShape, width, scene: true);
             StudioGUI.Count("scene.gradientShape", GUILayoutUtility.GetLastRect());
-            float flatness = shape == GradientShape.Ellipse
-                ? DrawSceneSlider(new GUIContent(Loc.T("Flatness")), _grad.flatness, .05f, 1f, width, "scene.newGradientFlatness")
-                : _grad.flatness;
+            DrawScenePaintStrength(3, width);
+
+            var options = new GUIContent(Loc.T("Gradient options"), GradientOptionsTip());
+            var optionsRect = SceneBarRow(width);
+            _sceneGradientOptions = StudioGUI.Foldout(optionsRect, _sceneGradientOptions, options);
+            StudioGUI.Count("scene.gradientOptions", optionsRect);
+
+            float flatness = _grad.flatness;
+            var blend = _grad.blend;
+            var edge = _grad.edge;
+            var colours = _grad.colours;
+            if (_sceneGradientOptions)
+            {
+                if (shape == GradientShape.Ellipse)
+                    flatness = DrawSceneSlider(new GUIContent(Loc.T("Flatness")), _grad.flatness, .05f, 1f, width, "scene.newGradientFlatness");
+                DrawGradientDirection(width);
+                colours = DrawGradientColourChoice(new GUIContent(Loc.T("Source")), width);
+                StudioGUI.Count("scene.gradientSource", GUILayoutUtility.GetLastRect());
+                blend = DrawSceneGradientBlendChoice(_grad.blend, "scene.newGradientBlend", width);
+                edge = DrawGradientEdgeChoice(_grad.edge, "scene.newGradientEdge", width);
+                if (SceneGradientActive) DrawSceneGradientStopsButton(_sceneBarView, width, ref change);
+                if (placed != null && !placed.sceneProjection &&
+                    GUI.Button(SceneBarRow(width), Loc.T("Edit selected gradient"), EditorStyles.miniButton))
+                    change = OpenPlacedSceneGradientInPaint;
+            }
+
             if (rampChanged || shape != _grad.shape)
             {
                 change = () => ChangeSceneBar("Edit new gradient settings", () =>
@@ -559,37 +674,26 @@ namespace Avistry.Textures
                     _grad.flatness = flatness;
                 });
             }
+            else if (edge != _grad.edge || blend != _grad.blend)
+                change = () => ChangeSceneBar("Edit new gradient settings", () =>
+                {
+                    _grad.edge = edge;
+                    _grad.blend = blend;
+                });
+            else if (colours != _grad.colours)
+                change = () => ChangeSceneBar("Change gradient colours", () => _grad.colours = colours);
             else if (flatness != _grad.flatness)
             {
                 Undo.RecordObject(this, "Adjust gradient flatness");
                 _grad.flatness = flatness;
                 SelectUiChanged();
             }
-            DrawScenePaintStrength(3, width);
-
-            var options = new GUIContent(Loc.T("Gradient options"), Loc.T("Choose a colour source, direction or detailed stop editor."));
-            var optionsRect = SceneBarRow(width);
-            _sceneGradientOptions = StudioGUI.Foldout(optionsRect, _sceneGradientOptions, options);
-            StudioGUI.Count("scene.gradientOptions", optionsRect);
-            if (!_sceneGradientOptions) return;
-
-            var colours = DrawGradientColourChoice(new GUIContent(Loc.T("Source")), width);
-            StudioGUI.Count("scene.gradientSource", GUILayoutUtility.GetLastRect());
-            var blend = DrawSceneGradientBlendChoice(_grad.blend, "scene.newGradientBlend", width);
-            var edge = DrawGradientEdgeChoice(_grad.edge, "scene.newGradientEdge", width);
-            if (edge != _grad.edge || blend != _grad.blend)
-                change = () => ChangeSceneBar("Edit new gradient settings", () =>
-                {
-                    _grad.edge = edge;
-                    _grad.blend = blend;
-                });
-            else if (!rampChanged && colours != _grad.colours)
-                change = () => ChangeSceneBar("Change gradient colours", () => _grad.colours = colours);
-            if (Advanced) DrawGradientDirection(width);
-            if (placed != null && !placed.sceneProjection &&
-                GUI.Button(SceneBarRow(width), Loc.T("Edit selected gradient"), EditorStyles.miniButton))
-                change = OpenPlacedSceneGradientInPaint;
         }
+
+        // The notes that used to be in the Scene view message are here and in the Learn card.
+        static string GradientOptionsTip() =>
+            Loc.T("Choose a colour source, direction or detailed stop editor.") + "\n" +
+            Loc.T("The line can extend past the model.") + " " + Loc.T("Shared texture pixels have one colour.");
 
     }
 }

@@ -71,7 +71,7 @@ namespace Avistry.Textures
                 if (!anyHit) return Loc.T("Click a part of the avatar (for example the outfit).");
                 var m = r.sharedMaterials[idx];
                 if (m != _material && IsEditedSlot(r, idx))
-                    return Loc.F("“{0}” is included in this edit (1 · Pick › Parts on this texture), so it would change along with it. Pick a part that isn't being edited.", r.name);
+                    return Loc.F("“{0}” is included in this edit (see the Shared by N parts line in Pick), so it would change along with it. Pick a part that isn't being edited.", r.name);
                 if (m == _material)
                     return Loc.F("“{0}” uses the material you're editing (“{1}”), so it would change along with it. Pick a part with its own material.", r.name, m.name);
                 st.target = ModelMatch.View.From(cam, hit.point, r, idx, hit.uv, Color.clear);
@@ -106,7 +106,7 @@ namespace Avistry.Textures
             if (!SourceStillMatches()) return changed;
             if (st.target.renderer == null) return Loc.T("The target is gone. Pick it again.");
             if (IsEditedSlot(st.target.renderer, st.target.submesh))
-                return Loc.F("“{0}” is included in this edit (1 · Pick › Parts on this texture), so it would change along with it. Pick a part that isn't being edited.", st.target.renderer.name);
+                return Loc.F("“{0}” is included in this edit (see the Shared by N parts line in Pick), so it would change along with it. Pick a part that isn't being edited.", st.target.renderer.name);
             if (CurrentSlot == null || CurrentSlot.role != TextureRole.Color)
                 return Loc.T("This works on colour textures (the main texture or a glow texture).");
 

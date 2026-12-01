@@ -49,7 +49,7 @@ namespace Avistry.Textures
                 if (goToPick) SetTab(Tab.Target);
                 return;
             }
-            var label = new GUIContent(Loc.T("Colour Match"), Loc.T("Match colours to another material…") + "\n" + Loc.T("Adds a Colour Match layer in 4 · Paint"));
+            var label = new GUIContent(Loc.T("Colour Match"), Loc.T("Match colours to another material…") + "\n" + Loc.T("Adds a Colour Match layer in Paint"));
             var rect = sceneWidth > 0f ? SceneBarRow(sceneWidth, 26f) : EditorGUILayout.GetControlRect(false, 26f);
             bool add = DrawRecolourButton(rect, SelectGlyph.Match, label, sceneWidth > 0f);
             StudioGUI.Count(sceneWidth > 0f ? "scene.colourMatch" : "colour.copyFrom", rect);
@@ -101,7 +101,8 @@ namespace Avistry.Textures
                 {
                     GUILayout.Label(new GUIContent(Loc.T("This texture"), Loc.T("The texture you're editing: its colours change")), EditorStyles.miniBoldLabel);
                     if (!compact) DrawMatchThumb(CurrentSlot?.texture, cardW, null);
-                    GUILayout.Label(new GUIContent(_material != null ? _material.name : "–", CurrentSlot?.texture != null ? CurrentSlot.texture.name : null), EditorStyles.miniLabel, GUILayout.Width(cardW - 8));
+                    if (_material != null) StudioGUI.ObjectName(_material.name, _material, EditorStyles.miniLabel, CurrentSlot?.texture != null ? CurrentSlot.texture.name : null, GUILayout.Width(cardW - 8));
+                    else GUILayout.Label("–", EditorStyles.miniLabel, GUILayout.Width(cardW - 8));
                     if (!compact) GUILayout.Space(20);
                     DrawSwatchStrip(cm.from, cardW, Loc.T("A main colour of this texture"), false);
                 }
@@ -428,6 +429,7 @@ namespace Avistry.Textures
             {
                 if (cm.useTexture) { GUILayout.Label(Loc.T("Material settings can only be copied from a material: switch Match to to Material."), StudioGUI.Hint); return; }
                 if (cm.source == null) { GUILayout.Label(Loc.T("Pick the material to match first."), StudioGUI.Hint); return; }
+                LinkRow(Loc.T("Source:"), cm.source.name, cm.source);
                 if (!MaterialSettingsMatch.Compatible(_material, cm.source, out var why)) { StudioGUI.CheckRow(StudioGUI.Check.Note, why); return; }
 
                 StudioGUI.Count("layers.matchLighting");
@@ -495,7 +497,7 @@ namespace Avistry.Textures
             {
                 var shader = target.shader;
                 Toast(Msg.M27CopiedSettings(n, cm.source.name, target.name), MessageType.Info, 8f,
-                    Loc.T("Restore settings"), () => RestoreMatchedSettings(target, shader, plan, n));
+                    Loc.T("Restore settings"), () => RestoreMatchedSettings(target, shader, plan, n), null, null, -1, target);
             }
         }
 
@@ -662,7 +664,7 @@ namespace Avistry.Textures
             _activeLayerId = layer.id;
             FindMatchColours(layer);
             SetTab(Tab.Paint);
-            Toast(Loc.F("Now matching “{0}”, the texture that colours the model, to “{1}”.", map.name, (layer.HasSource ? layer.SourceName : "?")), MessageType.Info, 6f);
+            Toast(Loc.F("Now matching “{0}”, the texture that colours the model, to “{1}”.", map.name, (layer.HasSource ? layer.SourceName : "?")), MessageType.Info, 6f, -1, map);
         }
 
         void SwapMatchDirection(ColourMatchLayer cm)
@@ -701,7 +703,7 @@ namespace Avistry.Textures
             InsertLayer(layer, "Add Colour Match");
             FindMatchColours(layer);
             SetTab(Tab.Paint);
-            Toast(Loc.F("Now editing “{0}”, matched to “{1}”. Your previous layers were left on the other texture's edit.", other.name, self.name), MessageType.Info, 6f);
+            Toast(Loc.F("Now editing “{0}”, matched to “{1}”. Your previous layers were left on the other texture's edit.", other.name, self.name), MessageType.Info, 6f, -1, other);
         }
 
         void SetMatchMode(ColourMatchLayer cm, bool texture)

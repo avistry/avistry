@@ -240,79 +240,10 @@ namespace Avistry.Textures
             int n = _alsoUsers.Count;
             Toast(on ? Loc.F("Included {0}: its pieces are in the texture view now. Ctrl+Z undoes it.", string.Join(", ", list.Select(u => u.slot.renderer.name)))
                      : Loc.F("Left out {0}.", string.Join(", ", list.Select(u => u.slot.renderer.name))) + (n > 0 ? Loc.F(" {0} other part{1} still included.", n, n == 1 ? "" : "s") : ""),
-                MessageType.Info, 4f);
+                MessageType.Info, 4f, Undo.GetCurrentGroup(), list.Count > 0 ? list[0].slot.renderer : null);
             Repaint();
             SceneView.RepaintAll();
             return true;
-        }
-
-        void DrawMeshList()
-        {
-            var same = _users.Where(u => u.renderer != null).Select(u => u.renderer).Distinct().ToList();
-            if (_textureUsers.Count == 0 && same.Count <= 1) return;
-
-            GUILayout.Space(4);
-            GUILayout.Label(new GUIContent(Loc.T("Parts on this texture"), Loc.T("Every part of this avatar that shows this texture. Ticked parts are edited together: " +
-                "their pieces are in the texture view, you can select and paint them, and saving gives them the new texture")), StudioGUI.GroupTitle);
-
-            StudioGUI.Count("pick.sharedParts");
-            foreach (var r in same)
-            {
-                using (new EditorGUI.DisabledScope(true))
-                    EditorGUILayout.ToggleLeft(new GUIContent(r == _renderer ? Loc.F("{0}  (the part you picked)", r.name) : Loc.F("{0}  (same material, edited too)", r.name),
-                        r == _renderer ? Loc.T("The part you picked") : Loc.F("Uses ‘{0}’ too, so it always changes along with it", _material.name)), true);
-            }
-
-            TargetResolver.TextureUser toggled = null;
-            bool toggledOn = false;
-            foreach (var u in _textureUsers)
-            {
-                if (u.slot.renderer == null) continue;
-                bool inc = IsAlsoIncluded(u);
-                string label = u.slot.renderer.name;
-                bool now = EditorGUILayout.ToggleLeft(new GUIContent(label + (inc ? Loc.T("  (shares this texture, edited too)") : Loc.T("  (shares this texture)")),
-                    Loc.F("Its own material ‘{0}’ uses this texture ({1}). ", u.material.name, string.Join(", ", u.properties)) +
-                    (inc ? Loc.T("Included: its pieces are in the texture view and saving gives its material the new texture. Untick to leave it out")
-                         : Loc.T("Tick to edit it together with this part: its pieces join the texture view, and saving gives its material the new texture"))), inc);
-                if (now != inc) { toggled = u; toggledOn = now; }
-                if (!inc) continue;
-                var boundChannel = BoundIncludedSlot(u, CurrentSlot.texture).uvChannel;
-                int? actualChannel = TargetResolver.CommonUvChannel(u.material, u.properties);
-                if (boundChannel.HasValue && boundChannel != actualChannel ||
-                    actualChannel.HasValue && actualChannel.Value != (boundChannel ?? CurrentSlot.uvChannel))
-                    GUILayout.Label(IncludedUvChangedHint, StudioGUI.Hint);
-                else if (!actualChannel.HasValue)
-                    GUILayout.Label(Loc.T("This part uses the texture on several UV sets. Scene tools use the UV set from the part you picked."), StudioGUI.Hint);
-                else
-                {
-                    int channel = actualChannel.Value;
-                    var mesh = TargetResolver.GetSharedMesh(u.slot.renderer);
-                    if (mesh != null && !MeshUV.HasUvChannel(mesh, channel))
-                        GUILayout.Label(Loc.F("This part is missing UV{0}. Edit its texture from the texture view.", channel), StudioGUI.Hint);
-                }
-            }
-
-            if (_textureUsers.Count > 1)
-            {
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    GUILayout.FlexibleSpace();
-                    bool all = _textureUsers.All(IsAlsoIncluded), none = !_textureUsers.Any(IsAlsoIncluded);
-                    StudioGUI.Count("pick.includeAll");
-                    using (new EditorGUI.DisabledScope(all))
-                        if (GUILayout.Button(new GUIContent(Loc.T("Edit all sharing parts"), Loc.T("Edit every part that shows this texture together")), EditorStyles.miniButtonLeft))
-                            QueueMeshesIncluded(_textureUsers, true);
-                    StudioGUI.Count("pick.onlyThisOne");
-                    using (new EditorGUI.DisabledScope(none))
-                        if (GUILayout.Button(new GUIContent(Loc.T("Edit just this part"), Loc.T("Leave the other materials' parts out again")), EditorStyles.miniButtonRight))
-                            QueueMeshesIncluded(_textureUsers, false);
-                }
-            }
-            if (_textureUsers.Count > 0 && _alsoUsers.Count == 0)
-                GUILayout.Label(Loc.T("Tick a part to edit it too: its pieces join the texture view, you can paint it in the Scene view, " +
-                                "and saving gives its material the new texture."), StudioGUI.Hint);
-
-            if (toggled != null) QueueMeshesIncluded(new[] { toggled }, toggledOn);
         }
 
         internal List<(Renderer renderer, int slot, string material, string state)> AutoMeshList()

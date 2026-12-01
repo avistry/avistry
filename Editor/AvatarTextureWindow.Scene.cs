@@ -26,6 +26,9 @@ namespace Avistry.Textures
         MeshUV.SurfaceHit _pendingPieceHit;
         double _nextPiecePreview;
         const double ScenePreviewInterval = 1.0 / 15.0;
+        const double SceneHoverInterval = 0.03;
+        double _nextHoverRay, _nextScenePoseCheck;
+        bool _hoverRayDeferred, _scenePoseChanged;
         bool _sceneHitValid;
         MeshUV.SurfaceHit _sceneHit;
         const int MaxSceneStrokeSegments = 8;
@@ -302,6 +305,7 @@ namespace Avistry.Textures
 
         void OnSceneGUI(SceneView sv)
         {
+            if (!ShowingTextures) return;
             if (Event.current.type != EventType.Repaint && ScenePiecePreviewStale)
             {
                 ClearScenePiecePreview();
@@ -340,8 +344,21 @@ namespace Avistry.Textures
                 bool hasHover = SceneHasHover;
                 bool wantHighlight = (_highlightInScene && HighlightElements.Count > 0) || ((ScenePicking || ScenePartPicking) && hasHover);
                 bool wantMirror = SymmetryActive && CurrentSymmetry != null;
-                if ((wantHighlight || wantMirror || _showSceneUvWire) && _uv.PoseChanged())
-                    _uv.RefreshPose();
+                if (wantHighlight || wantMirror || _showSceneUvWire)
+                {
+                    // PoseChanged hashes every bone; Scene repaints are far more frequent than poses change.
+                    double poseNow = EditorApplication.timeSinceStartup;
+                    if (poseNow >= _nextScenePoseCheck)
+                    {
+                        _nextScenePoseCheck = poseNow + 0.075;
+                        _scenePoseChanged = _uv.PoseChanged();
+                    }
+                    if (_scenePoseChanged)
+                    {
+                        _uv.RefreshPose();
+                        _scenePoseChanged = false;
+                    }
+                }
                 if (_showSceneUvWire) DrawSceneUvWire();
                 if (wantHighlight) DrawSceneHighlight();
                 bool paintCursor = ScenePainting && _sceneHitValid && !PartPicking &&
@@ -350,7 +367,11 @@ namespace Avistry.Textures
                 {
                     if (_brush.fillTool) DrawSceneFillMarker(_sceneHit.point,
                         BasicFillCursorProblem(_sceneHit.uv) == null ? Color.white : StudioGUI.Danger);
-                    else DrawSceneBrush();
+                    else
+                    {
+                        DrawSceneBrush();
+                        DrawSceneLinePreview();
+                    }
                 }
                 DrawSceneSymmetry(paintCursor);
                 RefreshSceneGradientPose();
@@ -427,6 +448,18 @@ namespace Avistry.Textures
             return _uv.Raycast(HandleUtility.GUIPointToWorldRay(e.mousePosition), out hit);
         }
 
+        // The Scene HUD keeps its title and the first clause of the hint; the full list is Keyboard shortcuts (F1).
+        static string OneClauseHud(string text)
+        {
+            // Pick colour and Colour Match are modal, so their Esc clause stays.
+            if (text.EndsWith("Esc cancel", StringComparison.Ordinal)) return text;
+            const string close = "</b>";
+            int end = text.IndexOf(close, StringComparison.Ordinal);
+            if (end < 0) return text;
+            end += close.Length;
+            return text.Substring(0, end) + StudioGUI.CapClauses(text.Substring(end), 1);
+        }
+
         void DrawSceneOverlay(string text)
         {
             if (Event.current.type != EventType.Repaint) return;
@@ -438,7 +471,7 @@ namespace Avistry.Textures
                 float available = sceneWidth - left - Mathf.Min(88f, sceneWidth * 0.25f);
                 if (available < 48f) return;
 
-                var content = new GUIContent(text);
+                var content = new GUIContent(OneClauseHud(text));
                 var style = StudioGUI.Overlay;
                 float width = Mathf.Min(style.CalcSize(content).x, available);
                 var r = new Rect(left, 10f, width, style.CalcHeight(content, width));
@@ -446,6 +479,34 @@ namespace Avistry.Textures
                 GUI.Label(r, content, style);
             }
             finally { Handles.EndGUI(); }
+        }
+
+        void SceneHoverMove(SceneView sv, Event e)
+        {
+            bool seen = RaycastVisible(HandleUtility.GUIPointToWorldRay(e.mousePosition), out var hit, out _);
+            if (FaceSelectionTool)
+            {
+                SetSceneFaceHover(seen ? SceneFacesAt(hit) : null, sv);
+                return;
+            }
+            if (_selectMode == SelectMode.Part || _selectMode == SelectMode.Tile || _selectMode == SelectMode.Wand)
+            {
+                if (seen) QueueScenePiecePreview(sv, hit);
+                else if (_hoverIsland >= 0 || _pendingPieceView != null)
+                {
+                    ClearScenePiecePreview();
+                    sv.Repaint();
+                }
+                return;
+            }
+            if (_scenePieceCandidates != null || _pendingPieceView != null) ClearScenePiecePreview();
+            int island = seen ? hit.island : -1;
+            if (island != _hoverIsland)
+            {
+                _hoverIsland = island;
+                if (island >= 0) BuildHoverHighlight();
+                sv.Repaint();
+            }
         }
 
         void HandleScenePick(SceneView sv, Event e)
@@ -458,38 +519,38 @@ namespace Avistry.Textures
             DrawMarqueeScene();
             bool shape = _selectMode == SelectMode.Box || _selectMode == SelectMode.Lasso;
 
+            if (_hoverRayDeferred && e.type == EventType.Repaint)
+            {
+                if (shape || WandMasksLayer) _hoverRayDeferred = false;
+                else if (EditorApplication.timeSinceStartup < _nextHoverRay) sv.Repaint();
+                else
+                {
+                    _hoverRayDeferred = false;
+                    _nextHoverRay = EditorApplication.timeSinceStartup + SceneHoverInterval;
+                    SceneHoverMove(sv, e);
+                }
+            }
+
             switch (e.GetTypeForControl(id))
             {
                 case EventType.MouseMove:
                 {
                     if (shape || WandMasksLayer) break;
-                    bool seen = RaycastVisible(HandleUtility.GUIPointToWorldRay(e.mousePosition), out var hit, out _);
-                    if (FaceSelectionTool)
+                    double now = EditorApplication.timeSinceStartup;
+                    if (now < _nextHoverRay)
                     {
-                        SetSceneFaceHover(seen ? SceneFacesAt(hit) : null, sv);
-                        break;
-                    }
-                    if (_selectMode == SelectMode.Part || _selectMode == SelectMode.Tile || _selectMode == SelectMode.Wand)
-                    {
-                        if (seen) QueueScenePiecePreview(sv, hit);
-                        else if (_hoverIsland >= 0 || _pendingPieceView != null)
-                        {
-                            ClearScenePiecePreview();
-                            sv.Repaint();
-                        }
-                        break;
-                    }
-                    if (_scenePieceCandidates != null || _pendingPieceView != null) ClearScenePiecePreview();
-                    int island = seen ? hit.island : -1;
-                    if (island != _hoverIsland)
-                    {
-                        _hoverIsland = island;
-                        if (island >= 0) BuildHoverHighlight();
+                        // Keep the newest position; the next Repaint runs it once the interval has passed.
+                        _hoverRayDeferred = true;
                         sv.Repaint();
+                        break;
                     }
+                    _hoverRayDeferred = false;
+                    _nextHoverRay = now + SceneHoverInterval;
+                    SceneHoverMove(sv, e);
                     break;
                 }
                 case EventType.MouseLeaveWindow:
+                    _hoverRayDeferred = false;
                     if (_hoverFaces != null) SetSceneFaceHover(null, sv);
                     if (!_marqueeActive && (_hoverIsland >= 0 || _pendingPieceView != null))
                     {
@@ -582,7 +643,7 @@ namespace Avistry.Textures
         {
             bool seen = RaycastVisibleWithUvStatus(ray, out var hit, out var covered, out var changedUv);
             if (changedUv) { Toast(IncludedUvChangedHint, MessageType.Info, 4f); return; }
-            if (covered != null) { Toast(CoveredMessage(covered), MessageType.Info, 3f); return; }
+            if (covered != null) { Toast(CoveredMessage(covered), MessageType.Info, 3f); SceneNotifyIfCanvasHidden(SceneView.lastActiveSceneView, CoveredMessage(covered), 3.0); return; }
             ApplySelection(seen ? new List<int> { hit.island } : new List<int>(), add, remove);
         }
 
@@ -622,8 +683,8 @@ namespace Avistry.Textures
                         : MaskEditing ? (_brush.mode == BrushMode.Erase ? Loc.T("Hide") : Loc.T("Show"))
                         : _brush.mode == BrushMode.Erase ? Loc.T("Erase") : Loc.T("Paint");
                     DrawSceneOverlay(_brush.surfaceBrush && _brush.shape.SurfaceCapable && !smudge
-                        ? Loc.F("<b>Avistry · {0}</b>   drag on the model (smooth across joins) · I or Ctrl+click pick colour · [ ] size ({1:0}px) · Esc stop", paintHead, _brush.size)
-                        : Loc.F("<b>Avistry · {0}</b>   drag on the model · I or Ctrl+click pick colour · [ ] size ({1:0}px) · Esc stop", paintHead, _brush.size));
+                        ? Loc.F("<b>Avistry · {0}</b>   drag on the model (smooth across joins) · I or Ctrl+click pick colour · [ ] size ({1:0}px) · Esc stop", paintHead, _brush.size) + StrokeTargetSuffix
+                        : Loc.F("<b>Avistry · {0}</b>   drag on the model · I or Ctrl+click pick colour · [ ] size ({1:0}px) · Esc stop", paintHead, _brush.size) + StrokeTargetSuffix);
                 }
             }
 
@@ -660,13 +721,14 @@ namespace Avistry.Textures
                                 : Loc.T("Click a visible piece on the part you are editing.");
                             if (filling && !changedUv) Toast(hint, MessageType.Info, 4f, Msg.BtnUseBrush, () => SetPaintTool(0));
                             else Toast(hint, MessageType.Info, 3f);
-                            sv.ShowNotification(new GUIContent(hint), 3.0);
+                            SceneNotifyIfCanvasHidden(sv, hint, 3.0);
                         }
                         if (filling || coveredBy != null || changedUv) e.Use();
                         sv.Repaint();
                         break;
                     }
                     if (pickingColour) PickColour(_sceneHit.uv);
+                    else if (e.shift && TryStraightLineScene(sv, pointer.position, pointer.pressure)) { }
                     else
                     {
                         var problem = BeginBrushStroke(_sceneHit.uv, pointer.pressure, _sceneHit.island, _sceneHit, fromScene: true);
@@ -711,6 +773,7 @@ namespace Avistry.Textures
                 }
 
                 case EventType.MouseUp when _sceneStrokeView == sv && GUIUtility.hotControl == id && e.button == 0:
+                    RememberLineAnchor(_sceneHitValid ? _sceneHit : (MeshUV.SurfaceHit?)null);
                     EndStroke();
                     ReleaseSceneStrokeControl(sv);
                     e.Use();

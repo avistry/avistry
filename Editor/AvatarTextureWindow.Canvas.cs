@@ -6,13 +6,18 @@ namespace Avistry.Textures
 {
     public partial class AvatarTextureWindow
     {
-        const float StatusHeight = 20f;
+        const float StatusHeight = 22f;
 
         Vector2 _pan, _panelScroll, _lastCanvasSize;
         float _zoom;
         bool _viewFit = true;
         bool _panning;
         bool CanvasPainting => _tab == Tab.Paint && _tool == Tool.Paint && !PickingForPaint;
+        // Shown unless hidden, so a saved window keeps the grid it had before the View menu owned it.
+        [SerializeField] bool _hideTileGrid;
+        // The simple view has no switch for the grid, and the Tile tool needs it to pick anything.
+        bool TileGridShown => !_hideTileGrid || !Advanced || _selectMode == SelectMode.Tile;
+        [System.NonSerialized] double _canvasDrawnAt;
         bool CanvasSelecting => _tool == Tool.Select || PickingForPaint;
         bool CanvasImagePlacement => CanvasPainting || _tab == Tab.Select;
         Texture2D _selOverlay, _checker;
@@ -42,158 +47,137 @@ namespace Avistry.Textures
             var dropdown = EditorStyles.toolbarDropDown;
             var toolbar = EditorStyles.toolbar;
             bool showingOriginal = DisplayingOriginal;
-            bool canPaint = CurrentSlot == null || CurrentSlot.role != TextureRole.Normal;
-            var select = StudioGUI.Icon("Grid.BoxTool", Loc.T(" Select"), Loc.T("Select pieces: the separate pieces of the texture sheet (S)"));
-            var paint = StudioGUI.Icon("Grid.PaintTool", Loc.T(" Paint"), PickingForPaint
-                ? Loc.T("Back to paint")
-                : canPaint ? Loc.T("Paint with a brush (B). E = eraser, I = eyedropper.")
-                    : Loc.T("Normal maps can't be painted."));
-            var spotlight = new GUIContent(Loc.T("Spotlight"),
-                Loc.T("While painting, dim everything outside the selected pieces (or the Paint layer's piece mask) " +
-                "and hide the orange selection, so you can see what you're painting."));
-            var mirror = new GUIContent(Loc.T("Mirror"), GradientToolActive
-                ? Loc.T("Gradients aren't mirrored (they're layers across the texture).")
-                : MirrorNeedsClassicAxis ? MirrorClassicHint
-                : Loc.T("Symmetry: also paint the mirror image on the other side of the model (see Symmetry in 4 · Paint)"));
-            var compare = new GUIContent(Loc.T("Original"),
-                Loc.T("Compare: shows the untouched original texture, here and on the avatar. Your edits are hidden while it's on."));
             var view = new GUIContent(Loc.T("View"), Loc.T("What the texture view and avatar show"));
-            var settings = StudioGUI.Icon("Settings", Loc.T("Settings"), Loc.T("Settings, language and help"));
-            var settingsIcon = StudioGUI.Icon("Settings", "", Loc.T("Settings, language and help"));
-            float settingsLabelWidth = ToolbarItemWidth(button, settings), settingsIconWidth = ToolbarItemWidth(button, settingsIcon);
+            var compare = new GUIContent(Loc.T("Compare"), Loc.T("Show the original texture"));
+            var history = new GUIContent(Loc.T("History"), Loc.T("Undo, redo and earlier steps of this edit"));
+            float viewWidth = ToolbarItemWidth(dropdown, view), compareWidth = ToolbarItemWidth(button, compare),
+                historyWidth = ToolbarItemWidth(dropdown, history);
 
-            float selectWidth = ToolbarItemWidth(button, select), paintWidth = ToolbarItemWidth(button, paint);
-            float spotlightWidth = ToolbarItemWidth(button, spotlight), mirrorWidth = ToolbarItemWidth(button, mirror);
-            float compareWidth = ToolbarItemWidth(button, compare), viewWidth = ToolbarItemWidth(dropdown, view);
-            float withoutCompare = selectWidth + paintWidth + spotlightWidth + mirrorWidth + viewWidth + toolbar.padding.horizontal;
-            const float frameWidth = 28f;
-            float modeWidth = Mathf.Max(64f, Mathf.Max(ToolbarItemWidth(button, new GUIContent(Loc.T("Simple"))),
-                ToolbarItemWidth(button, new GUIContent(Loc.T("Advanced")))));
-            bool showMode = selectWidth + paintWidth + compareWidth + viewWidth + modeWidth + settingsIconWidth + toolbar.padding.horizontal <= r.width;
-            bool inlinePaintViews = withoutCompare + compareWidth + settingsIconWidth + (showMode ? modeWidth : 0f) <= r.width;
-            if (!inlinePaintViews) view.tooltip = Loc.T("Spotlight, Mirror and display options");
-            bool wideActions = false;
-            var mode = new GUIContent(Advanced ? Loc.T("Advanced") : Loc.T("Simple"), ModeSwitchTip);
-            if (r.width >= 480f && inlinePaintViews)
-            {
-                string original = Loc.T("Compare: Original"), originalOn = Loc.T("Compare: Original (on)");
-                float fullCompareWidth = Mathf.Max(ToolbarItemWidth(button, new GUIContent(original)),
-                    ToolbarItemWidth(button, new GUIContent(originalOn)));
-                wideActions = withoutCompare + fullCompareWidth + frameWidth + modeWidth + settingsIconWidth <= r.width;
-                if (wideActions)
-                {
-                    compare.text = showingOriginal ? originalOn : original;
-                    compareWidth = fullCompareWidth;
-                }
-            }
-            float used = selectWidth + paintWidth + compareWidth + viewWidth + toolbar.padding.horizontal +
-                (inlinePaintViews ? spotlightWidth + mirrorWidth : 0f) + (wideActions ? frameWidth : 0f) + (showMode ? modeWidth : 0f);
-            bool settingsLabel = used + settingsLabelWidth <= r.width;
+            // Too narrow for three buttons: Compare and History move into the View menu so nothing is clipped.
+            bool narrow = r.width < viewWidth + compareWidth + historyWidth + 8f;
 
+            Rect viewRect = default;
             GUILayout.BeginArea(r);
             StudioGUI.Count("tab.toolbar");
             using (new EditorGUILayout.HorizontalScope(toolbar))
             {
-                ToolButton(Tool.Select, select, selectWidth, _comp != null);
-                ToolButton(Tool.Paint, paint, paintWidth, _comp != null && canPaint);
-                if (inlinePaintViews)
+                GUILayout.Space(4f);
+                if (GUILayout.Button(view, dropdown, GUILayout.Width(viewWidth)))
                 {
-                    using (new EditorGUI.DisabledScope(!CanvasPainting))
-                        _focusWhilePainting = GUILayout.Toggle(_focusWhilePainting, spotlight, button, GUILayout.Width(spotlightWidth));
-                    using (new EditorGUI.DisabledScope(!CanvasPainting || GradientToolActive || MirrorNeedsClassicAxis))
+                    var anchor = GUILayoutUtility.GetLastRect();
+                    BuildCanvasViewMenu(narrow ? anchor : (Rect?)null).DropDown(anchor);
+                }
+                if (Event.current.type == EventType.Repaint) viewRect = GUILayoutUtility.GetLastRect();
+
+                if (!narrow)
+                {
+                    var oldBg = GUI.backgroundColor;
+                    if (showingOriginal) GUI.backgroundColor = StudioGUI.Accent;
+                    bool orig = GUILayout.Toggle(showingOriginal, compare, button, GUILayout.Width(compareWidth));
+                    GUI.backgroundColor = oldBg;
+                    if (orig != showingOriginal) SetCompare(orig);
+
+                    if (GUILayout.Button(history, dropdown, GUILayout.Width(historyWidth)))
                     {
-                        var oldSymBg = GUI.backgroundColor;
-                        if (_symmetry && !GradientToolActive && !MirrorNeedsClassicAxis) GUI.backgroundColor = StudioGUI.Accent;
-                        bool sym = GUILayout.Toggle(_symmetry, mirror, button, GUILayout.Width(mirrorWidth));
-                        GUI.backgroundColor = oldSymBg;
-                        SetSymmetryEnabled(sym);
+                        StudioGUI.Popover(GUILayoutUtility.GetLastRect(), HistoryPopoverSize(), DrawHistoryPopover, this);
                     }
                 }
-
                 GUILayout.FlexibleSpace();
-
-                var oldBg = GUI.backgroundColor;
-                if (showingOriginal) GUI.backgroundColor = StudioGUI.Accent;
-                bool orig = GUILayout.Toggle(showingOriginal, compare, button, GUILayout.Width(compareWidth));
-                GUI.backgroundColor = oldBg;
-                if (orig != showingOriginal)
-                {
-                    if (_sceneStrokeDraft != null) EndStroke();
-                    _showOriginal = orig;
-                    _dirty = true;
-                }
-                if (GUILayout.Button(view, dropdown, GUILayout.Width(viewWidth)))
-                    BuildCanvasViewMenu(!inlinePaintViews).DropDown(GUILayoutUtility.GetLastRect());
-                if (wideActions)
-                {
-                    if (GUILayout.Button(StudioGUI.Icon("ViewToolZoom", "", Loc.T("Frame the texture (F)")),
-                            button, GUILayout.Width(frameWidth))) _zoom = 0;
-                }
-                if (showMode)
-                {
-                    if (GUILayout.Button(mode, button, GUILayout.Width(modeWidth))) SetAdvanced(!Advanced);
-                    StudioGUI.Count("help.simpleMode", GUILayoutUtility.GetLastRect());
-                }
-                DrawSettingsButton(settingsLabel ? settings : settingsIcon, settingsLabel ? settingsLabelWidth : settingsIconWidth, button);
             }
             GUILayout.EndArea();
+            // The highlight lives in the View menu, so Learn points at the View button; tracked in window space, outside the area.
+            if (Event.current.type == EventType.Repaint)
+                StudioGUI.Track("limit.showOnAvatar", new Rect(r.x + viewRect.x, r.y + viewRect.y, viewRect.width, viewRect.height));
+        }
+
+        void SetCompare(bool on)
+        {
+            if (_sceneStrokeDraft != null) EndStroke();
+            _showOriginal = on;
+            _dirty = true;
         }
 
         static float ToolbarItemWidth(GUIStyle style, GUIContent content) =>
             Mathf.Ceil(style.CalcSize(content).x) + style.margin.horizontal;
 
-        GenericMenu BuildCanvasViewMenu(bool includePaintViews)
+        // Two labelled groups: what the texture view shows, and what the avatar and Scene view show.
+        void FitView() { _zoom = 0; Repaint(); }
+
+        // The Scene view has no canvas toast when the Avistry window is docked behind it or shows another module.
+        void SceneNotifyIfCanvasHidden(SceneView sv, string text, double seconds)
+        {
+            if (sv != null && EditorApplication.timeSinceStartup - _canvasDrawnAt > 0.5)
+                sv.ShowNotification(new GUIContent(text), seconds);
+        }
+
+        GenericMenu BuildCanvasViewMenu(Rect? historyAnchor = null)
         {
             var menu = new GenericMenu();
-            if (includePaintViews)
+            if (historyAnchor is Rect anchor)
             {
-                var spotlight = new GUIContent(Loc.T("Spotlight"));
-                if (CanvasPainting) menu.AddItem(spotlight, _focusWhilePainting, () =>
-                {
-                    if (!CanvasPainting) return;
-                    _focusWhilePainting = !_focusWhilePainting;
-                    Repaint();
-                });
-                else menu.AddDisabledItem(spotlight, _focusWhilePainting);
-
-                var mirror = new GUIContent(Loc.T("Mirror"));
-                if (CanvasPainting && !GradientToolActive && !MirrorNeedsClassicAxis)
-                    menu.AddItem(mirror, _symmetry, () =>
-                    {
-                        if (CanvasPainting && !GradientToolActive && !MirrorNeedsClassicAxis)
-                            SetSymmetryEnabled(!_symmetry);
-                    });
-                else menu.AddDisabledItem(mirror, _symmetry);
+                menu.AddItem(new GUIContent(Loc.T("Compare")), DisplayingOriginal, () => SetCompare(!DisplayingOriginal));
+                menu.AddItem(new GUIContent(Loc.T("History") + "…"), false, () => StudioGUI.Popover(anchor, HistoryPopoverSize(), DrawHistoryPopover, this));
                 menu.AddSeparator("");
             }
-            menu.AddItem(new GUIContent(Loc.T("UV wireframe on the texture")), _showWire, () =>
+            menu.AddDisabledItem(new GUIContent(Loc.T("Texture view")));
+            menu.AddItem(new GUIContent(Loc.T("UV wireframe")), _showWire, () =>
             {
                 Undo.RecordObject(this, "Toggle texture UV wireframe");
                 _showWire = !_showWire;
                 Repaint();
             });
-            menu.AddItem(new GUIContent(Loc.T("UV wireframe on the model")), SceneUvWireEnabled, () => SetSceneUvWire(!SceneUvWireEnabled));
             menu.AddItem(new GUIContent(Loc.T("Selected pieces (orange)")), _showSelection, () => { _showSelection = !_showSelection; Repaint(); });
             menu.AddItem(new GUIContent(Loc.T("Transparency checkerboard")), _alphaBlend, () => { _alphaBlend = !_alphaBlend; Repaint(); });
+            menu.AddItem(new GUIContent(Loc.T("Fit") + "  (F)"), false, FitView);
+            foreach (int size in WorkSizes)
+            {
+                int pick = size;
+                menu.AddItem(new GUIContent(Loc.T("Preview size") + "/" + Loc.F("{0} px", size)), _workSize == size, () => SetPreviewSize(pick));
+            }
+            if (Advanced)
+                menu.AddItem(new GUIContent(Loc.T("Show tile grid")), !_hideTileGrid, () =>
+                {
+                    Undo.RecordObject(this, "Toggle tile grid");
+                    _hideTileGrid = !_hideTileGrid;
+                    Repaint();
+                });
             menu.AddSeparator("");
-            menu.AddItem(new GUIContent(Loc.T("Live preview on the avatar")), _previewOnAvatar, () => { _previewOnAvatar = !_previewOnAvatar; _dirty = true; Repaint(); });
+            menu.AddDisabledItem(new GUIContent(Loc.T("On the model")));
+            menu.AddItem(new GUIContent(Loc.T("UV wireframe on the model")), SceneUvWireEnabled, () => SetSceneUvWire(!SceneUvWireEnabled));
             menu.AddItem(new GUIContent(Loc.T("Highlight selection in the Scene view")), _highlightInScene, () => { _highlightInScene = !_highlightInScene; SceneView.RepaintAll(); });
-            menu.AddSeparator("");
-            menu.AddItem(new GUIContent(Loc.T("Frame texture  (F)")), false, () => { _zoom = 0; Repaint(); });
+            menu.AddItem(new GUIContent(Loc.T("Live preview on the avatar")), _previewOnAvatar, () => { _previewOnAvatar = !_previewOnAvatar; _dirty = true; Repaint(); });
             return menu;
         }
 
-        void ToolButton(Tool tool, GUIContent content, float width, bool enabled)
+        // Undo and Redo are Unity's own, the list below them is this edit's layer steps (one name in both views).
+        Vector2 HistoryPopoverSize()
         {
-            Tab tab = tool == Tool.Paint ? Tab.Paint : Tab.Select;
-            bool returnToPaint = tool == Tool.Paint && PickingForPaint;
-            bool active = _tab == tab && !returnToPaint;
-            using (new EditorGUI.DisabledScope(!enabled))
+            int rows = Mathf.Min(_history.Count, HistoryShown) + 1;
+            return new Vector2(280f, 62f + Mathf.Min(rows, 10) * 20f + (_history.Count > HistoryShown ? 18f : 0f));
+        }
+
+        [System.NonSerialized] Vector2 _historyScroll;
+
+        void DrawHistoryPopover(Rect area)
+        {
+            using (new EditorGUILayout.HorizontalScope())
             {
-                if (!GUILayout.Toggle(active, content, EditorStyles.toolbarButton, GUILayout.Width(width)) || active) return;
-                if (returnToPaint) SetPickForPaint(false);
-                else SetTab(tab);
+                if (GUILayout.Button(new GUIContent(Loc.T("Undo"), Loc.T("Undo the last change (Ctrl+Z)")), EditorStyles.miniButton))
+                {
+                    Undo.PerformUndo();
+                    GUIUtility.ExitGUI();
+                }
+                StudioGUI.Count("history.undo", GUILayoutUtility.GetLastRect());
+                if (GUILayout.Button(new GUIContent(Loc.T("Redo"), Loc.T("Redo the change you took back (Ctrl+Y)")), EditorStyles.miniButton))
+                {
+                    Undo.PerformRedo();
+                    GUIUtility.ExitGUI();
+                }
+                StudioGUI.Count("history.redo", GUILayoutUtility.GetLastRect());
             }
+            _historyScroll = EditorGUILayout.BeginScrollView(_historyScroll);
+            DrawHistory();
+            EditorGUILayout.EndScrollView();
         }
 
         Texture2D Checker
@@ -211,6 +195,7 @@ namespace Avistry.Textures
 
         void DrawCanvas(Rect area)
         {
+            _canvasDrawnAt = EditorApplication.timeSinceStartup;
             var r = new Rect(area.x, area.y, area.width, area.height - StatusHeight);
             var status = new Rect(area.x, r.yMax, area.width, StatusHeight);
             EditorGUI.DrawRect(r, StudioGUI.CanvasBg);
@@ -221,34 +206,12 @@ namespace Avistry.Textures
                 if (_canvasDrop != CanvasDrop.None)
                 {
                     DrawCanvasDropHint(r);
-                    DrawStatusBar(status, "", "");
+                    DrawStatusBar(status, null, null, null, null);
                     return;
                 }
-                var box = new Rect(r.center.x - Mathf.Min(170, r.width / 2 - 12), r.center.y - 60, Mathf.Min(340, r.width - 24), 120);
-                if (Event.current.type == EventType.Repaint)
-                {
-                    EditorGUI.DrawRect(box, new Color(1, 1, 1, 0.03f));
-                    StudioGUI.DrawBorder(box, new Color(1, 1, 1, 0.15f), 1);
-                }
-                GUI.Label(box, _renderer == null
-                        ? Loc.T("Drop a part, mesh, material or saved edit here, or choose a part in 1 · Pick.")
-                        : WaitingForPreview ? PreviewWaitText
-                        : CanStartUnityTexture ? Loc.T("Choose Create a texture and paint in 1 · Pick.")
-                        : _statusFix == StatusFix.PickAnotherMesh ? SlotStatusText()
-                        : (string.IsNullOrEmpty(_status) ? Loc.T("This part has no editable texture.") : _status),
-                    new GUIStyle(EditorStyles.centeredGreyMiniLabel) { wordWrap = true, fontSize = 12 });
-                if (!WaitingForPreview && _renderer != null && _statusFix == StatusFix.PickAnotherMesh)
-                {
-                    StudioGUI.Count("canvas.pickAnotherMesh");
-                    if (GUI.Button(new Rect(box.center.x - 70, box.yMax + 6, 140, 22), Msg.BtnPickMesh)) DrawPartListMenu();
-                }
-                else if (!WaitingForPreview && _renderer != null && _statusFix == StatusFix.RetryPreview)
-                {
-                    float width = Mathf.Min(140f, box.width);
-                    if (GUI.Button(new Rect(box.center.x - width * 0.5f, box.yMax + 6, width, 22), Loc.T("Retry preview"))) RetryTexturePreview();
-                }
+                DrawCanvasEmptyState(r);
                 DrawToast(r);
-                DrawStatusBar(status, "", "");
+                DrawStatusBar(status, null, null, null, null);
                 return;
             }
 
@@ -274,6 +237,8 @@ namespace Avistry.Textures
                 }
                 var focusFaces = FocusFaces();
                 var focus = focusFaces ?? FocusIslands();
+                // Only the tabs that choose pieces get the heavy fill; elsewhere the selection is a thin outline.
+                bool strongSelection = _tab == Tab.Select || _tab == Tab.Paint || PartPicking;
                 if (focus != null)
                 {
                     GUI.DrawTexture(texRect, FocusOverlay(focus, faces: focusFaces != null), ScaleMode.StretchToFill, true);
@@ -288,20 +253,23 @@ namespace Avistry.Textures
                 }
                 else if (_showSelection && _uv != null && HighlightElements.Count > 0)
                 {
-                    PrepareCanvasSelection(_showWire);
-                    GUI.DrawTexture(texRect, _selOverlay, ScaleMode.StretchToFill, true);
+                    PrepareCanvasSelection(_showWire || !strongSelection);
+                    if (strongSelection) GUI.DrawTexture(texRect, _selOverlay, ScaleMode.StretchToFill, true);
                 }
                 if (focus == null && CanvasPainting && _uv != null && _uv.islandCount > 0)
                     GUI.DrawTexture(texRect, FocusOverlay(null, 170), ScaleMode.StretchToFill, true);
-                if (focus == null && _showWire && _uv != null)
+                if (focus == null && _uv != null && (_showWire || (_showSelection && !strongSelection && HighlightElements.Count > 0)))
                 {
                     var old = Handles.matrix;
                     Handles.matrix = Matrix4x4.TRS(new Vector3(texRect.x, texRect.yMax, 0), Quaternion.identity, new Vector3(texRect.width, -texRect.height, 1));
-                    Handles.color = new Color(1f, 1f, 1f, 0.22f);
-                    Handles.DrawLines(_uv.lineSegments);
+                    if (_showWire)
+                    {
+                        Handles.color = new Color(1f, 1f, 1f, 0.22f);
+                        Handles.DrawLines(_uv.lineSegments);
+                    }
                     if (_showSelection && _selSegments.Length > 0)
                     {
-                        Handles.color = new Color(1f, 0.6f, 0.1f, 0.9f);
+                        Handles.color = new Color(1f, 0.6f, 0.1f, strongSelection ? 0.9f : 0.4f);
                         Handles.DrawLines(_selSegments);
                     }
                     Handles.matrix = old;
@@ -314,21 +282,22 @@ namespace Avistry.Textures
             GUI.EndClip();
 
             if (_panning) EditorGUIUtility.AddCursorRect(r, MouseCursor.Pan);
-            DrawBeforeBanner(r);
+            DrawOriginalTag(r);
             DrawMarqueeCanvas(r);
-            DrawTileGrid(r);
+            if (TileGridShown) DrawTileGrid(r);
             DrawToast(r);
             DrawCanvasDropHint(r);
 
             var focusedFaces = FocusFaces();
             var focused = focusedFaces ?? FocusIslands();
-            string dimensions = $"{_comp.Width}×{_comp.Height}  ·  {_zoom * 100f:0}%";
+            // The Pick tab has no selection tool in use, so it shows only the size and zoom.
+            bool selecting = CanvasSelecting && _tab != Tab.Target;
             string context = PartPicking ? SceneSelectionSummary(HighlightElements.Count, HighlightUsesFaces) :
-                CanvasSelecting ? CanvasSelectionStatus() : focused != null
-                ? Loc.F(focusedFaces != null ? "focus: {0} face{1}" : "focus: {0} piece{1}", focused.Count, focused.Count == 1 ? "" : "s")
+                selecting ? CanvasSelectionStatus() : focused != null
+                ? (focusedFaces != null
+                    ? (focused.Count == 1 ? Loc.T("focus: 1 face") : Loc.F("focus: {0} faces", focused.Count))
+                    : (focused.Count == 1 ? Loc.T("focus: 1 piece") : Loc.F("focus: {0} pieces", focused.Count)))
                 : null;
-            string left = dimensions + (_comp.SourceWidth != _comp.Width ? " " + Loc.F("(saves at {0})", _comp.SourceWidth) : "") +
-                          (context != null ? "  ·  " + context : "");
             string navigation = Loc.T("Wheel zoom  ·  Right-drag pan");
             string right = _matchPick != MatchPick.None ? Loc.T("Colour Match: click the colour here or in the Scene view  ·  Esc cancels")
                 : CanvasPainting
@@ -341,20 +310,65 @@ namespace Avistry.Textures
                    : _brush.fillTool ? Loc.T("Click to fill  ·  I or Ctrl+click picks a colour")
                                     : Loc.T("Drag paint  ·  I or Ctrl+click pick colour  ·  [ ] size  ·  E erase"))
                 : PartPicking ? Loc.T("Click a piece to choose where the colour goes.")
-                : CanvasSelecting ? CanvasSelectHint() : navigation;
-            string selectNavigation = CanvasSelecting && _matchPick == MatchPick.None ? navigation : null;
+                : selecting ? CanvasSelectHint() : navigation;
             if (CanvasImagePlacement && SelectedImage != null && _matchPick == MatchPick.None && !_eyedropperArmed)
-            {
                 right = ImageHandlesHint();
-                selectNavigation = null;
-            }
             if (PartPicking)
-            {
                 right = StudioGUI.Label("colour.onePiece", "Pieces") + Loc.T(": click a piece to add or remove it  ·  Shift add  ·  Ctrl remove  ·  Right-drag pan");
-                selectNavigation = null;
-            }
-            DrawStatusBar(status, left, right, context ?? dimensions, selectNavigation);
+            string sizeTip = Advanced
+                ? Loc.F("Preview {0} × {1} px · Source {2} × {3} px", _comp.Width, _comp.Height, _comp.SourceWidth, _comp.SourceHeight)
+                : Loc.T("Zoom the texture view");
+            DrawStatusBar(status, $"{_comp.Width}×{_comp.Height}", context, right, sizeTip);
         }
+
+        void DrawCanvasEmptyState(Rect r)
+        {
+            // What is shown is decided from state on Layout, so a button cannot appear or vanish between the two passes.
+            if (Event.current.type == EventType.Layout) _canvasEmpty = CanvasEmptyKind();
+            float w = Mathf.Min(360f, Mathf.Max(80f, r.width - 24f));
+            var box = new Rect(r.center.x - w / 2f, r.center.y - 80f, w, 170f);
+            GUILayout.BeginArea(box);
+            switch (_canvasEmpty)
+            {
+                case CanvasEmpty.Loading:
+                    StudioGUI.LoadingState(PreviewWaitText, Repaint);
+                    break;
+                case CanvasEmpty.PickPart:
+                    if (StudioGUI.EmptyState(Loc.T("Pick a part to start"), Loc.T("Drop a part, mesh, material or saved edit here."),
+                            _tab != Tab.Target ? Msg.BtnGoToPick : null, null)) SetTab(Tab.Target);
+                    break;
+                case CanvasEmpty.NoTexture:
+                    if (StudioGUI.EmptyState(Loc.T("No texture yet"), Loc.T("Create one to start painting."),
+                            _tab != Tab.Target ? Msg.BtnGoToPick : null, null)) SetTab(Tab.Target);
+                    break;
+                case CanvasEmpty.PickAnotherMesh:
+                    StudioGUI.Count("canvas.pickAnotherMesh");
+                    if (StudioGUI.EmptyState(Loc.T("This part can't be edited"), SlotStatusText(), Msg.BtnPickMesh, null))
+                        DrawPartListMenu();
+                    break;
+                case CanvasEmpty.RetryPreview:
+                    if (StudioGUI.EmptyState(Loc.T("The preview did not load"),
+                            string.IsNullOrEmpty(_status) ? Loc.T("Try again.") : _status, Loc.T("Retry preview"), null))
+                        RetryTexturePreview();
+                    break;
+                default:
+                    StudioGUI.EmptyState(Loc.T("No editable texture"),
+                        string.IsNullOrEmpty(_status) ? Loc.T("This part has no editable texture.") : _status, null, null);
+                    break;
+            }
+            GUILayout.EndArea();
+        }
+
+        enum CanvasEmpty { Other, Loading, PickPart, NoTexture, PickAnotherMesh, RetryPreview }
+        [System.NonSerialized] CanvasEmpty _canvasEmpty;
+
+        CanvasEmpty CanvasEmptyKind() =>
+            _renderer == null ? CanvasEmpty.PickPart
+            : WaitingForPreview ? CanvasEmpty.Loading
+            : CanStartUnityTexture ? CanvasEmpty.NoTexture
+            : _statusFix == StatusFix.PickAnotherMesh ? CanvasEmpty.PickAnotherMesh
+            : _statusFix == StatusFix.RetryPreview ? CanvasEmpty.RetryPreview
+            : CanvasEmpty.Other;
 
 
         string _toastText, _toastAction, _toastAction2, _lastToastAction, _lastToastAction2;
@@ -362,14 +376,45 @@ namespace Avistry.Textures
         MessageType _toastType;
         double _toastUntil;
         Rect _toastRect;
+        int _toastUndoGroup = -1, _toastHistoryRevision = -1;
+        UnityEngine.Object _toastTarget;
+        bool _toastShowUndo, _toastHover;
+        double _toastLastTick;
         bool ToastHit(Vector2 p) => !string.IsNullOrEmpty(_toastText) && EditorApplication.timeSinceStartup <= _toastUntil && _toastRect.Contains(p);
 
         void Toast(string text, MessageType type = MessageType.Info, float seconds = 5f, string actionLabel = null, System.Action action = null)
             => Toast(text, type, seconds, actionLabel, action, null, null);
 
-        void Toast(string text, MessageType type, float seconds, string actionLabel, System.Action action, string actionLabel2, System.Action action2)
+        void Toast(string text, MessageType type, float seconds, int undoGroup, UnityEngine.Object target = null)
+            => Toast(text, type, seconds, null, null, null, null, undoGroup, target);
+
+        // Unity's Undo takes back whatever is newest, even a selection or window change made since, so a layer edit
+        // shown with Undo goes back through its own history step instead.
+        void ToastLayerUndo(string text)
+        {
+            Toast(text, MessageType.Info, 6f, Undo.GetCurrentGroup());
+            _toastHistoryRevision = _historyPos >= 0 ? _history[_historyPos].revision : -1;
+        }
+
+        void UndoFromToast()
+        {
+            int revision = _toastHistoryRevision;
+            _toastUntil = 0;
+            ToastTick();
+            if (revision < 0) { Undo.PerformUndo(); return; }
+            int index = _history.FindIndex(entry => entry.revision == revision);
+            if (index >= 0 && index == _historyPos) GoToHistory(index - 1);
+        }
+
+        void Toast(string text, MessageType type, float seconds, string actionLabel, System.Action action, string actionLabel2, System.Action action2, int undoGroup = -1, UnityEngine.Object target = null)
         {
             ClearSceneTopologyFeedback();
+            _toastUndoGroup = undoGroup;
+            _toastHistoryRevision = -1;
+            _toastTarget = target;
+            _toastShowUndo = undoGroup >= 0;
+            _toastHover = false;
+            _toastLastTick = EditorApplication.timeSinceStartup;
             _toastText = text;
             _toastType = type;
             _toastAction = actionLabel;
@@ -386,7 +431,11 @@ namespace Avistry.Textures
 
         void ToastTick()
         {
-            if (EditorApplication.timeSinceStartup > _toastUntil)
+            double now = EditorApplication.timeSinceStartup;
+            // Reading the toast should not race the timer, so the clock only runs while the mouse is away.
+            if (_toastHover && now <= _toastUntil) _toastUntil += now - _toastLastTick;
+            _toastLastTick = now;
+            if (now > _toastUntil)
             {
                 EditorApplication.update -= ToastTick;
                 _toastText = null;
@@ -396,47 +445,64 @@ namespace Avistry.Textures
             }
         }
 
+        // The one transient message, as a strip along the bottom of the canvas. A second action, when a toast has one,
+        // sits in its own small button beside the strip.
         void DrawToast(Rect canvas)
         {
             if (string.IsNullOrEmpty(_toastText) || EditorApplication.timeSinceStartup > _toastUntil) return;
-            float w = Mathf.Min(canvas.width - 24f, 460f);
-            var style = StudioGUI.ToastText;
-            float textW = w - 40f - (_toastAction != null ? 104f : 0f) - (_toastAction2 != null ? 104f : 0f) - 22f;
-            float h = Mathf.Max(34f, style.CalcHeight(new GUIContent(_toastText), textW) + 14f);
-            var box = new Rect(canvas.x + (canvas.width - w) / 2f, canvas.y + 10f, w, h);
-            _toastRect = box;
-            var accent = _toastType == MessageType.Error ? StudioGUI.Danger : _toastType == MessageType.Warning ? StudioGUI.Accent : StudioGUI.InfoBlue;
-            if (Event.current.type == EventType.Repaint)
+            float second = _toastAction2 != null
+                ? Mathf.Min(canvas.width * 0.3f, Mathf.Ceil(EditorStyles.miniButton.CalcSize(new GUIContent(_toastAction2)).x) + 12f) : 0f;
+            float w = Mathf.Min(canvas.width - 16f - (second > 0f ? second + 4f : 0f), 520f);
+            // The Learn card owns the bottom-right corner; while it shows, the strip moves to the top edge instead.
+            bool learnShowing = _lnKind != LearnToastKind.None && !Learn.Sandbox && LearnToastLive;
+            float y = learnShowing ? canvas.y + 8f : canvas.yMax - StudioGUI.ToastHeight - 8f;
+            var box = new Rect(canvas.x + 8f, y, Mathf.Max(80f, w), StudioGUI.ToastHeight);
+            _toastRect = second > 0f ? new Rect(box.x, box.y, box.width + second + 4f, box.height) : box;
+            if (Event.current.type == EventType.Repaint || Event.current.type == EventType.MouseMove) _toastHover = _toastRect.Contains(Event.current.mousePosition);
+            else if (Event.current.type == EventType.MouseLeaveWindow) _toastHover = false;
+
+            if (_toastTarget != null)
             {
-                EditorGUI.DrawRect(box, new Color(0.09f, 0.09f, 0.09f, 0.96f));
-                EditorGUI.DrawRect(new Rect(box.x, box.y, 4, box.height), accent);
-                if (_toastType != MessageType.Info) StudioGUI.DrawBorder(canvas, new Color(accent.r, accent.g, accent.b, 0.6f), 2);
+                var body = new Rect(box.x, box.y, Mathf.Max(0f, box.width - 150f), box.height);
+                EditorGUIUtility.AddCursorRect(body, MouseCursor.Link);
+                var target = _toastTarget;
+                if (GUI.Button(body, GUIContent.none, GUIStyle.none)) StudioGUI.Reveal(target);
             }
-            var icon = _toastType == MessageType.Info ? "console.infoicon.sml" : _toastType == MessageType.Warning ? "console.warnicon.sml" : "console.erroricon.sml";
-            GUI.Label(new Rect(box.x + 10, box.y + (box.height - 16) / 2, 16, 16), StudioGUI.Icon(icon, ""));
-            GUI.Label(new Rect(box.x + 32, box.y + 7, textW, box.height - 14), _toastText, style);
-            float x = box.xMax - 26;
-            if (GUI.Button(new Rect(x, box.y + (box.height - 18) / 2, 18, 18), new GUIContent("✕", Loc.T("Dismiss")), EditorStyles.label)) { _toastUntil = 0; ToastTick(); }
-            if (_toastAction != null)
+            var hit = StudioGUI.ToastStrip(box, new StudioGUI.ToastSpec
             {
-                var cb = _toastCallback;
-                if (GUI.Button(new Rect(x - 104, box.y + (box.height - 20) / 2, 98, 20), _toastAction))
-                {
-                    _toastUntil = 0;
-                    ToastTick();
-                    cb?.Invoke();
-                }
-            }
-            if (_toastAction2 != null)
+                text = _toastText,
+                type = _toastType,
+                actionLabel = _toastAction,
+                canUndo = _toastShowUndo,
+            });
+            if (second > 0f)
             {
+                var r2 = new Rect(box.xMax + 4f, box.y + 3f, second, box.height - 6f);
                 var cb2 = _toastCallback2;
-                float x2 = x - (_toastAction != null ? 104f : 0f);
-                if (GUI.Button(new Rect(x2 - 104, box.y + (box.height - 20) / 2, 98, 20), _toastAction2))
+                if (GUI.Button(r2, _toastAction2, EditorStyles.miniButton))
                 {
                     _toastUntil = 0;
                     ToastTick();
                     cb2?.Invoke();
+                    GUIUtility.ExitGUI();
                 }
+            }
+            switch (hit)
+            {
+                case StudioGUI.ToastHit.Close:
+                    _toastUntil = 0;
+                    ToastTick();
+                    break;
+                case StudioGUI.ToastHit.Undo:
+                    UndoFromToast();
+                    GUIUtility.ExitGUI();
+                    break;
+                case StudioGUI.ToastHit.Action:
+                    var cb = _toastCallback;
+                    _toastUntil = 0;
+                    ToastTick();
+                    cb?.Invoke();
+                    break;
             }
         }
 
@@ -487,87 +553,91 @@ namespace Avistry.Textures
             if (!_showOriginal) return;
             _showOriginal = false;
             _dirty = true;
-            Toast(Loc.T("“Compare: Original” was on, so you were seeing the original texture. Showing your edits again."), MessageType.Info, 4f);
+            Toast(Loc.T("“Compare” was on, so you were seeing the original texture. Showing your edits again."), MessageType.Info, 4f);
         }
 
-        static Rect BeforeBannerRect(Rect canvas) =>
-            new Rect(canvas.x + 10, canvas.yMax - 40, Mathf.Min(canvas.width - 20, 330), 30);
-
-        void DrawBeforeBanner(Rect canvas)
+        // While Compare is on: an accent border and a plain corner tag. The Compare button owns turning it off.
+        void DrawOriginalTag(Rect canvas)
         {
             if (!DisplayingOriginal) return;
-            var r = BeforeBannerRect(canvas);
-            if (Event.current.type == EventType.Repaint)
-            {
-                EditorGUI.DrawRect(r, new Color(0.09f, 0.09f, 0.09f, 0.95f));
-                EditorGUI.DrawRect(new Rect(r.x, r.y, 4, r.height), StudioGUI.Accent);
-                StudioGUI.DrawBorder(canvas, new Color(StudioGUI.Accent.r, StudioGUI.Accent.g, StudioGUI.Accent.b, 0.5f), 2);
-            }
-            var showEdits = new GUIContent(Loc.T("Show my edits"));
-            float buttonWidth = GUI.skin.button.CalcSize(showEdits).x + 8f;
-            var button = new Rect(r.xMax - buttonWidth - 8f, r.y + 5f, buttonWidth, 20f);
-            var label = new Rect(r.x + 12f, r.y + 5f, button.x - r.x - 18f, 20f);
-            GUI.Label(label, new GUIContent(Loc.T("Original"), Loc.T("Showing the ORIGINAL (Compare: Original is on)")),
-                new GUIStyle(EditorStyles.boldLabel) { normal = { textColor = StudioGUI.Accent } });
-            if (GUI.Button(button, showEdits))
-            {
-                _showOriginal = false;
-                _dirty = true;
-                Repaint();
-            }
+            if (Event.current.type != EventType.Repaint) return;
+            var accent = StudioGUI.Accent;
+            StudioGUI.DrawBorder(canvas, new Color(accent.r, accent.g, accent.b, 0.6f), 2);
+            var label = new GUIContent(Loc.T("Original"), Loc.T("Showing the original texture. Turn Compare off to see your edits."));
+            var style = new GUIStyle(EditorStyles.boldLabel) { normal = { textColor = accent }, alignment = TextAnchor.MiddleLeft };
+            float w = Mathf.Ceil(style.CalcSize(label).x) + 16f;
+            var r = new Rect(canvas.x + 8f, canvas.y + 8f, w, 20f);
+            EditorGUI.DrawRect(r, new Color(0.09f, 0.09f, 0.09f, 0.9f));
+            EditorGUI.DrawRect(new Rect(r.x, r.y, 3f, r.height), accent);
+            GUI.Label(new Rect(r.x + 8f, r.y, r.width - 8f, r.height), label, style);
         }
 
         static GUIStyle _statusHint;
+        static GUIStyle _statusZoom;
 
-        void DrawStatusBar(Rect r, string left, string right, string compactStatus = null, string navigation = null)
+        // Left: "2048x2048 · 37% ▾" (the zoom part opens Fit / 100%), then the current selection or focus. Right: at most
+        // two clauses of hint; the full list is Keyboard shortcuts in the gear menu (F1).
+        void DrawStatusBar(Rect r, string size, string context, string hint, string sizeTip)
         {
             if (Event.current.type == EventType.Repaint)
             {
                 EditorGUI.DrawRect(r, StudioGUI.StatusBg);
                 EditorGUI.DrawRect(new Rect(r.x, r.y, r.width, 1), StudioGUI.HeaderLine);
             }
-            if (DrawEditorActivity(r) || (left.Length == 0 && right.Length == 0)) return;
+            if (DrawEditorActivity(r) || size == null) return;
 
-            var (readout, hint, split) = CanvasStatusLayout(r.width, left, right, compactStatus, navigation);
-            GUI.Label(new Rect(r.x, r.y, split, r.height), readout, StudioGUI.Status);
-            _statusHint ??= new GUIStyle(StudioGUI.Status) { alignment = TextAnchor.MiddleRight };
-            GUI.Label(new Rect(r.x + split, r.y, r.width - split, r.height), hint, _statusHint);
+            var style = StudioGUI.Status;
+            _statusZoom ??= new GUIStyle(style) { alignment = TextAnchor.MiddleLeft };
+            string zoomText = $"{_zoom * 100f:0}% ▾";
+            float sizeW = Mathf.Ceil(style.CalcSize(new GUIContent(size + "  ·  ")).x);
+            float zoomW = Mathf.Ceil(style.CalcSize(new GUIContent(zoomText)).x) + 6f;
+            var sizeRect = new Rect(r.x + 4f, r.y, sizeW, r.height);
+            var zoomRect = new Rect(sizeRect.xMax, r.y + 2f, zoomW, r.height - 4f);
+            GUI.Label(sizeRect, new GUIContent(size + "  ·  ", sizeTip), style);
+            bool click = StudioGUI.KeyboardButton(zoomRect, 61610, out bool hover, out bool focus);
+            if (Event.current.type == EventType.Repaint)
+            {
+                if (hover || focus) StudioGUI.DrawRounded(zoomRect, StudioGUI.TabActiveBg, 3f);
+                GUI.Label(new Rect(zoomRect.x + 3f, zoomRect.y, zoomRect.width, zoomRect.height), zoomText, _statusZoom);
+            }
+            StudioGUI.TipOver(zoomRect, Loc.T("Zoom the texture view"));
+            StudioGUI.Count("canvas.zoom", zoomRect);
+            if (click)
+            {
+                var menu = new GenericMenu();
+                menu.AddItem(new GUIContent(Loc.T("Fit") + "  (F)"), false, FitView);
+                menu.AddItem(new GUIContent("100%"), false, SetZoom100);
+                menu.DropDown(zoomRect);
+            }
+
+            float x = zoomRect.xMax + 4f;
+            if (!string.IsNullOrEmpty(context))
+            {
+                float cw = Mathf.Min(Mathf.Ceil(style.CalcSize(new GUIContent(context)).x), Mathf.Max(0f, r.xMax - x) * 0.4f);
+                GUI.Label(new Rect(x, r.y, cw, r.height), new GUIContent(StudioGUI.Fit(context, style, cw), context), style);
+                x += cw + 12f;
+            }
+            if (string.IsNullOrEmpty(hint) || x >= r.xMax - 20f) return;
+            string flat = hint.Replace("  ·  ", " · ");
+            _statusHint ??= new GUIStyle(style) { alignment = TextAnchor.MiddleRight };
+            float hw = r.xMax - 6f - x;
+            // Two clauses, else the first, else nothing: a hint is never drawn clipped or with an ellipsis.
+            string shown = StudioGUI.CapClauses(flat, 2);
+            if (_statusHint.CalcSize(new GUIContent(shown)).x > hw) shown = StudioGUI.CapClauses(flat, 1);
+            if (_statusHint.CalcSize(new GUIContent(shown)).x > hw) return;
+            GUI.Label(new Rect(r.xMax - 6f - hw, r.y, hw, r.height), new GUIContent(shown, hint), _statusHint);
         }
 
-        static (GUIContent readout, GUIContent hint, float split) CanvasStatusLayout(float width, string left, string right,
-            string compactStatus, string navigation)
+        // 100% means one preview pixel per screen pixel, kept around the middle of the canvas.
+        void SetZoom100()
         {
-            var style = StudioGUI.Status;
-            var readout = new GUIContent(left, left);
-            string fullHint = navigation == null ? right : right + "  ·  " + navigation;
-            var hint = new GUIContent(fullHint, fullHint);
-            float split = style.CalcSize(readout).x;
-            float hintWidth = style.CalcSize(hint).x;
-            if (split + hintWidth <= width) return (readout, hint, split);
-
-            if (navigation != null)
-            {
-                hint.text = right;
-                hintWidth = style.CalcSize(hint).x;
-            }
-            if (compactStatus != null && split + hintWidth > width)
-            {
-                readout.text = compactStatus;
-                split = style.CalcSize(readout).x;
-            }
-            if (split + hintWidth > width)
-            {
-                split = Mathf.Min(split, width * 0.45f);
-                readout.text = StudioGUI.Ellipsize(readout.text, style, split);
-                string fitted = StudioGUI.Ellipsize(hint.text, style, width - split);
-                if (fitted != hint.text)
-                {
-                    int boundary = Mathf.Max(fitted.LastIndexOf("  ·  ", System.StringComparison.Ordinal), fitted.LastIndexOf('。') + 1);
-                    if (boundary > 0) fitted = fitted.Substring(0, boundary) + "…";
-                }
-                hint.text = fitted;
-            }
-            return (readout, hint, split);
+            if (_comp == null || _zoom <= 0f) return;
+            var centre = _lastCanvasSize * 0.5f;
+            float old = _zoom;
+            _viewFit = false;
+            _zoom = 1f;
+            _pan = centre - (centre - _pan) * (_zoom / old);
+            Repaint();
         }
 
         void DrawCanvasBrushCursor(Rect clip)
@@ -610,6 +680,7 @@ namespace Avistry.Textures
                 Handles.color = new Color(1, 1, 1, 0.35f);
                 Handles.DrawWireDisc(c, Vector3.forward, rPx * Mathf.Max(0.05f, _brush.shape.hardness));
             }
+            DrawCanvasLinePreview(mp);
             Handles.color = Color.white;
             Handles.DrawLine(c + Vector3.left * 3, c + Vector3.right * 3);
             Handles.DrawLine(c + Vector3.up * 3, c + Vector3.down * 3);
@@ -656,10 +727,9 @@ namespace Avistry.Textures
                     Repaint();
                     break;
                 }
-                case EventType.MouseDown when inside && !ToastHit(e.mousePosition) &&
-                    !(DisplayingOriginal && BeforeBannerRect(r).Contains(e.mousePosition)):
+                case EventType.MouseDown when inside && !ToastHit(e.mousePosition):
                     if (_marqueeActive || _gradDrag != null || _imgDrag != null) { e.Use(); break; }
-                    if (e.button == 2 || e.button == 1 || (e.button == 0 && e.alt))
+                    if (e.button == 2 || e.button == 1 || (e.button == 0 && (e.alt || _spaceHeld)))
                     {
                         _panning = true;
                         GUIUtility.hotControl = id;
@@ -686,15 +756,20 @@ namespace Avistry.Textures
                             else if (CanPaint(out var why))
                             {
                                 var pointer = BrushPointer(e, start: true);
-                                BeginStroke(CanvasToUV(pointer.position - r.position), pointer.pressure, -1);
-                                if (_liveStroke != null) GUIUtility.hotControl = id;
+                                var pointerUv = CanvasToUV(pointer.position - r.position);
+                                if (e.shift && TryStraightLineCanvas(pointerUv, pointer.pressure)) { }
+                                else
+                                {
+                                    BeginStroke(pointerUv, pointer.pressure, -1);
+                                    if (_liveStroke != null) GUIUtility.hotControl = id;
+                                }
                             }
                             else Toast(why, MessageType.Warning);
                             e.Use();
                         }
                         else if (CanvasSelecting && _uv != null)
                         {
-                            if (TileGridClick(r, e)) { e.Use(); break; }
+                            if (TileGridShown && TileGridClick(r, e)) { e.Use(); break; }
                             if (CanvasSelectDown(uv, e)) GUIUtility.hotControl = id;
                             e.Use();
                         }
@@ -729,12 +804,21 @@ namespace Avistry.Textures
                         _imgDragControl = 0;
                     }
                     else if (_marqueeActive && !_marqueeInScene) EndMarqueeCanvas();
-                    else EndStroke();
+                    else
+                    {
+                        RememberLineAnchor(null);
+                        EndStroke();
+                    }
                     GUIUtility.hotControl = 0;
                     e.Use();
                     break;
+                case EventType.KeyDown when e.keyCode == KeyCode.Space && TrackSpacePan(e, inside):
+                case EventType.KeyUp when e.keyCode == KeyCode.Space && TrackSpacePan(e, inside):
+                    Repaint();
+                    break;
                 case EventType.MouseMove when CanvasPainting:
                 case EventType.MouseLeaveWindow:
+                    if (e.type == EventType.MouseLeaveWindow) _spaceHeld = false;
                     Repaint();
                     break;
                 case EventType.KeyDown when e.keyCode == KeyCode.Escape && _marqueeActive && !_marqueeInScene:

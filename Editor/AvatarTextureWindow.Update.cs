@@ -5,10 +5,11 @@ namespace Avistry.Textures
 {
     partial class AvatarTextureWindow
     {
-        static string UpdateAskText => Loc.T("Check GitHub once a day for a new Avistry version? Only asks GitHub for the latest version number; nothing about you or your project is sent.");
-        static string UpdateHowText => Loc.T("To update: in VCC open Manage Project, then update Avistry. Or download the .unitypackage from the release page.");
-        static GUIContent UpdateAskContent => new GUIContent(UpdateAskText);
-        bool _updateHow;
+        enum UpdateNoticeKind { None, Ask, JustUpdated, Available }
+
+        static string UpdateAskText => Loc.T("Let Avistry check for new versions? It only downloads the public version list; nothing about you or your project is sent.");
+
+        [System.NonSerialized] string _updateVersion, _updateUrl;
 
         void HookUpdateCheck()
         {
@@ -17,47 +18,84 @@ namespace Avistry.Textures
             EditorApplication.delayCall += UpdateCheck.MaybeCheckAutomatically;
         }
 
-        float UpdateBannerHeight(float width)
+        // Read on Layout only; the banner then draws what was decided there.
+        UpdateNoticeKind RefreshUpdateNotice()
         {
-            if (UpdateCheck.NotAsked) return 33f + StudioGUI.Hint.CalcHeight(UpdateAskContent, width - 16f);
-            if (UpdateCheck.TryGetNotice(out _, out _)) return _updateHow ? 78f : 30f;
-            return 0f;
+            if (UpdateCheck.NotAsked) return UpdateNoticeKind.Ask;
+            if (SessionState.GetString(Avistry.Updater.UpdaterBoot.JustUpdatedKey, "").Length > 0) return UpdateNoticeKind.JustUpdated;
+            if (UpdateCheck.TryGetNotice(out _updateVersion, out _updateUrl) && !UpdateCheck.LaterThisSession(_updateVersion)) return UpdateNoticeKind.Available;
+            return UpdateNoticeKind.None;
         }
 
-        void DrawUpdateBanner(Rect r)
+        // One Banner line with the main action; Later, What's new and Skip are in its ⋯ menu.
+        void DrawUpdateBanner(UpdateNoticeKind kind)
         {
-            if (Event.current.type == EventType.Repaint)
+            switch (kind)
             {
-                EditorGUI.DrawRect(r, StudioGUI.HeaderBg);
-                EditorGUI.DrawRect(new Rect(r.x, r.yMax - 1, r.width, 1), StudioGUI.HeaderLine);
+                case UpdateNoticeKind.Ask:
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        if (StudioGUI.Banner(StudioGUI.BannerKind.Info, Loc.T("Check for new versions?"), Loc.T("Turn on"), null, UpdateAskText))
+                        {
+                            UpdateCheck.SetEnabled(true);
+                            UpdateCheck.MaybeCheckAutomatically();
+                            Repaint();
+                        }
+                        if (GUILayout.Button(Loc.T("No thanks"), EditorStyles.miniButton, GUILayout.ExpandWidth(false)))
+                        {
+                            UpdateCheck.SetEnabled(false);
+                            Repaint();
+                        }
+                    }
+                    GUILayout.Space(2f);
+                    break;
+                case UpdateNoticeKind.JustUpdated:
+                {
+                    string updated = SessionState.GetString(Avistry.Updater.UpdaterBoot.JustUpdatedKey, "");
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        if (StudioGUI.Banner(StudioGUI.BannerKind.Success, Loc.F("Avistry updated to {0}", updated), Loc.T("OK")))
+                        {
+                            SessionState.EraseString(Avistry.Updater.UpdaterBoot.JustUpdatedKey);
+                            UpdateCheck.NotifyChanged();
+                        }
+                        StudioGUI.OverflowButton(menu => menu.AddItem(new GUIContent(Loc.T("What's new")), false, UpdatesWindow.OpenWhatsNew));
+                    }
+                    GUILayout.Space(2f);
+                    break;
+                }
+                case UpdateNoticeKind.Available:
+                    DrawAvailableUpdate();
+                    break;
             }
-            float W(GUIContent c) => EditorStyles.miniButton.CalcSize(c).x + 8f;
-            if (UpdateCheck.NotAsked)
+        }
+
+        void DrawAvailableUpdate()
+        {
+            string v = _updateVersion, url = _updateUrl;
+            bool canInstall = UpdateInstaller.Route(out _) == UpdateRoute.Install && (ReleaseFeed.Find(v)?.Installable ?? false);
+            bool main;
+            using (new EditorGUILayout.HorizontalScope())
             {
-                GUI.Label(new Rect(r.x + 8, r.y + 4, r.width - 16, r.height - 29), UpdateAskContent, StudioGUI.Hint);
-                var on = new GUIContent(Loc.T("Turn on"));
-                var no = new GUIContent(Loc.T("No thanks"));
-                float y = r.yMax - 25;
-                var noR = new Rect(r.xMax - 8 - W(no), y, W(no), 20);
-                var onR = new Rect(noR.x - 4 - W(on), y, W(on), 20);
-                if (GUI.Button(onR, on, EditorStyles.miniButton)) { UpdateCheck.SetEnabled(true); UpdateCheck.MaybeCheckAutomatically(); Repaint(); }
-                if (GUI.Button(noR, no, EditorStyles.miniButton)) { UpdateCheck.SetEnabled(false); Repaint(); }
-                return;
+                using (new EditorGUI.DisabledScope(UpdateInstaller.Busy))
+                    main = StudioGUI.Banner(StudioGUI.BannerKind.Info, Loc.F("A new Avistry is ready ({0}).", v),
+                        canInstall ? Loc.T("Update") : Loc.T("How to update"), null, UpdateCheck.VersionLine);
+                StudioGUI.OverflowButton(menu =>
+                {
+                    menu.AddItem(new GUIContent(Loc.T("Later")), false, () => { UpdateCheck.Later(v); Repaint(); });
+                    // The new version's notes are not on this computer yet, so this opens its release page.
+                    menu.AddItem(new GUIContent(Loc.T("What's new")), false, () => UpdateCheck.OpenUrl(url));
+                    if (StudioMode.Advanced) menu.AddItem(new GUIContent(Loc.T("Skip this version")), false, () => { UpdateCheck.Skip(v); Repaint(); });
+                });
             }
-            if (!UpdateCheck.TryGetNotice(out string v, out string url)) return;
-            var news = new GUIContent(Loc.T("What's new"));
-            var how = new GUIContent(Loc.T("How to update"));
-            var skip = new GUIContent(Loc.T("Skip this version"));
-            float bw = W(news) + W(how) + W(skip) + 12f;
-            if (bw > r.width - 16f) { skip.text = Loc.T("Skip"); bw = W(news) + W(how) + W(skip) + 12f; }
-            GUI.Label(new Rect(r.x + 8, r.y + 5, Mathf.Max(40f, r.width - 16f - bw), 18), Loc.F("Avistry {0} is out.", v), EditorStyles.miniBoldLabel);
-            var skipR = new Rect(r.xMax - 8 - W(skip), r.y + 4, W(skip), 20);
-            var howR = new Rect(skipR.x - 4 - W(how), skipR.y, W(how), 20);
-            var newsR = new Rect(howR.x - 4 - W(news), skipR.y, W(news), 20);
-            if (GUI.Button(newsR, news, EditorStyles.miniButton)) UpdateCheck.OpenUrl(url);
-            if (GUI.Button(howR, how, EditorStyles.miniButton)) _updateHow = !_updateHow;
-            if (GUI.Button(skipR, skip, EditorStyles.miniButton)) { _updateHow = false; UpdateCheck.Skip(v); }
-            if (_updateHow) GUI.Label(new Rect(r.x + 8, r.y + 28, r.width - 16, r.height - 32), UpdateHowText, StudioGUI.Hint);
+            GUILayout.Space(2f);
+            if (!main) return;
+            if (canInstall)
+            {
+                UpdateInstaller.Install(ReleaseFeed.Find(v), true);
+                GUIUtility.ExitGUI();
+            }
+            else UpdatesWindow.Open();
         }
     }
 }

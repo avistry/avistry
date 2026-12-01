@@ -15,7 +15,12 @@ Report it privately through GitHub: [Security > Report a vulnerability](https://
 Avistry is an editor-only Unity package. Knowing its scope helps you judge a report:
 
 - It runs only inside the Unity Editor. No code from it is uploaded with an avatar.
-- It collects no telemetry. Its only network call is an optional, off-by-default update check that asks GitHub's public API for the latest version number and sends nothing about you or your project.
+- It collects no telemetry, crash reports or usage data. Its only network use is the optional, off-by-default updater (`Editor/UpdateCheck.cs` and `Editor/Updates/`):
+  - It sends plain GET requests with no cookies, ids or project data, and contacts only `https://avistry.github.io/avistry/releases.json` and `https://github.com/avistry/avistry/releases/download/` (GitHub may redirect a download to its own file host).
+  - Every download is checked against its published SHA-256 before anything changes.
+  - Installing replaces only `Packages/com.avistry.toolkit` and its version in `Packages/vpm-manifest.json`, and keeps a backup in `Library/Avistry/Backups/` for going back. It never runs in Play mode or with unsaved Avistry edits, and refuses packages that come from Git, a registry, a tarball, a local folder, a junction or `Assets/`.
+  - It never changes VCC or ALCOM settings; "Add Avistry to VCC" only opens a `vcc://` link that you confirm there.
+  - Automatic installs are a separate opt-in per project and never downgrade or switch channels without asking.
 - It reads and writes files only inside your Unity project. Saving always creates new files; it never overwrites your original textures.
 - It stores a few preferences (colour sets, brush presets) in Unity's EditorPrefs on your computer.
 

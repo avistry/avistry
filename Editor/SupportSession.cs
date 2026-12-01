@@ -12,7 +12,7 @@ namespace Avistry.Textures
         const string Prefix = "Avistry.Support.";
         const string Interrupted = "Editor session interrupted while Avistry was open";
         static readonly string Marker = Path.Combine("Library", "Avistry-open-session");
-        static readonly List<AvatarTextureWindow> Windows = new List<AvatarTextureWindow>();
+        static readonly List<EditorWindow> Windows = new List<EditorWindow>();
         static readonly Regex Frame = new Regex(@"^(?<type>[\w.<>+/]+)[.:](?<method>[\w<>]+)\s*\(");
         static readonly HashSet<string> ExceptionNames = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -25,9 +25,9 @@ namespace Avistry.Textures
 
         internal static string LastIssue => SessionState.GetString(Prefix + "Last", "");
 
-        internal static void Open(AvatarTextureWindow window)
+        internal static void Open(EditorWindow window)
         {
-            if (Application.isBatchMode || s_quitting || window.AutoSandbox || Windows.Contains(window)) return;
+            if (Application.isBatchMode || s_quitting || (window is AvatarTextureWindow a && a.AutoSandbox) || Windows.Contains(window)) return;
             Windows.Add(window);
             if (Windows.Count != 1) return;
             s_launch = SessionState.GetString(Prefix + "Launch", "");
@@ -41,7 +41,7 @@ namespace Avistry.Textures
             EditorApplication.quitting += OnQuit;
         }
 
-        internal static void Close(AvatarTextureWindow window)
+        internal static void Close(EditorWindow window)
         {
             if (!Windows.Remove(window) || Windows.Count != 0) return;
             Application.logMessageReceived -= OnLog;
@@ -156,9 +156,15 @@ namespace Avistry.Textures
             s_pending = null;
             if (s_quitting || Windows.Count == 0 || issue == null || !FirstPrompt(issue)) return;
             var window = Windows[Windows.Count - 1];
-            if (window) window.OfferDiagnostics(issue == Interrupted
+            string reason = issue == Interrupted
                 ? Loc.T("Unity closed while Avistry was open. You can reopen a saved draft from Save. The cause is unknown.")
-                : Loc.T("An Avistry tool reported an error. Open the Console for details or review a report to share with support."));
+                : Loc.T("An Avistry tool reported an error. Open the Console for details or review a report to share with support.");
+            if (window is AvatarTextureWindow textures)
+            {
+                if (textures) textures.OfferDiagnostics(reason, issue == Interrupted ? MessageType.Warning : MessageType.Error);
+            }
+            // The other Avistry windows have no part to report; the Console and their Support report button stay one click away.
+            else if (window) window.ShowNotification(new GUIContent(reason), 6);
         }
     }
 }

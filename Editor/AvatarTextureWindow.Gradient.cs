@@ -423,9 +423,6 @@ namespace Avistry.Textures
 
         void DrawGradientSettings()
         {
-            if (SelectedGradient != null && GUILayout.Button(Loc.T("Edit selected gradient"), EditorStyles.miniButton))
-                RevealSelectedGradient();
-            GUILayout.Label(Loc.T("New gradient defaults"), StudioGUI.GroupTitle);
             EditorGUI.BeginChangeCheck();
             StudioGUI.Count("paint.gradientColours");
             var colours = DrawGradientColourChoice(new GUIContent(Loc.T("Colours"),
@@ -436,8 +433,8 @@ namespace Avistry.Textures
             InfoRow("paint.gradientBlend", "blend-mode", () => blend = SteppedChoice(new GUIContent(Loc.T("Blend mode")), blend,
                 AllBlendModes, (rect, current) => (BlendMode)EditorGUI.EnumPopup(rect, current)));
             float opacity = _brush.opacity;
-            InfoRow("paint.strength", "opacity", () => opacity = EditorGUILayout.Slider(new GUIContent(Loc.T("Shared opacity"),
-                Loc.T("Sets opacity for new gradients and paint strength for the other paint tools.")), opacity, 0f, 1f));
+            StudioGUI.Count("paint.strength");
+            opacity = PercentSlider(new GUIContent(Loc.T("Opacity"), Loc.T("How strong new gradients are. Drag for a new layer; on the texture, hold Shift to snap the angle to 45°.")), opacity);
             if (EditorGUI.EndChangeCheck())
             {
                 bool shapeChanged = appearance.shape != _grad.shape;
@@ -461,8 +458,6 @@ namespace Avistry.Textures
             }
 
             DrawGradientDirection();
-            if (_gradientDirection == GradientDirection.Free)
-                GUILayout.Label(Loc.T("Drag for a new layer. On the texture, hold Shift to snap the angle to 45°."), StudioGUI.Hint);
         }
 
         void RevealSelectedGradient()
@@ -485,7 +480,8 @@ namespace Avistry.Textures
             _grad.colours = GradientColours.Custom;
         }
 
-        void DrawSelectedGradientSettings(DrawnGradientLayer layer)
+        // inPaint: the Gradient card in the Paint tab owns the copy action and the hint, so the Layers tab keeps its own.
+        void DrawSelectedGradientSettings(DrawnGradientLayer layer, bool inPaint = false)
         {
             EditorGUI.BeginChangeCheck();
             var ramp = DrawGradientRamp(CopyRamp(layer.gradient), false,
@@ -505,6 +501,7 @@ namespace Avistry.Textures
                 if (!l.sceneProjection) { l.start = start; l.end = end; }
             }, isolateUndo: appearance.shape != layer.shape);
 
+            if (inPaint) return;
             if (Advanced)
             {
                 StudioGUI.Count("paint.gradientApply");
@@ -561,47 +558,5 @@ namespace Avistry.Textures
             l.blend = _grad.blend;
             l.opacity = _brush.opacity;
         });
-
-        void DrawGradientTargetGroup()
-        {
-            var sel = SelectedGradient;
-            if (!StudioGUI.BeginFoldGroup(ref _openPaintOptions, Loc.T("Where the gradient goes"), sel?.name, infoId: "mask"))
-            {
-                StudioGUI.EndGroup();
-                return;
-            }
-            if (sel is { sceneProjection: true })
-                GUILayout.Label(Loc.F("Selected: “{0}”. Drag its handles in the Scene view.", sel.name), StudioGUI.CheckLabel);
-            else if (TextureGradientForHandles != null)
-                GUILayout.Label(Loc.F("Selected: “{0}”. Its dots are shown on the texture.", sel.name), StudioGUI.CheckLabel);
-            string newScope = HasFaceSelection
-                ? Loc.F("A new gradient is limited to the {0} selected face(s).", SelectedElementCount)
-                : _selection.Count > 0
-                    ? Loc.F("A new drag adds a gradient layer above the selected layer, limited to the {0} selected piece(s).", _selection.Count)
-                    : Loc.T("A new drag adds a gradient layer above the selected layer. Use Limit to keep it on chosen pieces.");
-            GUILayout.Label(newScope, StudioGUI.CheckLabel);
-            if (sel != null && sel.maskMode == MaskMode.SelectedIslands)
-                StudioGUI.CheckRow(StudioGUI.Check.Note, sel.invertMask ? Loc.F("“{0}” is limited to {1} piece{2} (inverted).", sel.name, sel.islands.Count, (sel.islands.Count == 1 ? "" : "s")) : Loc.F("“{0}” is limited to {1} piece{2}.", sel.name, sel.islands.Count, (sel.islands.Count == 1 ? "" : "s")));
-            if (sel != null && sel.opacity <= 0.001f) StudioGUI.CheckRow(StudioGUI.Check.Problem, Loc.T("The selected gradient is at 0% opacity, so it won't show."));
-            using (new EditorGUI.DisabledScope(_uv == null))
-            {
-                bool paintInScene = _paintInScene;
-                InfoRow("paint.onAvatar", "scene-view", () => paintInScene = EditorGUILayout.ToggleLeft(new GUIContent(
-                    Loc.T("Paint directly on the model (Scene view)"),
-                    Loc.T("Start the gradient on the model. The other end can extend past it.")), _paintInScene));
-                if (paintInScene != _paintInScene)
-                {
-                    Undo.RecordObject(this, "Paint on the model");
-                    _paintInScene = paintInScene;
-                    if (!_paintInScene) CancelSceneGradient();
-                    SceneView.RepaintAll();
-                    Repaint();
-                }
-            }
-            if (_paintInScene && _uv != null)
-                GUILayout.Label(Loc.T("Drag in the Scene view. The gradient can reach the back of selected pieces. " +
-                    "Pieces that share texture space share the colour."), StudioGUI.Hint);
-            StudioGUI.EndGroup();
-        }
     }
 }

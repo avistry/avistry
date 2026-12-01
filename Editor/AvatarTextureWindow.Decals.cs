@@ -7,8 +7,6 @@ namespace Avistry.Textures
 {
     partial class AvatarTextureWindow
     {
-        [SerializeField] bool _foldDecals;
-        [SerializeField] bool _foldAudit;
         List<DecalReader.Decal> _decals;
         Material _decalsFor;
         int _decalsStamp;
@@ -27,32 +25,39 @@ namespace Avistry.Textures
             return _decals;
         }
 
+        // The body of the Flatten decals Tool card: one line of state, then a row per decal with one Flatten button.
         void DrawDecalsGroup()
         {
             if (_material == null || Event.current == null) return;
             var decals = Decals();
-            if (decals.Count == 0) return;
-            bool open = StudioGUI.BeginFoldGroup(ref _foldDecals, Loc.T("Flatten decals"), decals.Count.ToString(),
-                tooltip: Loc.T("Decals are pictures the shader draws on top of the texture. Flattening makes one part of the texture itself."),
-                infoId: "texture");
-            StudioGUI.Count("maps.decalsFoldout", GUILayoutUtility.GetLastRect());
-            if (!open) { StudioGUI.EndGroup(); return; }
+            if (decals.Count == 0)
+            {
+                StudioGUI.HintLine(Loc.T("This material has no decals."));
+                return;
+            }
 
-            StudioGUI.Count("maps.decalFlatten");
-            GUILayout.Label(Loc.T("Flattening adds the decal as an Image layer, placed exactly where the shader draws it. When you save, the decal is switched off on the saved material, " +
-                            "so it's drawn once, from the texture. Good for fewer shader features, or to paint over a decal."), StudioGUI.Hint);
             bool locked = MaterialWriter.IsPoiyomiLocked(_material);
+            string flattenTip = Loc.T("Decals are pictures the shader draws on top of the texture. Flattening makes one part of the texture itself.") + "\n" +
+                Loc.T("Flattening adds the decal as an Image layer, placed exactly where the shader draws it. When you save, the decal is switched off on the saved material, " +
+                    "so it's drawn once, from the texture. Good for fewer shader features, or to paint over a decal.");
+            StudioGUI.Count("maps.decalFlatten");
             if (!EditingMainTexture)
-                StudioGUI.CheckRow(StudioGUI.Check.Note, Loc.T("Pick the main colour texture above to flatten decals (they're drawn onto it)."));
+                StudioGUI.HintLine(Loc.T("Pick the main colour texture to flatten decals."), Loc.T("Decals are drawn onto the main colour texture, so choose it in Pick first."));
             else if (locked)
-                StudioGUI.CheckRow(StudioGUI.Check.Note, Loc.T("This material is locked (optimised). Unlock it in the Poiyomi inspector first, otherwise the decal can't be switched off after saving and would show twice."));
+            {
+                StudioGUI.HintLine(Loc.T("This material is locked (optimised). Unlock it first."),
+                    Loc.T("This material is locked (optimised). Unlock it first, otherwise the decal can't be switched off after saving and would show twice."));
+                DrawUnlockButton(Loc.T("Poiyomi locks it again when you upload"), null, "decals");
+            }
+            else StudioGUI.HintLine(Loc.T("Add a decal as an Image layer where the shader draws it."), flattenTip);
 
             foreach (var d in decals)
             {
                 bool already = d.layer != null && _recipe.layers.OfType<ImageLayer>().Any(l => l.flattenedFrom == d.layer.flattenedFrom);
+                string noteTip = d.blocked != null ? Loc.F("Can't be flattened: {0}", d.blocked) : string.Join("\n", d.notes);
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    GUILayout.Label(new GUIContent(d.shown, d.blocked != null ? Loc.F("Can't be flattened: {0}", d.blocked) : null),
+                    GUILayout.Label(new GUIContent(d.shown, string.IsNullOrEmpty(noteTip) ? null : noteTip),
                         d.blocked != null ? StudioGUI.RowLabelDisabled : StudioGUI.RowLabel, GUILayout.MinWidth(40));
                     GUILayout.FlexibleSpace();
                     using (new EditorGUI.DisabledScope(d.layer == null || already || locked || !EditingMainTexture || _comp == null))
@@ -62,10 +67,7 @@ namespace Avistry.Textures
                             EditorApplication.delayCall += () => FlattenDecal(decal);
                     }
                 }
-                if (d.blocked != null) GUILayout.Label(Loc.F("Can't be flattened: {0}.", d.blocked), StudioGUI.Hint);
-                else foreach (var n in d.notes) StudioGUI.CheckRow(StudioGUI.Check.Note, n);
             }
-            StudioGUI.EndGroup();
         }
 
         void FlattenDecal(DecalReader.Decal d)
@@ -76,9 +78,9 @@ namespace Avistry.Textures
             layer.image = d.layer.image;
             layer.mask = d.layer.mask;
             InsertLayer(layer, "Flatten decal", captureSelection: false);
-            SetTab(Tab.Paint);
+            SetTab(Tab.Layers);
             Toast(Loc.F("Added “{0}” as an Image layer. Until you save, the avatar shows the decal twice (the shader's and this layer); " +
-                        "saving switches the shader's decal off on the saved material.", layer.name) + (d.notes.Count > 0 ? Loc.T(" See the notes in 1 · Pick for what may look different.") : ""),
+                        "saving switches the shader's decal off on the saved material.", layer.name) + (d.notes.Count > 0 ? Loc.T(" Hover the decal in Flatten decals for what may look different.") : ""),
                 d.notes.Count > 0 ? MessageType.Warning : MessageType.Info, 10f);
         }
     }

@@ -36,16 +36,37 @@ async function listReleases(repo) {
   }
 }
 
+// The listing is rebuilt every few hours; entries already published are reused so only new zips are downloaded.
+const previous = new Map();
+try {
+  const res = await fetch(`${new URL('.', source.url).href}index.json`);
+  if (res.ok) {
+    const old = await res.json();
+    for (const pkg of Object.values(old.packages ?? {}))
+      for (const entry of Object.values(pkg.versions ?? {})) if (entry.url && entry.zipSHA256) previous.set(entry.url, entry);
+    console.log(`Reusing up to ${previous.size} entries from the deployed listing`);
+  }
+} catch (e) {
+  console.warn(`No deployed listing to reuse (${e.message})`);
+}
+
 const packages = {};
 for (const repo of source.githubRepos ?? []) {
   if (repo.includes('OWNER')) {
     console.warn(`Skipping placeholder repo "${repo}". Set GITHUB_REPOSITORY or edit ${sourcePath}.`);
     continue;
   }
+  // Every published version stays listed, Dev builds too: a project's vpm-manifest.json may lock any of them.
   for (const release of await listReleases(repo)) {
     if (release.draft) continue;
     for (const asset of release.assets) {
       if (!asset.name.endsWith('.zip')) continue;
+      const known = previous.get(asset.browser_download_url);
+      if (known) {
+        const pkg = (packages[known.name] ??= { versions: {} });
+        pkg.versions[known.version] ??= known;
+        continue;
+      }
       const res = await fetch(asset.browser_download_url);
       if (!res.ok) throw new Error(`Download failed (${res.status}): ${asset.browser_download_url}`);
       const zip = Buffer.from(await res.arrayBuffer());

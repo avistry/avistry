@@ -58,7 +58,16 @@ Keep pull requests small and about one thing. For a large change, open an issue 
 ### Ground rules
 - **Never overwrite the user's files.** Saving makes new files. This is the tool's main promise.
 - **Editor only.** Nothing may end up in the uploaded avatar.
-- **No telemetry, and no network access except the opt-in update check** (`Editor/UpdateCheck.cs`, a public GitHub API call).
+- **No telemetry, and no network use except the opt-in updater.** No analytics, crash reporting or usage tracking. Only `Editor/UpdateCheck.cs` and `Editor/Updates/` may use the network, with `UnityWebRequest` only, never `HttpClient`.
+  - It stays off until the user turns update checks on, and sends plain GET requests with no cookies, ids or project data.
+  - It contacts only `https://avistry.github.io/avistry/releases.json` and `https://github.com/avistry/avistry/releases/download/`. GitHub may redirect a download to its own file host.
+  - Every download is checked against its published SHA-256 before anything changes.
+  - Installing replaces only `Packages/com.avistry.toolkit` and its version in `Packages/vpm-manifest.json`, and keeps a backup in `Library/Avistry/Backups/` for going back.
+  - It never runs in Play mode or while an Avistry window has unsaved edits.
+  - It refuses to replace a package that comes from Git, a registry, a tarball, a local or `file:` folder, a junction or symlink, or `Assets/`.
+  - It never changes VCC or ALCOM settings. "Add Avistry to VCC" only opens a `vcc://` link that you confirm there.
+  - Automatic installs are a separate opt-in per project and never downgrade or switch channels without asking.
+  - `Editor/Updater/` does file work only and has no network code.
 - Poiyomi, lilToon and NDMF are optional. The package must compile and work without them.
 
 ## Licence

@@ -13,12 +13,18 @@ namespace Avistry.Textures
         static GUIContent s_allowSession => new GUIContent(Loc.T("Allow until Unity closes"), Loc.T("Let the helper see pictures without asking again, until you close Unity"));
         static GUIContent s_deny => new GUIContent(Loc.T("Deny"), Loc.T("Say no. Nothing is saved or shared"));
         static GUIContent s_what => new GUIContent(Loc.T("What will change?"), Loc.T("Shows exactly what this will do"));
+        static GUIContent s_hideWhat => new GUIContent(Loc.T("Hide details"));
         static GUIContent s_undo => new GUIContent(Loc.T("Undo"), Loc.T("Undo the helper's last step"));
         static GUIContent s_stop => new GUIContent(Loc.T("Stop"), Loc.T("Switch the AI helper off"));
 
         [System.NonSerialized] GUIContent _agentStripContent;
         [System.NonSerialized] int _agentStripKey = -1;
         [System.NonSerialized] string _agentStripLang;
+        // The detail belongs to one request, so a new request starts closed again.
+        [System.NonSerialized] AgentAccess.Request _agentDetailFor;
+
+        bool AgentDetailOpen => _agentDetailFor != null && _agentDetailFor == AgentAccess.OpenRequest;
+        string AgentDetailText => AgentApi.OpenRequestDetail ?? AgentAccess.OpenRequest?.summary ?? "";
 
         [InitializeOnLoadMethod]
         static void WatchAgentAccess()
@@ -37,7 +43,10 @@ namespace Avistry.Textures
             get
             {
                 var r = AgentAccess.OpenRequest;
-                return AgentAccess.Current != AgentAccess.Level.Off && r != null && r.state == AgentAccess.RequestState.Waiting ? AgentBannerH : 0f;
+                if (AgentAccess.Current == AgentAccess.Level.Off || r == null || r.state != AgentAccess.RequestState.Waiting) return 0f;
+                if (!AgentDetailOpen) return AgentBannerH;
+                AgentTextStyle();
+                return AgentBannerH + s_agentText.CalcHeight(new GUIContent(AgentDetailText), Mathf.Max(40f, position.width - 16f)) + 4f;
             }
         }
 
@@ -68,9 +77,10 @@ namespace Avistry.Textures
                 EditorGUI.DrawRect(new Rect(r.x, r.y, 4, r.height), StudioGUI.CardAccent);
                 EditorGUI.DrawRect(new Rect(r.x, r.yMax - 1, r.width, 1), StudioGUI.HeaderLine);
             }
-            s_agentText ??= new GUIStyle(EditorStyles.wordWrappedMiniLabel) { clipping = TextClipping.Clip };
-            s_agentText.normal.textColor = StudioGUI.CardText;
+            AgentTextStyle();
             GUI.Label(new Rect(r.x + 10, r.y + 3, r.width - 16, 26), req.summary, s_agentText);
+            if (AgentDetailOpen)
+                GUI.Label(new Rect(r.x + 10, r.y + 28, r.width - 16, Mathf.Max(0f, r.height - AgentBannerH)), AgentDetailText, s_agentText);
 
             float x = r.x + 10, y = r.yMax - 24;
             bool picture = req.kind == "picture";
@@ -83,11 +93,18 @@ namespace Avistry.Textures
             }
             if (AgentButton(ref x, y, 56, s_allow)) AgentApi.Answer(true, false, true);
             if (AgentButton(ref x, y, 52, s_deny)) AgentApi.Answer(false);
-            if (AgentButton(ref x, y, 112, s_what))
+            if (AgentButton(ref x, y, 112, AgentDetailOpen ? s_hideWhat : s_what))
             {
-                string text = AgentApi.OpenRequestDetail ?? req.summary;
-                EditorApplication.delayCall += () => StudioDialog.Ask(Loc.T("What will change?"), text, Loc.T("OK"));
+                _agentDetailFor = AgentDetailOpen ? null : req;
+                Repaint();
+                GUIUtility.ExitGUI();
             }
+        }
+
+        static void AgentTextStyle()
+        {
+            s_agentText ??= new GUIStyle(EditorStyles.wordWrappedMiniLabel) { clipping = TextClipping.Clip };
+            s_agentText.normal.textColor = StudioGUI.CardText;
         }
 
         static string AgoText(double seconds)
@@ -124,7 +141,7 @@ namespace Avistry.Textures
             if (GUI.Button(stop, s_stop, EditorStyles.miniButton))
             {
                 AgentAccess.Current = AgentAccess.Level.Off;
-                Toast(Loc.T("The AI helper is switched off. You can switch it on again in Help › Connect an AI helper…."), MessageType.Info, 5f);
+                Toast(Loc.T("The AI helper is switched off. You can switch it on again in Settings › Connect an AI helper…."), MessageType.Info, 5f);
                 return;
             }
             right = stop.x - 4;

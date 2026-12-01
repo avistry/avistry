@@ -216,34 +216,11 @@ namespace Avistry.Textures
             return list;
         }
 
-        public static List<Material> FindOtherMaterialsUsingTexture(Transform root, Material self, Texture tex)
-        {
-            var set = new HashSet<Material>();
-            if (root == null || tex == null) return set.ToList();
-            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
-            {
-                foreach (var m in r.sharedMaterials)
-                {
-                    if (m == null || m == self || set.Contains(m) || m.shader == null) continue;
-                    var s = m.shader;
-                    for (int i = 0; i < s.GetPropertyCount(); i++)
-                    {
-                        if (s.GetPropertyType(i) != ShaderPropertyType.Texture) continue;
-                        if (m.GetTexture(s.GetPropertyName(i)) == tex) { set.Add(m); break; }
-                    }
-                }
-            }
-            return set.ToList();
-        }
-
         public static Mesh GetSharedMesh(Renderer r)
         {
             if (r is SkinnedMeshRenderer smr) return smr.sharedMesh;
             var mf = r != null ? r.GetComponent<MeshFilter>() : null;
             return mf != null ? mf.sharedMesh : null;
         }
-
-        public static bool IsLockedShader(Material mat) =>
-            mat != null && mat.shader != null && mat.shader.name.StartsWith("Hidden/Locked/");
     }
 }

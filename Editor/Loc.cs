@@ -14,6 +14,9 @@ namespace Avistry.Textures
         static string s_current;
         static string s_unity;
 
+        // Raised after the language setting changes and the glossary has reloaded, so windows can refresh their own copies.
+        internal static event Action Changed;
+
         internal static string Setting
         {
             get => EditorPrefs.GetString(PrefKey, "");
@@ -24,6 +27,7 @@ namespace Avistry.Textures
                 EditorPrefs.SetString(PrefKey, value);
                 s_current = null;
                 Glossary.Reload();
+                Changed?.Invoke();
                 InternalEditorUtility.RepaintAllViews();
             }
         }

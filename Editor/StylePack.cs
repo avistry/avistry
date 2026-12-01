@@ -105,7 +105,6 @@ namespace Avistry.Textures
         {
             if (sources == null || sources.Count == 0 || sources.Count > MaxTargets)
                 throw new InvalidDataException("Invalid number of edits.");
-            if (File.Exists(path)) throw new IOException("The pack file already exists.");
             protectedTextures = new HashSet<Texture>(protectedTextures ?? Enumerable.Empty<Texture>());
             foreach (var (_, recipe) in sources)
             {
@@ -172,7 +171,8 @@ namespace Avistry.Textures
                     if (json.Length > MaxManifestBytes) throw new InvalidDataException("The edit data is too large.");
                     WriteEntry(zip, ManifestName, json);
                 }
-                File.Move(temp, path);
+                if (File.Exists(path)) File.Replace(temp, path, null);
+                else File.Move(temp, path);
                 return manifest;
             }
             finally

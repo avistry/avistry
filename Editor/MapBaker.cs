@@ -447,9 +447,6 @@ namespace Avistry.Textures
         public static Texture2D SaveNormalMap(Texture mainTex, Color32[] px, int w, int h, Texture combinedWith, out string path) =>
             SaveMap(mainTex, "normal", NormalTag, px, w, h, out path, combinedWith);
 
-        internal static Texture2D SaveNormalMapForTarget(Texture mainTex, Color32[] px, int w, int h, Texture combinedWith, string targetKey) =>
-            SaveMap(mainTex, "normal", NormalTag, px, w, h, out _, combinedWith, targetKey);
-
         public static bool IsMadeNormal(Texture tex, out Texture2D combinedWith)
         {
             combinedWith = null;

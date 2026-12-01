@@ -32,6 +32,12 @@ namespace Avistry.Textures
         internal const int MaxDefinitionWords = 20, MaxWhatWords = 25, MaxWhenWords = 20, MaxExampleWords = 25, MaxTryItWords = 15, MaxWatchOutWords = 18;
 
         internal static readonly string[] TryTabs = { "Target", "Colour", "Select", "Paint", "Save" };
+        // "module:features/Create" opens that page of a module. The id and page are the module switcher's own names.
+        internal static readonly string[] ModuleTargets =
+        {
+            "module:features", "module:features/Overview", "module:features/Checks", "module:features/Create",
+            "module:performance", "module:upload",
+        };
         internal static readonly string[] WindowTargets = { "window:hierarchy", "window:scene", "window:inspector", "window:project" };
 
         static readonly Tier[] DefaultTiers =
@@ -334,7 +340,7 @@ namespace Avistry.Textures
                 CheckTokens(issues, who + "tryIt", e.tryIt);
                 CheckTokens(issues, who + "watchOut", e.watchOut);
 
-                if (!string.IsNullOrEmpty(e.tryTab) && System.Array.IndexOf(TryTabs, e.tryTab) < 0)
+                if (!string.IsNullOrEmpty(e.tryTab) && System.Array.IndexOf(TryTabs, e.tryTab) < 0 && System.Array.IndexOf(ModuleTargets, e.tryTab) < 0)
                     issues.Add(who + "tryTab '" + e.tryTab + "' is not a tab in the tab bar");
                 if (!string.IsNullOrEmpty(e.tryControl) && !controlIds.Contains(e.tryControl) && System.Array.IndexOf(WindowTargets, e.tryControl) < 0)
                     issues.Add(who + "tryControl '" + e.tryControl + "' is not a control id");
@@ -388,7 +394,15 @@ namespace Avistry.Textures
 
         static void WarnOnce(string key, string message)
         {
-            if (s_warned.Add(key)) Debug.LogWarning(message);
+            if (!s_warned.Add(key)) return;
+            // A partly translated language is not a fault to repeat after every script reload, so it logs once per Unity session.
+            if (key.StartsWith("lang:"))
+            {
+                string session = "Avistry.Glossary.Warned." + key;
+                if (SessionState.GetBool(session, false)) return;
+                SessionState.SetBool(session, true);
+            }
+            Debug.LogWarning(message);
         }
 
         static void Load()

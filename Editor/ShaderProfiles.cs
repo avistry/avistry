@@ -175,7 +175,6 @@ namespace Avistry.Textures
                 if (prop.StartsWith("_Backlight")) return "_UseBacklight";
                 if (prop.StartsWith("_Reflection") || prop == "_SmoothnessTex" || prop == "_MetallicGlossMap") return "_UseReflection";
                 if (prop.StartsWith("_Glitter")) return "_UseGlitter";
-                if (prop == "_MainColorAdjustMask") return null;
                 return null;
             }
             if (f == ShaderFamily.Poiyomi)

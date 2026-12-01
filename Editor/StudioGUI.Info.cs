@@ -147,49 +147,12 @@ namespace Avistry.Textures
             return filled ? s_infoFilled : s_infoRing;
         }
 
-        const string DotsKey = "Avistry.Learn.Dots";
-        static int s_dots = -1;
-        static int s_topTier = -1;
-        static bool s_learnHooked;
+        static bool HasInfo(string conceptId) => StudioMode.Advanced && !string.IsNullOrEmpty(conceptId) && Glossary.Get(conceptId) != null;
 
-        internal static bool ShowDots
-        {
-            get
-            {
-                if (s_dots < 0) s_dots = EditorPrefs.GetBool(DotsKey, true) ? 1 : 0;
-                return s_dots == 1;
-            }
-            set
-            {
-                s_dots = value ? 1 : 0;
-                EditorPrefs.SetBool(DotsKey, value);
-            }
-        }
+        // Inline (i) icons are gone: help lives in tooltips and, with More options, the group-header icons.
+        public static void Info(string conceptId) { }
 
-        static void LearnChanged() => s_topTier = -1;
-
-        static bool ShowsUnseenDot(Glossary.Entry entry)
-        {
-            if (StudioMode.Advanced || !ShowDots || Learn.StateOf(entry.id) != Learn.State.New) return false;
-            if (!s_learnHooked) { s_learnHooked = true; Learn.Changed += LearnChanged; }
-            if (s_topTier < 0) s_topTier = Learn.HighestTierWithProgress();
-            return Glossary.TierOf(entry) <= s_topTier + 1;
-        }
-
-        static bool HasInfo(string conceptId) => !string.IsNullOrEmpty(conceptId) && Glossary.Get(conceptId) != null;
-
-        public static void Info(string conceptId)
-        {
-            if (StudioMode.Advanced || !HasInfo(conceptId)) return;
-            var r = GUILayoutUtility.GetRect(InfoHit, InfoHit, GUILayout.Width(InfoHit), GUILayout.Height(InfoHit));
-            DrawInfo(r, conceptId);
-        }
-
-        public static void Info(Rect r, string conceptId)
-        {
-            if (StudioMode.Advanced) return;
-            DrawInfo(r, conceptId);
-        }
+        public static void Info(Rect r, string conceptId) { }
 
         static readonly Dictionary<string, string> s_infoNames = new Dictionary<string, string>();
         static readonly Dictionary<string, GUIContent> s_infoTips = new Dictionary<string, GUIContent>();
@@ -241,7 +204,6 @@ namespace Avistry.Textures
                         GUI.color = open ? InfoActive : hover ? InfoHover : InfoIdle;
                         GUI.DrawTexture(icon, InfoIcon(open || hover), ScaleMode.StretchToFill, true);
                         GUI.color = old;
-                        if (ShowsUnseenDot(entry)) DrawRounded(new Rect(icon.xMax - 3f, icon.y - 2f, 5f, 5f), CardAccent, 2.5f);
                         if (focused && GUIUtility.hotControl == 0) DrawBorder(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), InfoHover, 1f);
                         EditorGUIUtility.AddCursorRect(r, MouseCursor.Link);
                         break;

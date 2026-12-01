@@ -26,24 +26,26 @@ namespace Avistry.Textures
         void DrawFaceShadowGroup()
         {
             var slot = CurrentSlot;
-            StudioGUI.BeginGroup(Loc.T("toon faces"), infoId: "sdf-face-shadow");
-            GUILayout.Label(Loc.T("A shadow map for anime-style faces: the shadow sweeps cleanly across the face as the light turns to the side, " +
-                            "without blotches from the nose or eyes. Made from this part, so edit the face part. Works with lilToon and Poiyomi."), StudioGUI.Hint);
             string prop = FaceShadow.Property(_material);
-            if (prop == null) GUILayout.Label(Loc.T("You can save a PNG. This shader has no face shadow setting Avistry can apply to."), StudioGUI.Hint);
+            StudioGUI.HintLine(prop == null ? Loc.T("You can save a PNG. This shader has no face shadow setting Avistry can apply to.")
+                : Loc.T("A shadow map for anime-style faces: the shadow sweeps cleanly across the face as the light turns to the side, " +
+                        "without blotches from the nose or eyes. Made from this part, so edit the face part. Works with lilToon and Poiyomi."),
+                Loc.T("A shadow map for anime-style faces: the shadow sweeps cleanly across the face as the light turns to the side, " +
+                        "without blotches from the nose or eyes. Made from this part, so edit the face part. Works with lilToon and Poiyomi."));
             var names = FaceSizes.Select(s => MapSizeLabel(s, FaceMaxSize)).ToArray();
             DrawMapSetting("maps.faceSize", new GUIContent(Loc.T("Size"), Loc.T("Face shadows are smooth, so 1024 px is plenty")),
                 _face.size, FaceSizes, names, value => _face.size = value);
             StudioGUI.Count("maps.faceSwapSides");
             _face.swapSides = EditorGUILayout.ToggleLeft(new GUIContent(Loc.T("Swap left and right"),
                 Loc.T("Tick this if the shadow lands on the side the light comes from, then make the map again")), _face.swapSides);
-            if (_selection.Count > 0)
-                GUILayout.Label(ShaderProfiles.Detect(_material.shader) == ShaderFamily.LilToon
+            string usesTip = _selection.Count == 0 ? null
+                : ShaderProfiles.Detect(_material.shader) == ShaderFamily.LilToon
                     ? Loc.F("Uses the {0} selected piece{1} as the face; the rest keeps its normal shading.", _selection.Count, _selection.Count == 1 ? "" : "s")
-                    : Loc.F("Uses the {0} selected piece{1} as the face.", _selection.Count, _selection.Count == 1 ? "" : "s"), StudioGUI.Hint);
+                    : Loc.F("Uses the {0} selected piece{1} as the face.", _selection.Count, _selection.Count == 1 ? "" : "s");
 
             var made = MadeFaceShadowFor(slot);
             string makeTip = prop != null ? Loc.T("Saves a face shadow PNG. Use Apply to material to put it on your avatar.") : null;
+            if (usesTip != null) makeTip = makeTip == null ? usesTip : makeTip + "\n" + usesTip;
             bool make = StudioGUI.PrimaryButton(new GUIContent(made != null ? Loc.T("Make the face shadow map again") : Loc.T("Make face shadow map"),
                     makeTip), StudioGUI.InfoBlue, 26f);
             StudioGUI.Count("maps.faceMake", GUILayoutUtility.GetLastRect());
@@ -55,14 +57,16 @@ namespace Avistry.Textures
                 bool locked = !inUse && prop != null && MaterialWriter.IsPoiyomiLocked(_material);
                 if (locked)
                 {
-                    GUILayout.Label(Loc.T("This Poiyomi material is locked. Unlock it in the material first, then press Apply to material again."), StudioGUI.Hint);
-                    DrawOpenQuickMaterialInspector(_material);
+                    StudioGUI.HintLine(Loc.T("This Poiyomi material is locked. Unlock it, then the map is applied."));
+                    DrawUnlockButton(Loc.T("Poiyomi locks it again when you upload"), unlocked =>
+                    {
+                        if (unlocked && made == MadeFaceShadowFor(CurrentSlot)) UseFaceShadow(made);
+                    }, "face shadow");
                 }
                 DrawGeneratedMap(slot, made, prop != null && !locked, inUse, "maps.faceUse",
                     Loc.T("Puts it in the material and switches its face shading to SDF. Ctrl+Z undoes it"), () => UseFaceShadow(made));
             }
-            else if (_madeFaceShadow != null && _madeFaceShadowSource == slot.texture) GUILayout.Label(PreviousMapTargetHint(), StudioGUI.Hint);
-            StudioGUI.EndGroup();
+            else if (_madeFaceShadow != null && _madeFaceShadowSource == slot.texture) StudioGUI.HintLine(PreviousMapTargetHint());
         }
 
         Texture2D MakeFaceShadow() => RunFaceBake(false);
@@ -71,7 +75,7 @@ namespace Avistry.Textures
         {
             if (_pixelJob != null || _aoSteps != null) return null;
             var slot = CurrentSlot;
-            if (slot == null || _uv == null || _comp == null) { Toast(Loc.T("Pick the face part and its texture first (1 · Pick)."), MessageType.Warning); return null; }
+            if (slot == null || _uv == null || _comp == null) { Toast(Loc.T("Pick the face part and its texture first (Pick)."), MessageType.Warning); return null; }
             if (slot.role != TextureRole.Color)
             {
                 Toast(Loc.T("Maps are made from a colour texture. Pick the main (colour) texture above."), MessageType.Warning);
@@ -121,7 +125,7 @@ namespace Avistry.Textures
                                  (res.note != null ? " " + res.note : "");
                     Toast(msg, res.note != null ? MessageType.Warning : MessageType.Info, res.note != null ? 10f : 7f,
                         inUse || prop == null ? null : Loc.T("Apply to material"),
-                        inUse || prop == null ? null : BoundMapAction(target, slot.texture, shader, () => UseFaceShadow(made)));
+                        inUse || prop == null ? null : BoundMapAction(target, slot.texture, shader, () => UseFaceShadow(made)), null, null, -1, made);
                     _lastFaceShadowNote = res.note;
                     EditorGUIUtility.PingObject(made);
                     return made;
@@ -160,7 +164,7 @@ namespace Avistry.Textures
             if (prop == null) { Toast(Loc.T("This material's shader has no face shadow (SDF) setting this tool knows."), MessageType.Warning); return; }
             if (MaterialWriter.IsPoiyomiLocked(material))
             {
-                Toast(Loc.T("This Poiyomi material is locked. Unlock it in the material first, then press Apply to material again."), MessageType.Warning, 6f);
+                Toast(Loc.T("This Poiyomi material is locked. Press Unlock in Maps, then apply the map."), MessageType.Warning, 6f);
                 return;
             }
             bool lil = prop == "_ShadowStrengthMask";
@@ -176,7 +180,7 @@ namespace Avistry.Textures
             { MapTargetChanged(); return; }
             ApplyMapToMaterial(material, "Use face shadow map", () => FaceShadow.Assign(material, made));
             Toast(Loc.F("‘{0}’ now uses ‘{1}’ for face shading. Turn the Directional Light to check it; " +
-                        "if the shadow is on the lit side, tick Swap left and right and make it again. Ctrl+Z undoes it.", material.name, made.name), MessageType.Info, 8f);
+                        "if the shadow is on the lit side, tick Swap left and right and make it again. Ctrl+Z undoes it.", material.name, made.name), MessageType.Info, 8f, Undo.GetCurrentGroup(), material);
             SceneView.RepaintAll();
             Repaint();
         }

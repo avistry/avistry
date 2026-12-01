@@ -49,6 +49,12 @@ namespace Avistry.Textures
         internal const string AdditionalBlend = "layer.additionalBlend";
         internal const string TemplateApplied = "template.applied";
         internal const string PackExported = "pack.exported";
+        internal const string FeaturesOpened = "features.opened";
+        internal const string FeaturesHidden = "features.hidden";
+        internal const string FeaturesCreated = "features.created";
+        internal const string FeaturesChecks = "features.checks";
+        internal const string PerfMeasured = "perf.measured";
+        internal const string UploadChecked = "upload.checked";
 
         internal static readonly string[] All =
         {
@@ -58,7 +64,8 @@ namespace Avistry.Textures
             LayerChannels, LayerClip, MaskMade, SaveDone, AuditRun, ImportFixed, MapsAo, MapsNormal, MapsFaceShadow,
             WindowHierarchy, WindowScene, WindowInspector, WindowProject, AgentApproved,
             PenPressure, BristleLoadChanged, SceneGradient, MatchPairing, MaterialCopied, LayersMerged, AdditionalBlend,
-            TemplateApplied, PackExported,
+            TemplateApplied, PackExported, FeaturesOpened, FeaturesHidden, FeaturesCreated, FeaturesChecks, PerfMeasured,
+            UploadChecked,
         };
 
         static readonly HashSet<string> s_all = new HashSet<string>(All);

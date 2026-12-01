@@ -8,7 +8,6 @@ namespace Avistry.Textures
 {
     partial class AvatarTextureWindow
     {
-        [SerializeField] bool _openQuickMaterial;
 
         static readonly HashSet<string> s_lilToonAsked = new HashSet<string>();
         const string QuickCancelled = "Cancelled.";
@@ -75,7 +74,8 @@ namespace Avistry.Textures
             };
         }
 
-        void DrawQuickMaterial()
+        // The body of Quick material. It is drawn in the "Material settings…" popover of Recolour, so it has no fold of its own.
+        void DrawQuickMaterialBody()
         {
             var m = _material;
             if (m == null || m.shader == null) return;
@@ -84,25 +84,16 @@ namespace Avistry.Textures
             bool locked = poiyomi && MaterialWriter.IsPoiyomiLocked(m);
             var controls = QuickControls(m);
             string shaderName = family == ShaderFamily.Other ? m.shader.name : ShaderProfiles.FamilyLabel(family);
-            string summary = Loc.F("{0} · {1} controls", shaderName, QuickMaterialProfiles.GroupCount(controls));
-            string tooltip = family == ShaderFamily.Other ? null : Loc.T("Tint, glow, rim light, matcap, shadow, outline, metal and glitter.");
-            if (!StudioGUI.BeginFoldGroup(ref _openQuickMaterial, Loc.T("Quick material"), summary, null, tooltip, "material"))
-            {
-                StudioGUI.EndGroup();
-                return;
-            }
+            GUILayout.Label(Loc.F("{0} · {1} controls", shaderName, QuickMaterialProfiles.GroupCount(controls)), EditorStyles.boldLabel);
 
             if (controls.Count == 0)
             {
                 GUILayout.Label(Loc.T("This shader has no settings Quick material can edit. Open the material in the Inspector to edit it."), StudioGUI.Hint);
                 if (poiyomi) DrawPoiyomiAnimatedSettings(m, locked);
                 DrawOpenQuickMaterialInspector(m);
-                StudioGUI.EndGroup();
                 return;
             }
             bool editable = QuickEditable(out string why);
-            if (family != ShaderFamily.Other)
-                GUILayout.Label(Loc.T("Hue, saturation and brightness of the whole material are in the Recolour controls above."), StudioGUI.Hint);
 
             if (!editable)
             {
@@ -118,10 +109,11 @@ namespace Avistry.Textures
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    GUILayout.Label(editable ? Loc.T("This copy is locked by Poiyomi. Unlock it in the Inspector to change settings that aren't marked Animated.")
-                        : Loc.T("This material is locked by Poiyomi. Only settings marked Animated can change. Unlock it in the Poiyomi inspector, or make an editable copy."), StudioGUI.CheckLabel);
+                    GUILayout.Label(editable ? Loc.T("This copy is locked by Poiyomi. Unlock it to change settings that aren't marked Animated.")
+                        : Loc.T("This material is locked by Poiyomi. Only settings marked Animated can change. Unlock it, or make an editable copy."), StudioGUI.CheckLabel);
                     StudioGUI.Info("shader-lock");
                 }
+                if (editable) DrawUnlockButton(Loc.T("Poiyomi locks it again when you upload"), null, "quick material");
             }
             if (poiyomi) DrawPoiyomiAnimatedSettings(m, locked);
             if (locked) DrawOpenQuickMaterialInspector(m);
@@ -138,7 +130,6 @@ namespace Avistry.Textures
                         ? Loc.T("Without a glow map, the whole part glows. Open Glow colour to change its brightness.")
                         : Loc.T("This glow has no map, so it covers the whole part. Pick a glow colour and lower the strength if it is too bright."), StudioGUI.Hint);
             }
-            StudioGUI.EndGroup();
         }
 
         void DrawPoiyomiAnimatedSettings(Material material, bool locked)
@@ -336,7 +327,7 @@ namespace Avistry.Textures
             var family = ShaderProfiles.Detect(m.shader);
             bool isToggle = c.kind == QKind.Toggle;
             if (family == ShaderFamily.Poiyomi && MaterialWriter.IsPoiyomiLocked(m) && (isToggle || !QuickMaterialProfiles.IsAnimated(m, c)))
-                return Loc.T("This material is locked by Poiyomi, so that setting can't change. Unlock it in the Poiyomi inspector.");
+                return Loc.T("This material is locked by Poiyomi, so that setting can't change. Press Unlock in Quick material.");
 
             bool on = isToggle && ToBool(value);
             if (on && family == ShaderFamily.LilToon && !s_lilToonAsked.Contains(c.group))

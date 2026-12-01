@@ -63,7 +63,7 @@ namespace Avistry.Textures
             get
             {
                 if (s_sandbox != null) return s_sandbox.level;
-                return s_levelCache ??= (Level)Mathf.Clamp(EditorPrefs.GetInt(LevelKey, 0), 0, 2);
+                return s_levelCache ??= (Level)Mathf.Clamp(SessionState.GetInt(LevelKey, 0), 0, 2);
             }
             set
             {
@@ -72,7 +72,7 @@ namespace Avistry.Textures
                 else
                 {
                     s_levelCache = value;
-                    EditorPrefs.SetInt(LevelKey, (int)value);
+                    SessionState.SetInt(LevelKey, (int)value);
                 }
                 if (value == Level.Off) { CloseRequest(); }
                 Changed?.Invoke();

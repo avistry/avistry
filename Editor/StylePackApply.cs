@@ -152,6 +152,10 @@ namespace Avistry.Textures
                         MaterialPath = material.Path, RecipePath = paths.recipePath, PaddingWarning = warning,
                     });
                 }
+                var copies = materials.Values.Select(m => m.Copy).Where(c => c != null).ToList();
+                MaterialWriter.AfterLilToonEdit(copies);
+                MaterialWriter.FixPoiyomiKeywords(copies);
+                foreach (var material in materials.Values) material.CopyCrc = material.Copy.ComputeCRC();
                 foreach (var material in materials.Values)
                 {
                     if (!material.CopyMatches()) return Changed();
@@ -221,9 +225,16 @@ namespace Avistry.Textures
         static void SaveMaterial(MaterialPlan plan, List<Output> outputs)
         {
             plan.Path = Exporter.FreeMaterialPath(plan.Source);
-            var copy = new Material(plan.Source) { name = Path.GetFileNameWithoutExtension(plan.Path) };
+            if (File.Exists(plan.Path) || !string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(plan.Path)))
+                throw new IOException("The staged output is no longer free.");
+            var copy = Exporter.CreateMaterialCopy(plan.Source, plan.Path);
+            if (!EditorUtility.IsPersistent(copy) || AssetDatabase.GetAssetPath(copy) != plan.Path)
+            {
+                if (!EditorUtility.IsPersistent(copy)) Object.DestroyImmediate(copy);
+                throw new IOException("Could not create the staged asset.");
+            }
+            outputs.Add(new Output { Asset = copy, Path = plan.Path });
             plan.CopyCrc = copy.ComputeCRC();
-            SaveNewAsset(copy, plan.Path, outputs);
             plan.Copy = copy;
         }
 

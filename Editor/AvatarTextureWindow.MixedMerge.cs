@@ -65,58 +65,43 @@ namespace Avistry.Textures
         static bool HasPoseStrokes(List<PaintStroke> strokes) => strokes?.Exists(stroke => stroke?.surface == true ||
             stroke?.mirrorPaths?.Exists(path => path?.surfacePoints?.Count > 0) == true) == true;
 
-        void DrawMixedMergeAction(ref Action pending)
+        // The preview of a rendered merge, only while one is open. Starting one lives in the Layer ⋯ menu (Combine).
+        void DrawMixedMergeDraft(ref Action pending)
         {
             var draft = _mixedMergePreview;
-            if (draft != null && !MixedMergeContextMatches(draft))
+            if (draft == null) return;
+            if (!MixedMergeContextMatches(draft))
             {
                 CancelMixedMergePreview();
-                draft = null;
-            }
-            if (draft == null)
-            {
-                if (ActiveIndex < 1) return;
-                bool preview = GUILayout.Button(new GUIContent(Loc.T("Preview merge from base…"),
-                    Loc.T("Render from the bottom layer through the selected layer. Layers above stay editable.")), EditorStyles.miniButton);
-                StudioGUI.Count("layers.mixedMergePreview", GUILayoutUtility.GetLastRect());
-                if (preview)
-                {
-                    string id = _activeLayerId;
-                    pending = () => StartMixedMergePreview(id);
-                }
                 return;
             }
 
             bool ready = draft.layer != null;
-            if (StudioGUI.BeginFoldGroup(ref draft.showDetails, Loc.T("Preview merged layer"), infoId: "layer"))
+            bool open = true;
+            StudioGUI.Card(ref open, Loc.T("Merge preview"), ready
+                ? Loc.F("{0} layers from ‘{1}’ through ‘{2}’.", draft.count, _recipe.layers[0].name, _recipe.layers[draft.count - 1].name)
+                : Loc.T("Rendering at full resolution…"), "layer");
+            if (ready)
             {
-                GUILayout.Label(Loc.F("{0} layers from ‘{1}’ through ‘{2}’.", draft.count, _recipe.layers[0].name,
-                    _recipe.layers[draft.count - 1].name), StudioGUI.CheckLabel);
-                if (ready)
+                bool showPixels = EditorGUILayout.ToggleLeft(new GUIContent(Loc.T("Show merged pixels"),
+                    _comp.Width != _comp.SourceWidth || _comp.Height != _comp.SourceHeight
+                        ? Loc.T("Reduced previews may sample the merged image differently. Full-resolution output keeps the exact result.") : null),
+                    draft.showPixels, GUILayout.MinWidth(0));
+                if (showPixels != draft.showPixels)
                 {
-                    bool showPixels = EditorGUILayout.ToggleLeft(Loc.T("Show merged pixels"), draft.showPixels, GUILayout.MinWidth(0));
-                    if (showPixels != draft.showPixels)
-                    {
-                        draft.showPixels = showPixels;
-                        _dirty = true;
-                        Repaint();
-                    }
-                    if (_comp.Width != _comp.SourceWidth || _comp.Height != _comp.SourceHeight)
-                        GUILayout.Label(Loc.T("Reduced previews may sample the merged image differently. Full-resolution output keeps the exact result."), StudioGUI.Hint);
+                    draft.showPixels = showPixels;
+                    _dirty = true;
+                    Repaint();
                 }
-            }
-            StudioGUI.EndGroup();
-            if (!ready) GUILayout.Label(Loc.T("Rendering at full resolution…"), StudioGUI.Hint);
-            else
-            {
-                GUILayout.Label(Loc.T("Keeping the merge creates a project asset. Separate layers restores the original edits."), StudioGUI.Hint);
-                bool keep = StudioGUI.PrimaryButton(new GUIContent(Loc.T("Keep merged layer")), StudioGUI.InfoBlue);
+                bool keep = StudioGUI.PrimaryButton(new GUIContent(Loc.T("Keep merged layer"),
+                    Loc.T("Keeping the merge creates a project asset. Separate layers restores the original edits.")), StudioGUI.InfoBlue);
                 StudioGUI.Count("layers.mixedMergeKeep", GUILayoutUtility.GetLastRect());
                 if (keep) pending = () => KeepMixedMerge(draft);
             }
             bool cancel = GUILayout.Button(Loc.T("Keep original layers"), EditorStyles.miniButton);
             StudioGUI.Count("layers.mixedMergeCancel", GUILayoutUtility.GetLastRect());
             if (cancel) pending = CancelMixedMergePreview;
+            StudioGUI.EndCard();
         }
 
         void StartMixedMergePreview(string layerId)
@@ -224,7 +209,6 @@ namespace Avistry.Textures
                     kept = true;
                     _activeLayerId = draft.layer.id;
                     _maskEditLayerId = null;
-                    _openLayerSettings = true;
                     _mixedMergePreview = null;
                 });
                 Learn.Did(LearnEvents.LayersMerged);
@@ -246,25 +230,23 @@ namespace Avistry.Textures
 
         void DrawMixedMergeSettings(MixedMergeLayer layer, ref Action pending)
         {
-            if (!StudioGUI.BeginFoldGroup(ref _openLayerSettings, Loc.T("Merged layer"), layer.name, infoId: "layer"))
-            {
-                StudioGUI.EndGroup();
-                return;
-            }
             bool hasOriginals = layer.originals?.Exists(original => original != null && !(original is MixedMergeLayer)) == true;
-            if (!hasOriginals)
-                GUILayout.Label(Loc.T("The editable source layers are missing from this edit."), StudioGUI.Hint);
-            else if (!layer.Matches(CurrentSlot?.texture, _uv?.FaceLayout, _comp?.SourceWidth ?? 0, _comp?.SourceHeight ?? 0))
-                GUILayout.Label(Loc.T("This target is showing the original layers. Separate the merge to edit them."), StudioGUI.Hint);
-            else
-                GUILayout.Label(Loc.F("Rendered pixels from {0} layers. Separate them to edit the original layers.", layer.originals.Count), StudioGUI.Hint);
-            using (new EditorGUI.DisabledScope(!hasOriginals))
+            string state = !hasOriginals ? Loc.T("The editable source layers are missing from this edit.")
+                : !layer.Matches(CurrentSlot?.texture, _uv?.FaceLayout, _comp?.SourceWidth ?? 0, _comp?.SourceHeight ?? 0)
+                    ? Loc.T("This target is showing the original layers. Separate the merge to edit them.")
+                    : Loc.F("Rendered pixels from {0} layers. Separate them to edit the original layers.", layer.originals.Count);
+            StudioGUI.Card(ref _openLayerSettings, layer.name, Loc.T("Merged layer"), "layer");
+            if (_openLayerSettings)
             {
-                bool separate = GUILayout.Button(Loc.T("Separate layers"), EditorStyles.miniButton);
-                StudioGUI.Count("layers.mixedMergeSeparate", GUILayoutUtility.GetLastRect());
-                if (separate) pending = () => SeparateMixedMerge(layer);
+                StudioGUI.HintLine(state);
+                using (new EditorGUI.DisabledScope(!hasOriginals))
+                {
+                    bool separate = GUILayout.Button(Loc.T("Separate layers"), EditorStyles.miniButton);
+                    StudioGUI.Count("layers.mixedMergeSeparate", GUILayoutUtility.GetLastRect());
+                    if (separate) pending = () => SeparateMixedMerge(layer);
+                }
             }
-            StudioGUI.EndGroup();
+            StudioGUI.EndCard();
         }
 
         void SeparateMixedMerge(MixedMergeLayer layer)

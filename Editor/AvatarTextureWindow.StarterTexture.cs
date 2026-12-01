@@ -13,14 +13,6 @@ namespace Avistry.Textures
             _material.shader != null && (_material.shader.name == "Standard" || _material.shader.name == "Standard (Specular setup)") &&
             _material.GetTexture("_MainTex") == null;
 
-        void DrawStarterTexture()
-        {
-            if (!CanStartUnityTexture) return;
-            GUILayout.Label(Loc.T("Start with a white texture on a material copy for this part."), StudioGUI.Hint);
-            if (GUILayout.Button(Loc.T("Create a texture and paint"), EditorStyles.miniButton)) QueueStarterTexture();
-            StudioGUI.Count("pick.starterTexture", GUILayoutUtility.GetLastRect());
-        }
-
         void QueueStarterTexture()
         {
             var part = _renderer;

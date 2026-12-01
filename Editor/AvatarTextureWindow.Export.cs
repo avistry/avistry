@@ -10,6 +10,34 @@ namespace Avistry.Textures
     {
         void Bake() => RunBake(false);
 
+        // What the new PNG costs in texture memory, from the same import-settings estimate the Performance module uses.
+        // It copies the source's size and settings, so the source's estimate is the new texture's.
+        string SaveMemoryNote(out float newMb, out bool originalStillUsed)
+        {
+            newMb = 0f;
+            originalStillUsed = false;
+            var slot = CurrentSlot;
+            if (slot?.texture == null || _renderer == null || _outputMode == OutputMode.PngOnly) return null;
+            try
+            {
+                var entry = PerfTextures.Collect(new[] { _renderer }, null).Find(e => e.texture == slot.texture);
+                if (entry == null || entry.pcMb <= 0f) return null;
+                newMb = entry.pcMb;
+                var changed = new HashSet<Renderer>(_users.Select(u => u.renderer).Concat(_alsoUsers.Select(u => u.slot.renderer)));
+                int others = AvistryContext.FindPartsUsing(TargetResolver.AvatarRoot(_renderer), slot.texture)
+                    .Count(r => !changed.Contains(r));
+                originalStillUsed = others > 0;
+                string note = originalStillUsed
+                    ? Loc.F("This new texture adds about {0:0.#} MB of texture memory ({1}×{2}).", newMb, entry.width, entry.height)
+                    : Loc.F("This new texture uses about {0:0.#} MB of texture memory ({1}×{2}), the same as the one it replaces.", newMb, entry.width, entry.height);
+                if (originalStillUsed)
+                    note += " " + (others == 1 ? Loc.F("The original is still used by 1 other part, so it stays in memory too (about {0:0.#} MB).", newMb)
+                        : Loc.F("The original is still used by {0} other parts, so it stays in memory too (about {1:0.#} MB).", others, newMb));
+                return note;
+            }
+            catch (Exception) { return null; }
+        }
+
         void RunBake(bool background)
         {
             if (_saving || _pixelJob != null || _aoSteps != null) return;
@@ -89,6 +117,8 @@ namespace Avistry.Textures
             if (!SaveContextStillMatches()) { ShowChangedSaveContext(); return; }
             bool plain = _outputMode == OutputMode.DuplicateMaterial && _alsoUsers.Count == 0 && SharedMaterialNote() == null && (_comp?.SourceWidth ?? 0) == 2048;
             string body = plain ? Msg.M3BakeConfirm(System.IO.Path.GetFileNameWithoutExtension(Exporter.PredictPaths(slot, _material, _outputMode).pngPath)) : BakeSummary(slot);
+            string memoryNote = SaveMemoryNote(out _, out _);
+            if (memoryNote != null) body += "\n\n" + memoryNote;
             if (!StudioDialog.Ask(Loc.T("Save your edit"), body, Msg.BtnSave, Msg.BtnCancel)) return;
             if (!SaveContextStillMatches()) { ShowChangedSaveContext(); return; }
             if (!CaptureIncludedLayout(out var includedLayout))
@@ -100,12 +130,12 @@ namespace Avistry.Textures
             _preview.Clear();
             _saving = true;
             bool appliesToAvatar = mode != OutputMode.PngOnly;
-            int undoGroup = -1;
+            int undoGroup = -1, savedGroup = -1;
             void BeginSaveUndo()
             {
                 Undo.FlushUndoRecordObjects();
                 Undo.IncrementCurrentGroup();
-                undoGroup = Undo.GetCurrentGroup();
+                undoGroup = savedGroup = Undo.GetCurrentGroup();
             }
 
             void FinishSaveUndo()
@@ -210,7 +240,8 @@ namespace Avistry.Textures
                 if (res.paddingWarning != null) saved += "\n" + res.paddingWarning;
                 string pngPath = res.pngPath;
                 string pngGuid = _lastBakePngGuid;
-                Toast(saved, MessageType.Info, 5f, Msg.BtnShowFile, () => RevealLastBakeFile<Texture2D>(pngPath, pngGuid));
+                Toast(saved, MessageType.Info, 5f, Msg.BtnShowFile, () => RevealLastBakeFile<Texture2D>(pngPath, pngGuid), null, null,
+                    appliesToAvatar ? savedGroup : -1, AssetDatabase.LoadAssetAtPath<Texture2D>(pngPath));
                 _needsRebuild = true;
             }
         }

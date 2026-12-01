@@ -9,17 +9,15 @@ namespace Avistry.Textures
     {
         [SerializeField] bool _foldAdditionalBlends;
 
+        // The body of the Blend popup's second section: blends that run after the main one.
         void DrawAdditionalBlends(Layer layer)
         {
             int count = layer.additionalBlends?.Count ?? 0;
-            string heading = count == 0 ? Loc.T("Additional blends") : Loc.F("Additional blends ({0})", count);
-            _foldAdditionalBlends = StudioGUI.Foldout(_foldAdditionalBlends, new GUIContent(heading));
-            if (!_foldAdditionalBlends) return;
-
-            GUILayout.Label(Loc.T("Blend above applies first. Additional blends run from top to bottom. Layer opacity and masks apply once."),
-                StudioGUI.Hint);
+            StudioGUI.SubHead(count == 0 ? Loc.T("Additional blends") : Loc.F("Additional blends ({0})", count));
+            StudioGUI.HintLine(Loc.T("They run top to bottom after the blend."),
+                Loc.T("Blend above applies first. Additional blends run from top to bottom. Layer opacity and masks apply once."));
             if (!layer.chR && !layer.chG && !layer.chB)
-                GUILayout.Label(Loc.T("Enable an RGB channel to see these blends."), StudioGUI.Hint);
+                StudioGUI.HintLine(Loc.T("Enable an RGB channel to see these blends."));
             Action pending = null;
             for (int index = 0; index < count; index++) DrawAdditionalBlend(layer, index, count, ref pending);
             using (new EditorGUI.DisabledScope(count >= Layer.MaxAdditionalBlends))

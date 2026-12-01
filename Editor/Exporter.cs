@@ -359,7 +359,7 @@ namespace Avistry.Textures
             }
         }
 
-        static Material CreateMaterialCopy(Material source, string path, System.Action<Material> beforeCreate = null)
+        internal static Material CreateMaterialCopy(Material source, string path, System.Action<Material> beforeCreate = null)
         {
             var copy = new Material(source) { name = Path.GetFileNameWithoutExtension(path) };
             MaterialWriter.EnsureEditable(new[] { copy });
@@ -436,6 +436,11 @@ namespace Avistry.Textures
         static void EnsureProjectFolder(string parent, string name, string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
+            if (Directory.Exists(path) && !File.Exists(path))
+            {
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                if (AssetDatabase.IsValidFolder(path)) return;
+            }
             if (File.Exists(path) || Directory.Exists(path) ||
                 AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder(parent, name)) != path)
                 throw new IOException("Unity could not create the Avistry save folder.");
