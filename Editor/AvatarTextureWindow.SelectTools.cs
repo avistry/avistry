@@ -629,7 +629,7 @@ namespace Avistry.Textures
             if (changedUv) { Toast(IncludedUvChangedHint, MessageType.Info, 4f); return; }
             if (covered != null)
             {
-                Toast(mode == SelectMode.Wand ? Loc.T("That part uses another texture. Pick it in 1 · Pick to use the wand there.") : CoveredMessage(covered), MessageType.Info, 4f);
+                Toast(mode == SelectMode.Wand ? Loc.T("That part uses another texture. Pick it in Pick to use the wand there.") : CoveredMessage(covered), MessageType.Info, 4f);
                 return;
             }
             var under = seen ? new List<int> { hit.island } : new List<int>();
@@ -820,9 +820,8 @@ namespace Avistry.Textures
             else
             {
                 bool contiguous = EditorGUILayout.ToggleLeft(new GUIContent(Loc.T("Connected pieces only"),
-                    Loc.T("On: only pieces joined to the one you click, through pieces of that colour. Off: every piece with that colour.")), _wandContiguous);
+                    Loc.T("On: only pieces joined to the one you click, through pieces of that colour. Off: every piece with that colour.") + "\n" + Loc.T("Wand compares the original texture colours.")), _wandContiguous);
                 if (contiguous != _wandContiguous) { _wandContiguous = contiguous; SelectUiChanged(); }
-                GUILayout.Label(Loc.T("Wand compares the original texture colours."), StudioGUI.Hint);
             }
         }
     }

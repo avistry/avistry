@@ -9,14 +9,7 @@ namespace Avistry.Textures
 {
     partial class AvatarTextureWindow
     {
-        void DrawTemplatesButton()
-        {
-            bool open = GUILayout.Button(StudioGUI.Icon("Favorite", " " + Loc.T("Templates"),
-                Loc.T("Choose a ready-made template or save your reusable layers.")), EditorStyles.toolbarButton, GUILayout.MinWidth(0), GUILayout.ExpandWidth(true));
-            var anchor = GUILayoutUtility.GetLastRect();
-            StudioGUI.Count("paint.templates", anchor);
-            if (open) PopupWindow.Show(anchor, new TemplateChooser(this));
-        }
+        void ShowTemplatesFrom(Rect anchor) => PopupWindow.Show(anchor, new TemplateChooser(this));
 
         void ShowLookTargetChanged() => Toast(Loc.T("The target changed. Open Templates again."), MessageType.Info);
 

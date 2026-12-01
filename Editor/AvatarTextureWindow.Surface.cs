@@ -90,31 +90,5 @@ namespace Avistry.Textures
                 }
             return CullMode.Back;
         }
-
-        void DrawSurfaceBrushToggle()
-        {
-            if (!_paintInScene) return;
-            EditorGUI.indentLevel++;
-            bool on;
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                StudioGUI.Count("paint.smoothJoins");
-                on = EditorGUILayout.ToggleLeft(new GUIContent(Loc.T("Smooth across joins"),
-                    Loc.T("On the model, supported brush tips follow the surface across UV seams and keep their size.")), _brush.surfaceBrush);
-                StudioGUI.Info("seam");
-            }
-            if (on != _brush.surfaceBrush) { _brush.surfaceBrush = on; Repaint(); }
-            if (on)
-            {
-                if (_brush.fillTool) { }
-                else if (BlendToolActive && _brush.blendKind == StrokeTool.Smudge)
-                    GUILayout.Label(Loc.T("Smudge is painted flat on the texture, so it stops at seams. Blur crosses them."), StudioGUI.Hint);
-                else if (!_brush.shape.SurfaceCapable)
-                    GUILayout.Label(Loc.T("This brush tip is painted flat on the texture, so it stops at seams. Round tips without scatter cross them."), StudioGUI.Hint);
-                else if (_brush.stayInsideIslands)
-                    GUILayout.Label(Loc.T("The 3D brush can cross a joined seam before the brush centre reaches it."), StudioGUI.Hint);
-            }
-            EditorGUI.indentLevel--;
-        }
     }
 }

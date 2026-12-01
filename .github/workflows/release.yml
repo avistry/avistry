@@ -9,6 +9,11 @@ on:
         description: Build and verify only, publish nothing
         type: boolean
         default: true
+      channel:
+        description: Stable releases follow package.json; Dev builds are tagged vX.Y.Z-dev.N and marked pre-release
+        type: choice
+        options: [stable, dev]
+        default: stable
 
 permissions:
   contents: read
@@ -34,21 +39,39 @@ jobs:
         run: |
           NAME=$(jq -r .name package.json)
           VERSION=$(jq -r .version package.json)
+          CHANNEL=stable
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ "${{ inputs.channel }}" = "dev" ]; then CHANNEL=dev; fi
+          if [ "${CHANNEL}" = "dev" ]; then
+            BASE="${VERSION}"
+            if git ls-remote --exit-code --tags origin "refs/tags/v${BASE}" > /dev/null 2>&1; then
+              echo "::error::Tag v${BASE} already exists: bump package.json to the next version first."
+              exit 1
+            fi
+            case "${BASE}" in *-*) echo "::error::package.json version ${BASE} already has a suffix; a Dev build needs a plain X.Y.Z base."; exit 1 ;; esac
+            VERSION="${BASE}-dev.${GITHUB_RUN_NUMBER}"
+          fi
           TAG="v${VERSION}"
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "${TAG}" ]; then
+          if [ "${CHANNEL}" = "stable" ] && [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "${TAG}" ]; then
             echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${VERSION} (expected ${TAG})"
             exit 1
           fi
           PUBLISH=true
+          if [ "${CHANNEL}" = "dev" ] && [ "${{ inputs.dry_run }}" != "true" ] && [ "${GITHUB_REF_NAME}" != "${{ github.event.repository.default_branch }}" ]; then
+            echo "::error::Dev builds are made from the default branch only."
+            exit 1
+          fi
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then PUBLISH=false; fi
           PRERELEASE=false
           case "${VERSION}" in *-*) PRERELEASE=true ;; esac
+          if [ "${CHANNEL}" = "dev" ]; then PRERELEASE=true; fi
           if grep -q 'OWNER' package.json; then
             echo "::warning::package.json still contains OWNER/REPO placeholders. Replace them before the first public release."
           fi
           {
             echo "NAME=${NAME}"
             echo "VERSION=${VERSION}"
+            echo "CHANNEL=${CHANNEL}"
+            echo "PKG_DIR=."
             echo "TAG=${TAG}"
             echo "PUBLISH=${PUBLISH}"
             echo "PRERELEASE=${PRERELEASE}"
@@ -56,7 +79,20 @@ jobs:
             echo "UNITYPACKAGE=Avistry-${VERSION}.unitypackage"
           } >> "$GITHUB_ENV"
 
+      - name: Stage the Dev package
+        if: env.CHANNEL == 'dev'
+        run: |
+          # The zip carries its own package.json, which the VPM listing reads, so the Dev version is written there.
+          STAGE="${RUNNER_TEMP}/stage"
+          mkdir -p "${STAGE}"
+          tar --exclude=./.git -cf - . | tar -xf - -C "${STAGE}"
+          jq --arg v "${VERSION}" '.version = $v' package.json > "${STAGE}/package.json.tmp"
+          mv "${STAGE}/package.json.tmp" "${STAGE}/package.json"
+          echo "PKG_DIR=${STAGE}" >> "$GITHUB_ENV"
+          echo "NOTES_SECTION=Unreleased" >> "$GITHUB_ENV"
+
       - name: Check the CHANGELOG has notes for this version
+        if: env.CHANNEL != 'dev'
         run: |
           if node .github/scripts/changelog-section.mjs "${VERSION}" CHANGELOG.md > /dev/null 2> "${RUNNER_TEMP}/changelog-error.txt"; then
             echo "CHANGELOG.md has release notes for ${VERSION}."
@@ -72,8 +108,8 @@ jobs:
       - name: Build zip and unitypackage
         run: |
           mkdir dist
-          node .github/scripts/build-zip.mjs . "dist/${ZIP}"
-          node .github/scripts/build-unitypackage.mjs . "dist/${UNITYPACKAGE}"
+          node .github/scripts/build-zip.mjs "${PKG_DIR}" "dist/${ZIP}"
+          node .github/scripts/build-unitypackage.mjs "${PKG_DIR}" "dist/${UNITYPACKAGE}"
 
       - name: Verify package contents
         run: |
@@ -119,6 +155,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
           name: ${{ env.RELEASE_TITLE }}
           body_path: notes.md
           prerelease: ${{ env.PRERELEASE }}
@@ -187,7 +224,7 @@ jobs:
         run: gh workflow run pages.yml --ref "${{ github.event.repository.default_branch }}"
 
       - name: Announce on Discord
-        if: env.PUBLISH == 'true' && env.PRERELEASE == 'false'
+        if: env.PUBLISH == 'true' && env.CHANNEL != 'dev'
         continue-on-error: true
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_RELEASES }}

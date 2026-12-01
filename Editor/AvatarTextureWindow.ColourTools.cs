@@ -105,7 +105,6 @@ namespace Avistry.Textures
         [SerializeField] bool _pickAverage;
         [SerializeField] int _pickRadius = 2;
         [SerializeField] bool _autoRegisterPicks;
-        [SerializeField] bool _foldPalettes;
         [SerializeField] int _colourSetIndex = 1;
 
         static readonly Compositor.PickSource[] PickSources = (Compositor.PickSource[])Enum.GetValues(typeof(Compositor.PickSource));
@@ -131,71 +130,6 @@ namespace Avistry.Textures
             Repaint();
         }
 
-        void DrawColourControls()
-        {
-            if (Event.current.type == EventType.Layout && Advanced && _foldPalettes) CheckColourSetsSnapshot();
-            DrawPaintColourRow();
-
-            GUILayout.Space(3);
-            if (!Advanced || !_foldPalettes || _paletteView != PaletteView.History) DrawRecentTiles();
-            if (!Advanced) return;
-            _foldPalettes = StudioGUI.Foldout(_foldPalettes, new GUIContent(Loc.T("Palettes and eyedropper"),
-                Loc.T("Saved colour sets, colours of this texture, approximate and intermediate colours, eyedropper settings")));
-            if (!_foldPalettes) return;
-            var view = (PaletteView)GUILayout.Toolbar((int)_paletteView, new[]
-            {
-                new GUIContent(Loc.T("Recent"), Loc.T("Recent colours: colours you used recently")),
-                new GUIContent(_panelContentWidth < 380f ? Loc.T("Set") : Loc.T("Saved"), Loc.T("Saved colours: your saved colours, or the colours of this texture")),
-                new GUIContent(_panelContentWidth < 380f ? Loc.T("Similar") : Loc.T("Shades"), Loc.T("Shades: variations of the main colour (for shading and highlights)")),
-                new GUIContent(_panelContentWidth < 380f ? Loc.T("Mix") : Loc.T("Blend grid"), Loc.T("Blend grid: blends between four corner colours")),
-            }, EditorStyles.miniButton);
-            if (view != _paletteView) { _paletteView = view; _renamingSet = false; }
-            GUILayout.Space(2);
-            switch (_paletteView)
-            {
-                case PaletteView.History: DrawHistoryPalette(); break;
-                case PaletteView.ColourSet: DrawColourSetPalette(); break;
-                case PaletteView.Approximate: DrawApproximatePalette(); break;
-                case PaletteView.Intermediate: DrawIntermediatePalette(); break;
-            }
-
-            GUILayout.Space(2);
-            GUILayout.Label(new GUIContent(Loc.T("Eyedropper"), Loc.T("What the eyedropper (I / Ctrl+click) samples")), EditorStyles.miniBoldLabel);
-            DrawEyedropperReference();
-            {
-                EditorGUI.indentLevel++;
-                _showPickerCircle = EditorGUILayout.Toggle(new GUIContent(Loc.T("Show picker circle"), Loc.T("While picking, a ring at the cursor shows the colour under it (top) next to the current colour (bottom)")), _showPickerCircle);
-                _pickAverage = EditorGUILayout.Toggle(new GUIContent(Loc.T("Average colour"), Loc.T("Average a small area instead of one pixel (smooths out noise and texture grain)")), _pickAverage);
-                if (_pickAverage)
-                {
-                    int size = EditorGUILayout.IntSlider(new GUIContent(Loc.T("Area (px)"), Loc.T("Width of the sampled square, in pixels of the texture view")), _pickRadius * 2 + 1, 3, 25);
-                    _pickRadius = Mathf.Clamp((size - 1) / 2, 1, 12);
-                }
-                DrawPickedColourDestination();
-                EditorGUI.indentLevel--;
-            }
-        }
-
-        void DrawEyedropperReference()
-        {
-            var label = new GUIContent(Loc.T("Reference"),
-                Loc.T("Image: the colour you see. Original texture: before your edits. Current layer: only the paint on the selected Paint layer. Top layer: the topmost paint at that point."));
-            float width = PanelContentWidth;
-            if (width < 300f)
-            {
-                GUILayout.Label(label, EditorStyles.miniLabel, GUILayout.MaxWidth(width));
-                label = GUIContent.none;
-            }
-            var names = new[] { Loc.T("Image"), Loc.T("Original texture"), Loc.T("Current layer"), Loc.T("Top layer") };
-            var current = Array.IndexOf(PickSources, _pickSource) >= 0 ? _pickSource : Compositor.PickSource.Image;
-            var next = SteppedChoice(label, current, PickSources,
-                (rect, value) => PickSources[EditorGUI.Popup(rect, Array.IndexOf(PickSources, value), names)], width);
-            var row = GUILayoutUtility.GetLastRect();
-            row.width = Mathf.Min(row.width, width);
-            StudioGUI.Count("colour.pickReference", row);
-            if (next != current) SetEyedropperReference(next);
-        }
-
         void SetEyedropperReference(Compositor.PickSource source)
         {
             if (_pickSource == source) return;
@@ -208,82 +142,6 @@ namespace Avistry.Textures
             Undo.FlushUndoRecordObjects();
             Undo.IncrementCurrentGroup();
             SelectUiChanged();
-        }
-
-        void DrawPaintColourRow()
-        {
-            var row = EditorGUILayout.GetControlRect(false, 34f);
-            row.width = Mathf.Min(row.width, PanelContentWidth);
-            const float gap = 3f, infoSize = 18f, swapSize = 23f, pickerSize = 25f;
-            bool compact = PanelContentWidth < 345f;
-            float sceneSize = compact ? 26f : 64f;
-            float helpSize = Advanced || compact ? 0f : infoSize;
-            float swatchSize = (row.width - swapSize - pickerSize - sceneSize - helpSize - 4f * gap) * .5f;
-            var main = new Rect(row.x, row.y, swatchSize, 18f);
-            var swap = new Rect(main.xMax + gap, row.y, swapSize, main.height);
-            var second = new Rect(swap.xMax + gap, row.y, swatchSize, main.height);
-            var picker = new Rect(second.xMax + gap + helpSize, row.y, pickerSize, main.height);
-            var scene = new Rect(picker.xMax + gap, row.y, sceneSize, main.height);
-            HandleBrushColourCode(main, true);
-            _brush.color = EditorGUI.ColorField(main, new GUIContent("", Loc.T("Main colour. Click for the colour wheel and sliders.") + " " +
-                Loc.T("Right-click for colour codes.")), _brush.color, false, false, false);
-            StudioGUI.Count("colour.main", main);
-            GUI.Label(new Rect(main.x, main.yMax + 1f, main.width, 15f), Loc.T("Main"), StudioGUI.Hint);
-            if (GUI.Button(swap, new GUIContent("↔", Loc.T("Swap main and second colour (X)")), EditorStyles.miniButton)) SwapColours();
-            StudioGUI.Count("colour.swap", swap);
-            HandleBrushColourCode(second, false);
-            _brush.subColor = EditorGUI.ColorField(second, new GUIContent("", Loc.T("Second colour: X swaps it with the main colour. Used by Colour variety per stroke and gradients.") + " " +
-                Loc.T("Right-click for colour codes.")), _brush.subColor, false, false, false);
-            StudioGUI.Count("colour.secondColour", second);
-            GUI.Label(new Rect(second.x, second.yMax + 1f, second.width, 15f), Loc.T("Second"), StudioGUI.Hint);
-            if (helpSize > 0f) StudioGUI.Info(new Rect(second.xMax, row.y, helpSize, main.height), "tint");
-
-            bool armed = GUI.Toggle(picker, _eyedropperArmed, StudioGUI.Icon("Grid.PickingTool", "", Loc.T("Pick a colour from the texture or the model (I, or Ctrl+click)")), GUI.skin.button);
-            StudioGUI.Count("colour.eyedropper", picker);
-            if (armed != _eyedropperArmed)
-            {
-                if (armed) SetPickForPaint(false);
-                _eyedropperArmed = armed;
-                Repaint();
-            }
-            var oldBg = GUI.backgroundColor;
-            if (_scenePickArmed) GUI.backgroundColor = StudioGUI.Accent;
-            if (GUI.Button(scene, StudioGUI.Icon("SceneViewCamera", compact ? "" : Loc.T("Scene"),
-                    Loc.T("Pick a colour from anything in the Scene view: the exact texture colour on this part, or the on-screen colour anywhere else (Shift = always on-screen)"))))
-            {
-                _scenePickArmed = !_scenePickArmed;
-                if (_scenePickArmed)
-                {
-                    SetPickForPaint(false);
-                    SceneView.lastActiveSceneView?.Focus();
-                    Toast(Loc.T("Click anything in the Scene view to pick its colour. Shift+click = colour as seen on screen. Esc cancels."), MessageType.Info, 5f);
-                }
-                SceneView.RepaintAll();
-            }
-            GUI.backgroundColor = oldBg;
-        }
-
-        void DrawPickedColourDestination()
-        {
-            var set = CurrentUserSet;
-            bool enabled;
-            using (new EditorGUI.DisabledScope(set == null))
-            {
-                string name = set != null ? Loc.F("Add picks to “{0}”", set.name) : Loc.T("Add to colour set");
-                enabled = EditorGUILayout.ToggleLeft(new GUIContent(name, Loc.T("Adds colours picked in the texture or Scene view to this saved set.")), _autoRegisterPicks);
-            }
-            if (set == null)
-                GUILayout.Label(_autoRegisterPicks ? Loc.T("Adding picks is paused. Choose a saved colour set to resume.")
-                    : Loc.T("Choose a saved colour set to keep picked colours."), StudioGUI.Hint);
-            else
-            {
-                if (enabled != _autoRegisterPicks)
-                {
-                    Undo.RecordObject(this, Loc.T("Add to colour set"));
-                    _autoRegisterPicks = enabled;
-                }
-                if (enabled && set.colors.Count >= MaxColoursPerSet) GUILayout.Label(ColourSetFullHint(), StudioGUI.Hint);
-            }
         }
 
         void PickColour(Vector2 uv)
@@ -591,7 +449,7 @@ namespace Avistry.Textures
             if (_colourSetIndex == 0)
             {
                 var pal = TexturePalette();
-                if (pal.Count == 0) { GUILayout.Label(Loc.T("Pick a texture in 1 · Pick to see its colours."), StudioGUI.Hint); return; }
+                if (pal.Count == 0) { GUILayout.Label(Loc.T("Pick a texture in Pick to see its colours."), StudioGUI.Hint); return; }
                 int hit = TileGrid(pal, 18, out _, i => Loc.T("Colour from this texture: click to use"));
                 if (hit >= 0) SetMainColour(pal[hit]);
                 using (new EditorGUILayout.HorizontalScope())

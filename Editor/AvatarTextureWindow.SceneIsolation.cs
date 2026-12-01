@@ -147,7 +147,7 @@ namespace Avistry.Textures
                 });
             }
             else Toast(hint, MessageType.Info, 5f);
-            scene.ShowNotification(new GUIContent(hint), 3.0);
+            SceneNotifyIfCanvasHidden(scene, hint, 5.0);
         }
     }
 }

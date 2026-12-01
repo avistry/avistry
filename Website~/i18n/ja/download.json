@@ -46,6 +46,8 @@
  "dl.history.lead2": "すべてのリリースを、すぐにダウンロードできます。",
  "dl.older": "以前のバージョンを表示（{n}件）",
  "dl.notes": "リリースノート",
+ "dl.devbuilds": "Dev版",
+ "dl.devbuilds.note": "テスター向けです。新しいツールをいち早く試せますが、不具合が出ることがあります。Unityでは Tools > Avistry > Updates を開いて Dev を選んでください。VCCでは Settings で「Show pre-release packages」をオンにしてください。",
  "dl.dev.lead2": "欲しいツールがない？AIアシスタントと一緒に作って、みんなと共有しましょう。",
  "dl.dev.repo": "GitHubのコード",
  "dl.dev.issues": "アイデアと不具合",

@@ -81,7 +81,7 @@ namespace Avistry.Textures
             MarkEdited();
             Undo.FlushUndoRecordObjects();
             Undo.IncrementCurrentGroup();
-            Toast(Loc.F("Merged paint into “{0}”.", lower.name), MessageType.Info, 4f);
+            Toast(Loc.F("Merged paint into “{0}”.", lower.name), MessageType.Info, 4f, Undo.GetCurrentGroup());
             Learn.Did(LearnEvents.LayersMerged);
         }
     }

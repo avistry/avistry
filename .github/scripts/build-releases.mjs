@@ -42,12 +42,14 @@ for (const r of all) {
       sums = { sha256: m.sha256 || null, virustotal: m.virustotal || null };
     } catch (e) {}
   }
+  const version = String(r.tag_name || '').replace(/^v/, '');
   releases.push({
-    version: String(r.tag_name || '').replace(/^v/, ''),
+    version,
     tag: r.tag_name,
     name: r.name || r.tag_name,
     date: (r.published_at || r.created_at || '').slice(0, 10),
-    prerelease: !!r.prerelease,
+    // A suffixed version is a Dev build even if the GitHub flag was missed, the same rule the editor uses.
+    prerelease: !!r.prerelease || version.includes('-'),
     url: r.html_url,
     downloads: files.reduce((n, f) => n + f.downloads, 0),
     files,
@@ -55,9 +57,35 @@ for (const r of all) {
     virustotal: sums && sums.virustotal
   });
 }
-releases.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+// Newest version first by semver, not by date: a Dev build of 0.4.0 can be published after a 0.3.1 fix.
+const semver = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+const parse = (v) => {
+  const [core, pre = ''] = v.split(/-(.+)/);
+  return { nums: core.split('.').map(Number), pre: pre ? pre.split('.') : null };
+};
+const compare = (a, b) => {
+  const x = parse(a), y = parse(b);
+  for (let i = 0; i < 3; i++) if (x.nums[i] !== y.nums[i]) return x.nums[i] - y.nums[i];
+  if (!x.pre || !y.pre) return x.pre ? -1 : y.pre ? 1 : 0;
+  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+    const p = x.pre[i], q = y.pre[i];
+    if (p === undefined) return -1;
+    if (q === undefined) return 1;
+    const bothNum = /^\d+$/.test(p) && /^\d+$/.test(q);
+    const d = bothNum ? Number(p) - Number(q) : p < q ? -1 : p > q ? 1 : 0;
+    if (d) return d;
+  }
+  return 0;
+};
+releases.sort((a, b) => {
+  const x = semver.test(a.version), y = semver.test(b.version);
+  if (x && y) return compare(b.version, a.version);
+  if (x !== y) return x ? -1 : 1;
+  return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
+});
 
-const latest = releases.find((r) => !r.prerelease) || releases[0] || null;
+// "latest" drives every download button and version label on the site, so a Dev build never takes it.
+const latest = releases.find((r) => !r.prerelease && semver.test(r.version)) || null;
 const data = {
   generated: new Date().toISOString(),
   repo,

@@ -297,7 +297,18 @@ namespace Avistry.Textures
                 return Invalid(a.action, "A merged layer stays at the bottom of the stack.");
             return InScope(w, "Move layer", EditAnswers(null), () =>
             {
-                for (int i = index; i != to; i += to > index ? 1 : -1) w.AutoMoveLayer(i, to > index ? 1 : -1);
+                string id = layer.id;
+                int at = index;
+                while (at != to)
+                {
+                    w.AutoMoveLayer(at, to > at ? 1 : -1);
+                    if (!FindLayer(w, id, out _, out int now) || now == at) break;
+                    // A step can jump a whole layer group; past the target it would bounce back and forth forever.
+                    if ((now - to) * (at - to) < 0) break;
+                    at = now;
+                }
+                if (!FindLayer(w, id, out _, out int end) || end != to)
+                    return Invalid(a.action, "Could not move the layer to that place");
                 return Done(a.action, D(("layer_id", layer.id)), $"Moved layer “{layer.name}”");
             });
         }

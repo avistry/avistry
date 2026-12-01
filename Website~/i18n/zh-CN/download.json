@@ -46,6 +46,8 @@
  "dl.history.lead2": "每个版本都可以直接下载。",
  "dl.older": "显示 {n} 个旧版本",
  "dl.notes": "更新说明",
+ "dl.devbuilds": "Dev 版",
+ "dl.devbuilds.note": "面向测试者：可以抢先用上新工具，但可能会出问题。在 Unity 中打开 Tools > Avistry > Updates 并选择 Dev。在 VCC 中，到 Settings 打开“Show pre-release packages”。",
  "dl.dev.lead2": "缺少某个工具？和你的 AI 助手一起做出来，分享给大家。",
  "dl.dev.repo": "GitHub 上的代码",
  "dl.dev.issues": "想法与问题",

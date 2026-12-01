@@ -177,7 +177,7 @@ namespace Avistry.Textures
 
         static string Hex(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
 
-        static readonly string[] MaskWords = { "whole_texture", "selected_pieces" };
+        static readonly string[] MaskWords = { "whole_texture", "selected_pieces", "selected_faces" };
 
         static bool TryMaskMode(string word, out MaskMode mode)
         {

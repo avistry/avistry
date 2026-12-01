@@ -336,12 +336,33 @@ namespace Avistry.Textures
         {
             var entry = Glossary.Get(conceptId);
             if (entry == null) return "unknown concept";
+            if (!string.IsNullOrEmpty(entry.tryTab) && entry.tryTab.StartsWith("module:", System.StringComparison.Ordinal)) return ShowMeModule(entry.tryTab);
             bool windowOnly = !string.IsNullOrEmpty(entry.tryControl) && entry.tryControl.StartsWith("window:");
             var w = Shown();
             if (w == null && !windowOnly) { Open(); w = Shown(); }
             if (w == null) return ShowMeWindow(entry.tryControl);
-            if (!windowOnly) w.Focus();
+            if (!windowOnly) { w.SwitchToTexturesNow(); w.Focus(); }
             return w.ShowMeHere(conceptId, false);
+        }
+
+        // "module:features/Create": the Animations & Toggles module on its Create page, in whichever window can show it.
+        static string ShowMeModule(string target)
+        {
+            string rest = target.Substring("module:".Length);
+            int slash = rest.IndexOf('/');
+            string id = slash < 0 ? rest : rest.Substring(0, slash);
+            string page = slash < 0 ? null : rest.Substring(slash + 1);
+            var module = ModuleRegistry.Find(id);
+            if (module == null || !module.Available || !ModuleRegistry.IsEnabled(id))
+            {
+                string name = ModuleBar.NameOf(id);
+                string why = module != null && module.Available ? Loc.F("{0} is switched off in the Modules window.", name) : Loc.F("{0} is not available in this project.", name);
+                var focused = EditorWindow.focusedWindow;
+                if (focused != null) focused.ShowNotification(new GUIContent(why), 4);
+                return "module unavailable";
+            }
+            AvistryShellWindow.OpenModule(id, null)?.Navigate(id, page);
+            return "module=" + id + (page == null ? "" : "/" + page);
         }
 
         static string ShowMeWindow(string target)
@@ -359,10 +380,10 @@ namespace Avistry.Textures
             if (entry == null) return "unknown concept";
             string control = entry.tryControl;
             if (!string.IsNullOrEmpty(control) && control.StartsWith("window:")) return ShowMeWindow(control);
+            if (!string.IsNullOrEmpty(entry.tryTab) && entry.tryTab.StartsWith("module:", System.StringComparison.Ordinal)) return ShowMeModule(entry.tryTab);
             if (string.IsNullOrEmpty(entry.tryTab) && string.IsNullOrEmpty(control)) return "nothing to show";
 
             if (!System.Enum.TryParse(entry.tryTab, true, out Tab tab)) tab = _tab;
-            if (tab == Tab.Layers) tab = Tab.Paint;
             string hint = null;
             if (!TabAvailable(tab, out var why))
             {
@@ -375,8 +396,8 @@ namespace Avistry.Textures
             if (!Advanced && copy != null && !copy.simple)
             {
                 SetTab(tab);
-                Toast(Loc.F("“{0}” is in Advanced mode.", StudioGUI.Label(control, control)),
-                    MessageType.Info, 6f, Loc.T("Switch to Advanced"), () =>
+                Toast(Loc.F("“{0}” is under More options.", StudioGUI.Label(control, control)),
+                    MessageType.Info, 6f, Loc.T("Turn on More options"), () =>
                     {
                         SetAdvanced(true);
                         ShowMeHere(conceptId, false);
@@ -397,17 +418,11 @@ namespace Avistry.Textures
                 hint = wholeColour ? Loc.T("Choose Pieces, then pick the part you want to colour.")
                     : Loc.T("Choose Recolour pieces, then pick the piece you want to colour.");
             }
-            if (tab == Tab.Target)
-            {
-                if (control == "audit.check") _foldAudit = true;
-                if (control == "masks.rows" || control == "masks.add") _foldMaskBuilder = true;
-            }
             if (tab == Tab.Paint)
             {
                 if (control == "paint.smoothJoins")
                 {
                     SetPickForPaint(false);
-                    _openPaintOptions = true;
                     if (GradientToolActive)
                     {
                         _openBrush = true;
@@ -428,7 +443,6 @@ namespace Avistry.Textures
                 if (control == "paint.gradientMap" || control == "masks.channels" ||
                     (control != null && control.StartsWith("layers.", System.StringComparison.Ordinal)))
                 {
-                    _openLayers = true;
                     if (control != "layers.toolbar" && control != "paint.gradientMap")
                     {
                         if (ActiveLayer == null)
@@ -440,8 +454,12 @@ namespace Avistry.Textures
                     }
                 }
             }
-            if (tab == Tab.Target && control != null && control.StartsWith("maps.", System.StringComparison.Ordinal))
+            if (tab == Tab.Target && control != null && control.StartsWith("maps.", System.StringComparison.Ordinal) && TabAvailable(Tab.Save, out _))
+            {
+                tab = Tab.Save; // Make maps is a Tool card on the Save tab.
                 control = RevealMapTool(control);
+                OpenToolCard(ToolCard.Maps);
+            }
             if (tab == Tab.Save && control == "save.save")
             {
                 if (_recipe.layers.Count == 0) control = CurrentSaveState == SaveState.Saved ? "save.continueEditing" : "save.goToPaint";
@@ -477,7 +495,12 @@ namespace Avistry.Textures
         }
 
 
-        internal string AutoShowMe(string conceptId) => ShowMeHere(conceptId, true);
+        internal string AutoShowMe(string conceptId)
+        {
+            var e = Glossary.Get(conceptId);
+            if (e != null && !(e.tryControl ?? "").StartsWith("window:") && !(e.tryTab ?? "").StartsWith("module:")) SwitchToTexturesNow();
+            return ShowMeHere(conceptId, true);
+        }
 
         internal string AutoLearnToast()
         {

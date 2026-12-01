@@ -6,15 +6,25 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. Please check that you are on the [latest release](https://github.com/avistry/avistry/releases/latest) and search the open issues first.
+        Thanks for reporting. Please check that you are on the latest build of your channel ([latest Stable release](https://github.com/avistry/avistry/releases/latest)) and search the open issues first.
         **Privacy:** do not paste file paths, your user name, or avatar files you may not share.
 
   - type: input
     id: version
     attributes:
       label: Avistry version
-      description: Open Settings in the Avistry window to see the installed version.
+      description: Open Settings in an Avistry window: the first line shows the version and channel.
       placeholder: "0.3.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Channel
+      options:
+        - Stable
+        - Dev
     validations:
       required: true
 
@@ -97,7 +107,7 @@ body:
     attributes:
       label: Checks
       options:
-        - label: I am on the latest release.
+        - label: I am on the latest build of my channel.
           required: true
         - label: I removed file paths and personal information from everything above.
           required: true

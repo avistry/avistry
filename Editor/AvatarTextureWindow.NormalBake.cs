@@ -18,8 +18,8 @@ namespace Avistry.Textures
         {
             if (_pixelJob != null || _aoSteps != null) return null;
             var slot = CurrentSlot;
-            if (slot == null || _uv == null || _comp == null) { Toast(Loc.T("Pick a part and its texture first (1 · Pick)."), MessageType.Warning); return null; }
-            if (slot.role != TextureRole.Color) { Toast(Loc.T("A normal map is made from a colour texture. Pick the main texture in 1 · Pick."), MessageType.Warning); return null; }
+            if (slot == null || _uv == null || _comp == null) { Toast(Loc.T("Pick a part and its texture first (Pick)."), MessageType.Warning); return null; }
+            if (slot.role != TextureRole.Color) { Toast(Loc.T("A normal map is made from a colour texture. Pick the main texture in Pick."), MessageType.Warning); return null; }
             string prop = MapBaker.NormalProperty(_material);
             var current = prop != null ? _material.GetTexture(prop) : null;
             var baseNormal = _nrm.combine ? NormalToCombineWith(current, out _) : null;
@@ -86,7 +86,7 @@ namespace Avistry.Textures
                             ? Loc.F("Updated ‘{0}’, which the material already uses ({1:0.0} s).", _madeNormal.name, secs)
                             : Loc.F("Saved ‘{0}’ ({1} px, {2:0.0} s){3}. The material doesn't use it yet.", _madeNormal.name, w, secs, (baseNormal != null ? $", combined with ‘{baseNormal.name}’" : "")),
                         MessageType.Info, 7f, inUse || prop == null ? null : Loc.T("Apply to material"),
-                        inUse || prop == null ? null : BoundMapAction(target, slot.texture, shader, () => UseMadeNormalMap(made)));
+                        inUse || prop == null ? null : BoundMapAction(target, slot.texture, shader, () => UseMadeNormalMap(made)), null, null, -1, made);
                     EditorGUIUtility.PingObject(made);
                     return made;
                 }

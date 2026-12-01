@@ -11,7 +11,23 @@ namespace Avistry.Textures
         internal const string DiscordSupport = "https://discord.gg/sSeWgDJJjY";
         internal const string GitHubBugReport = "https://github.com/avistry/avistry/issues/new?template=bug_report.yml";
 
-        internal static void OpenSupport(bool gitHub) => Application.OpenURL(gitHub ? GitHubBugReport : DiscordSupport);
+        internal static void OpenSupport(bool gitHub)
+        {
+            if (gitHub) OpenBugReport();
+            else Application.OpenURL(DiscordSupport);
+        }
+
+        // The form fields are filled in so the reporter does not have to look them up.
+        internal static void OpenBugReport()
+        {
+            bool dev = UpdateCheck.Channel == UpdateChannel.Dev;
+            string url = GitHubBugReport
+                + "&version=" + Uri.EscapeDataString(AvatarTextureWindow.Version ?? "")
+                + "&unity=" + Uri.EscapeDataString(Application.unityVersion)
+                + "&channel=" + (dev ? "Dev" : "Stable")
+                + (dev ? "&title=%5BDev%5D%20" : "");
+            Application.OpenURL(url);
+        }
 
         internal sealed class Page
         {
@@ -130,9 +146,9 @@ namespace Avistry.Textures
             return string.IsNullOrEmpty(tip) ? url : tip + "\n" + url;
         }
 
-        internal static void AddMenu(GenericMenu menu, string tabName)
+        internal static void AddMenu(GenericMenu menu, string tabName, string prefix = null)
         {
-            string root = Label("web.menu", "Online guide") + "/";
+            string root = (prefix ?? "") + Label("web.menu", "Online guide") + "/";
             var tab = ForTab(tabName);
             if (tab != null)
             {

@@ -9,7 +9,7 @@ namespace Avistry.Textures
 {
     partial class AvatarTextureWindow
     {
-        enum CanvasDrop { None, Part, Mesh, Material, Edit, Unsupported, Multiple, NoMesh }
+        enum CanvasDrop { None, Part, Mesh, Material, Edit, Unsupported, Multiple, NoMesh, Image, ImageNoTarget }
         CanvasDrop _canvasDrop;
         GameObject _dropHoverObject;
         int _dropHoverChildCount;
@@ -36,6 +36,7 @@ namespace Avistry.Textures
             {
                 case TextureRecipe: return CanvasDrop.Edit;
                 case Material: return CanvasDrop.Material;
+                case Texture2D: return CanPlaceSticker ? CanvasDrop.Image : CanvasDrop.ImageNoTarget;
                 case Mesh: return CanvasDrop.Mesh;
                 case Renderer renderer:
                     if (!IsMeshRenderer(renderer) || !InOpenScene(renderer.gameObject)) return CanvasDrop.Unsupported;
@@ -99,12 +100,14 @@ namespace Avistry.Textures
             CanvasDrop.Mesh => Loc.T("Drop to find a part that uses this mesh"),
             CanvasDrop.Material => Loc.T("Drop to pick a part that uses this material"),
             CanvasDrop.Edit => Loc.T("Drop to continue this saved edit"),
+            CanvasDrop.Image => Loc.T("Drop to place this image as a sticker"),
+            CanvasDrop.ImageNoTarget => Loc.T("This item can't be opened here. Drop a part, mesh, material or saved edit.") + " " + Loc.T("Open the colour texture in Pick to place a sticker."),
             CanvasDrop.Multiple => Loc.T("Drop one part, mesh, material or saved edit at a time."),
             CanvasDrop.NoMesh => Loc.T("This object has no part with a mesh to edit."),
             _ => Loc.T("This item can't be opened here. Drop a part, mesh, material or saved edit."),
         };
 
-        static bool RejectedDrop(CanvasDrop kind) => kind == CanvasDrop.Unsupported || kind == CanvasDrop.Multiple || kind == CanvasDrop.NoMesh;
+        static bool RejectedDrop(CanvasDrop kind) => kind == CanvasDrop.Unsupported || kind == CanvasDrop.Multiple || kind == CanvasDrop.NoMesh || kind == CanvasDrop.ImageNoTarget;
 
         void HandleCanvasDrop(Rect canvas)
         {
@@ -136,8 +139,38 @@ namespace Avistry.Textures
 
             var item = items[0];
             if (kind == CanvasDrop.Edit) OpenDroppedEdit((TextureRecipe)item);
+            else if (kind == CanvasDrop.Image)
+            {
+                string why = PlaceDroppedImage((Texture2D)item, CanvasToUV(e.mousePosition - canvas.position));
+                if (why != null) Toast(why, MessageType.Warning);
+            }
             else if (kind == CanvasDrop.Part) PickDroppedPart(pickedPart, -1);
             else PickPartUsingAsset(item);
+        }
+
+        // A sticker needs the colour texture open; the drop switches to Paint when handles are not showing.
+        bool CanPlaceSticker => _comp != null && _recipe != null && !_needsRebuild && CurrentSlot?.role == TextureRole.Color && TabAvailable(Tab.Paint, out _);
+
+        // The PNG is only referenced by the new layer; nothing is copied or changed on disk. Returns null, or why nothing was added.
+        internal string PlaceDroppedImage(Texture2D image, Vector2 uv)
+        {
+            if (image == null) return Loc.T("This item can't be opened here. Drop a part, mesh, material or saved edit.");
+            if (!CanPlaceSticker) return Loc.T("Open the colour texture in Pick to place a sticker.");
+            EndStroke();
+            // The longer side of the image becomes a quarter of the texture's width, keeping its shape.
+            float scale = 0.25f * _comp.Width / Mathf.Max(1, Mathf.Max(image.width, image.height));
+            var layer = new ImageLayer
+            {
+                name = image.name,
+                image = image,
+                position = new Vector2(Mathf.Clamp01(uv.x), Mathf.Clamp01(uv.y)),
+                size = new Vector2(image.width * scale / _comp.Width, image.height * scale / _comp.Height),
+            };
+            int group = -1;
+            AddLayerFromMenu(() => { group = Undo.GetCurrentGroup(); InsertLayer(layer, "Add sticker", captureSelection: false); });
+            if (!CanvasImagePlacement) SetTab(Tab.Paint);
+            Toast(Loc.F("Placed ‘{0}’ as a sticker. Drag it to move it; Ctrl+Z removes it.", image.name), MessageType.Info, 5f, group);
+            return null;
         }
 
         void SetCanvasDrop(CanvasDrop kind)

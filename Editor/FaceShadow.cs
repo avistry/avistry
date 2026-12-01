@@ -163,9 +163,6 @@ namespace Avistry.Textures
         public static Texture2D Save(Texture mainTex, Result r, out string path) =>
             MapBaker.SaveMap(mainTex, "FaceShadow", Tag, r.pixels, r.width, r.height, out path);
 
-        internal static Texture2D SaveForTarget(Texture mainTex, Result r, string targetKey) =>
-            MapBaker.SaveMap(mainTex, "FaceShadow", Tag, r.pixels, r.width, r.height, out _, targetKey: targetKey);
-
         public static string Property(Material m)
         {
             if (m == null || m.shader == null) return null;

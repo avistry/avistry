@@ -33,7 +33,7 @@ namespace Avistry.Textures
         {
             SelectMode.Vertex => Loc.T("Click near a vertex"),
             SelectMode.Edge or SelectMode.FaceLoop or SelectMode.BoundaryLoop => Loc.T("Click near an edge"),
-            _ => SelectModeHint().Replace(". ", "  ·  ").TrimEnd('.'),
+            _ => SelectModeHint().Replace(". ", "  ·  ").Replace("。", "  ·  ").TrimEnd('.', '。', ' ', '·'),
         };
 
         bool IsCurrentFace(int triangle) => _uv != null && triangle >= 0 && triangle < _uv.TriangleCount;

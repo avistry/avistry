@@ -178,7 +178,8 @@ namespace Avistry.Textures
 
         void DrawPaintSelectionBar(bool picking)
         {
-            if (_uv == null || MaskEditing) return;
+            // Only while picking: otherwise Pick for paint and Paint selected are in the Limit chip and the Painting on menu.
+            if (_uv == null || MaskEditing || !picking) return;
             var pickLabel = PickForPaintContent(picking);
             var paintLabel = PaintSelectionContent();
             var (pickRect, paintRect) = PanelSelectionActionRow(pickLabel, paintLabel);

@@ -134,7 +134,7 @@ namespace Avistry.Textures
 
                 int seedPiece = _comp.ScopedFillSeedPiece(_uv, point);
                 if (!plan.AllowsPiece(seedPiece) || plan.limitFaces && !AllowsTexturePoint(_comp.ScopedFillPixelCentre(point)))
-                    return Loc.T("No fill pixel on this piece. Click farther inside or raise Preview size in Advanced Pick settings.");
+                    return Loc.T("No fill pixel on this piece. Click farther inside or raise Preview size (More options, View > Preview size).");
             }
 
             region = plan;
@@ -177,8 +177,8 @@ namespace Avistry.Textures
 
         static readonly int[] FillChoiceIndices = { 0, 1, 2 };
 
-        static int FillChoice(string label, int current, GUIContent[] choices, float width = -1f) => SteppedChoice(new GUIContent(label), current,
-            FillChoiceIndices, (rect, value) => EditorGUI.Popup(rect, value, choices), width);
+        static int FillChoice(string label, int current, GUIContent[] choices, float width = -1f, string tip = null) =>
+            SteppedChoice(new GUIContent(label, tip), current, FillChoiceIndices, (rect, value) => EditorGUI.Popup(rect, value, choices), width);
 
         bool PickFillSelectionInPaint => !MaskEditing && _uv != null;
         string FillSelectionAction => PickFillSelectionInPaint ? Loc.T("Pick for paint") : Loc.T("Go to Limit");
@@ -194,26 +194,33 @@ namespace Avistry.Textures
             bool hides = _maskFillHides;
             if (MaskEditing)
             {
-                GUILayout.Label(new GUIContent(Loc.T("On the mask"), Loc.T("What a fill does to the layer mask")), EditorStyles.miniLabel);
                 hides = ToolPalette(hides ? 1 : 0, MaskFillGlyphs, PaintLabels.maskFill, PanelContentWidth, scene: false) == 1;
                 StudioGUI.Count("paint.maskFill", GUILayoutUtility.GetLastRect());
             }
 
-            var scope = (PaintFillScope)(1 + FillChoice(Loc.T("Fill scope"), (int)FillScope - 1, FillScopeChoices()));
-            if (FillLimitedByLayer && (FillScope != PaintFillScope.Selection || HasFillSelection))
-                GUILayout.Label(FillScopeSummary(), StudioGUI.Hint);
-            int rule = FillColourRule;
-            InfoRow("paint.fillKind", "island", () => rule = FillChoice(Loc.T("Fill colours"), rule,
-                FillRuleChoices(PanelContentWidth < 360f)));
+            StudioGUI.Count("paint.fillScope");
+            string scopeTip = FillLimitedByLayer && (FillScope != PaintFillScope.Selection || HasFillSelection) ? FillScopeSummary() : null;
+            var scope = (PaintFillScope)(1 + FillChoice(Loc.T("Fill scope"), (int)FillScope - 1, FillScopeChoices(), -1f, scopeTip));
+            StudioGUI.Count("paint.fillKind");
+            int rule = FillChoice(Loc.T("Fill colours"), FillColourRule, FillRuleChoices(PanelContentWidth < 360f));
             float tolerance = _brush.fillTolerance, grow = _brush.fillAreaScaling;
             int gap = _brush.fillGap;
             if (rule != 0)
             {
-                GUILayout.Label(FillOriginalTextureHint, StudioGUI.Hint);
-                InfoRow("paint.colourRange", "layer", () => tolerance = EditorGUILayout.Slider(FillToleranceLabel(), tolerance, 0f, 1f));
-                if (rule == 1)
-                    InfoRow("paint.fillCloseGaps", "layer", () => gap = EditorGUILayout.IntSlider(FillCloseGapsLabel(), gap, 0, BrushSettings.MaxFillGap));
-                InfoRow("paint.fillGrow", "seam", () => grow = EditorGUILayout.Slider(FillAreaScalingLabel(), grow, 0f, 16f));
+                var toleranceLabel = FillToleranceLabel();
+                toleranceLabel.tooltip += "\n" + FillOriginalTextureHint;
+                StudioGUI.Count("paint.colourRange");
+                tolerance = EditorGUILayout.Slider(toleranceLabel, tolerance, 0f, 1f);
+                if (Advanced)
+                {
+                    if (rule == 1)
+                    {
+                        StudioGUI.Count("paint.fillCloseGaps");
+                        gap = EditorGUILayout.IntSlider(FillCloseGapsLabel(), gap, 0, BrushSettings.MaxFillGap);
+                    }
+                    StudioGUI.Count("paint.fillGrow");
+                    grow = EditorGUILayout.Slider(FillAreaScalingLabel(), grow, 0f, 16f);
+                }
             }
             if (scope == PaintFillScope.Selection && !HasFillSelection)
             {

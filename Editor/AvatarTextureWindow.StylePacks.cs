@@ -9,7 +9,6 @@ namespace Avistry.Textures
 {
     partial class AvatarTextureWindow
     {
-        [SerializeField] bool _openStylePack = true;
         bool _showStylePackDrafts;
         Transform _stylePackDraftRoot;
         List<DraftItem> _stylePackDrafts;
@@ -17,6 +16,7 @@ namespace Avistry.Textures
 
         bool HasPackReceipt => CurrentSaveState == SaveState.Saved && LastBakeFiles.edit != null;
 
+        // The body of the Style pack part of "More ways to save": export, open, and the saved drafts to include.
         void DrawStylePackControls()
         {
             var root = _renderer != null ? TargetResolver.AvatarRoot(_renderer) : null;
@@ -26,28 +26,25 @@ namespace Avistry.Textures
                 _stylePackDrafts = null;
                 _stylePackDraftSelection.Clear();
             }
-            if (!StudioGUI.BeginFoldGroup(ref _openStylePack, Loc.T("Pack and Share"), infoId: "asset"))
+            string why = root == null || _needsRebuild || _recipe == null || CurrentSlot == null ? Loc.T("Pick a part and its texture first (Pick).")
+                : _recipe.layers.Count == 0 && _stylePackDraftSelection.Count == 0 && !HasPackReceipt ? Loc.T("Nothing to export yet. Paint something first.")
+                : EditorApplication.isCompiling ? Loc.T("Unity is compiling. Try again in a moment.") : null;
+            using (new EditorGUILayout.HorizontalScope())
             {
-                StudioGUI.EndGroup();
-                return;
-            }
-            GUILayout.Label(Loc.T("Share your editable layers and added artwork. The other avatar supplies the original textures and mesh."),
-                StudioGUI.Hint);
-            using (new EditorGUI.DisabledScope(root == null || _needsRebuild || _recipe == null || CurrentSlot == null ||
-                _recipe.layers.Count == 0 && _stylePackDraftSelection.Count == 0 && !HasPackReceipt || EditorApplication.isCompiling))
-            {
-                bool export = GUILayout.Button(Loc.T("Export style pack…"));
+                bool export = StudioGUI.ButtonWhy(new GUIContent(Loc.T("Export…"),
+                    Loc.T("Share your editable layers and added artwork. The other avatar supplies the original textures and mesh.")), why, null);
                 StudioGUI.Count("save.exportStylePack", GUILayoutUtility.GetLastRect());
                 if (export) AskToExportStylePack();
+                DrawOpenStylePack(Loc.T("Open…"), Loc.T("Open style pack…"));
             }
-            DrawOpenStylePack();
 
             bool show = StudioGUI.Foldout(_showStylePackDrafts, new GUIContent(Loc.T("Include saved drafts")));
+            if (show && !_showStylePackDrafts) _stylePackDrafts = null;
             if (show && _stylePackDrafts == null) GatherPackDrafts(root);
             _showStylePackDrafts = show;
             if (show && _stylePackDrafts != null)
             {
-                if (_stylePackDrafts.Count == 0) GUILayout.Label(Loc.T("No drafts match this avatar."), StudioGUI.Hint);
+                if (_stylePackDrafts.Count == 0) StudioGUI.HintLine(Loc.T("No drafts match this avatar."));
                 foreach (var draft in _stylePackDrafts)
                 {
                     if (draft.edit == null) continue;
@@ -57,7 +54,6 @@ namespace Avistry.Textures
                     else if (has && !next) _stylePackDraftSelection.Remove(draft.edit);
                 }
             }
-            StudioGUI.EndGroup();
         }
 
         void GatherPackDrafts(Transform root)
@@ -173,9 +169,9 @@ namespace Avistry.Textures
             }
         }
 
-        void DrawOpenStylePack()
+        void DrawOpenStylePack(string label = null, string tooltip = null)
         {
-            bool open = GUILayout.Button(Loc.T("Open style pack…"));
+            bool open = GUILayout.Button(new GUIContent(label ?? Loc.T("Open style pack…"), tooltip));
             StudioGUI.Count("save.openStylePack", GUILayoutUtility.GetLastRect());
             if (!open) return;
             var path = EditorUtility.OpenFilePanel(Loc.T("Open style pack"), Application.dataPath, StylePack.Extension);

@@ -122,11 +122,25 @@ namespace Avistry.Textures
             if (width <= 0f) width = PanelContentWidth;
             _hoveredSelection = _focusedSelection = null;
             SelectGlyph? current = bar && !ScenePicking ? null : (SelectGlyph)_selectMode;
-            var piece = DrawSelectionRow(PieceGlyphs, current, bar, width);
-            GUILayout.Space(2f);
-            var mesh = DrawSelectionRow(MeshGlyphs, current, bar, width, Advanced ? MeshGlyphs.Length : 2);
-            if (!Advanced && (int)_selectMode >= (int)SelectMode.FaceLoop)
-                mesh = DrawSelectionRow(MeshGlyphs, current, bar, width, 1, (int)_selectMode - (int)SelectMode.Face) ?? mesh;
+            bool simple = !bar && !Advanced;
+            var piece = DrawSelectionRow(PieceGlyphs, current, bar, width, simple ? 3 : -1);
+            SelectGlyph? mesh = null;
+            if (simple)
+            {
+                // The active tool stays visible as one extra cell when it is not one of the first three.
+                int active = (int)_selectMode;
+                if (active >= 3)
+                    mesh = active >= (int)SelectMode.Face
+                        ? DrawSelectionRow(MeshGlyphs, current, bar, width, 1, active - (int)SelectMode.Face)
+                        : DrawSelectionRow(PieceGlyphs, current, bar, width, 1, active);
+            }
+            else
+            {
+                GUILayout.Space(2f);
+                mesh = DrawSelectionRow(MeshGlyphs, current, bar, width, Advanced ? MeshGlyphs.Length : 2);
+                if (!Advanced && (int)_selectMode >= (int)SelectMode.FaceLoop)
+                    mesh = DrawSelectionRow(MeshGlyphs, current, bar, width, 1, (int)_selectMode - (int)SelectMode.Face) ?? mesh;
+            }
             var picked = mesh ?? piece;
             if (!picked.HasValue || picked == current) return;
             var mode = (SelectMode)picked.Value;
@@ -151,10 +165,34 @@ namespace Avistry.Textures
 
         void DrawSelectionSetActions(float width, bool scene)
         {
-            var picked = DrawSelectionRow(SetGlyphs, null, scene, width, commands: true);
+            var picked = DrawSelectionRow(SetGlyphs, null, scene, width, scene || Advanced ? -1 : 2, commands: true);
             if (picked == SelectGlyph.All) SelectEverything();
             if (picked == SelectGlyph.None) SelectNothing();
             if (picked == SelectGlyph.Invert) InvertSelection();
+            if (!scene) DrawSelectionExtraActions(width);
+        }
+
+        void DrawSelectionExtraActions(float width)
+        {
+            var row = GUILayoutUtility.GetRect(0f, 20f, GUILayout.ExpandWidth(true));
+            row.width = Mathf.Min(row.width, width);
+            const float gap = 3f;
+            var left = new Rect(row.x, row.y, (row.width - gap) * .5f, row.height);
+            var right = new Rect(left.xMax + gap, row.y, left.width, row.height);
+            DrawSelectByBoneButton(left);
+            var content = new GUIContent(Loc.T("Add other side"), Loc.T("Also select the matching pieces on the other side of the mirror plane."));
+            StudioGUI.Count("select.mirror", right);
+            if (RectButtonWhy(right, content, CanMirrorSelection ? null : Loc.T("Select a piece first"), EditorStyles.miniButton)) AddMirroredSelection();
+        }
+
+        // Unity shows no tooltip on a greyed button, so an invisible label over it carries the reason (like StudioGUI.ButtonWhy, for a fixed rect).
+        static bool RectButtonWhy(Rect r, GUIContent content, string whyNot, GUIStyle style)
+        {
+            bool enabled = string.IsNullOrEmpty(whyNot);
+            bool clicked;
+            using (new EditorGUI.DisabledScope(!enabled)) clicked = GUI.Button(r, content, style);
+            if (!enabled) GUI.Label(r, new GUIContent(string.Empty, whyNot), GUIStyle.none);
+            return clicked && enabled;
         }
     }
 }

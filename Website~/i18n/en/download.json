@@ -46,6 +46,8 @@
  "dl.history.lead2": "Every release, ready to download.",
  "dl.older": "Show {n} older versions",
  "dl.notes": "Notes",
+ "dl.devbuilds": "Dev builds",
+ "dl.devbuilds.note": "For testers: new tools first, and they can break. In Unity, open Tools > Avistry > Updates and pick Dev. In VCC, turn on “Show pre-release packages” in Settings.",
  "dl.dev.lead2": "Missing a tool? Build it with your AI assistant and share it with everyone.",
  "dl.dev.repo": "The code on GitHub",
  "dl.dev.issues": "Ideas and bugs",

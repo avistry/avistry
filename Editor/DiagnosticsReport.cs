@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Text;
 using UnityEditor;
+using PackageInfo = UnityEditor.PackageManager.PackageInfo;
+using PackageSource = UnityEditor.PackageManager.PackageSource;
 using UnityEngine;
 
 namespace Avistry.Textures
@@ -13,11 +15,31 @@ namespace Avistry.Textures
         internal static Texture2D Logo => s_logo ? s_logo : s_logo = AssetDatabase.LoadAssetAtPath<Texture2D>(
             AssetDatabase.GUIDToAssetPath("081f83aa59264406861d8a2c505ccb6a"));
 
+        static string InstallSource()
+        {
+            var info = PackageInfo.FindForAssembly(typeof(DiagnosticsReport).Assembly);
+            if (info == null) return "Assets";
+            return info.source == PackageSource.Embedded || info.source == PackageSource.Local ? "VPM" : info.source.ToString();
+        }
+
+        static string SdkVersion(string id)
+        {
+            var info = PackageInfo.FindForAssetPath("Packages/" + id);
+            return info == null ? "not installed" : info.version;
+        }
+
         public static string Build(Renderer renderer, Material material, IReadOnlyList<TextureSlot> slots)
         {
             var sb = new StringBuilder();
             sb.AppendLine("Avistry: " + AvatarTextureWindow.Version);
+            sb.AppendLine("Channel: " + UpdateCheck.Channel);
+            sb.AppendLine("Install source: " + InstallSource());
             sb.AppendLine("Unity: " + Application.unityVersion);
+            sb.AppendLine("VRChat SDK: " + SdkVersion("com.vrchat.avatars") + " (avatars), " + SdkVersion("com.vrchat.base") + " (base)");
+            var found = new List<string>();
+            foreach (var t in CommunityTools.All)
+                if (t.Found) found.Add(string.IsNullOrEmpty(t.Version) ? t.Name : t.Name + " " + t.Version);
+            sb.AppendLine("Community tools: " + (found.Count == 0 ? "none" : string.Join(", ", found)));
             string issue = SupportSession.LastIssue;
             if (!string.IsNullOrEmpty(issue)) sb.AppendLine("Last event: " + issue);
             sb.AppendLine("Operating system family: " + SystemInfo.operatingSystemFamily);

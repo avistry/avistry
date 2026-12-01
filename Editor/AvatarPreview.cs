@@ -65,6 +65,7 @@ namespace Avistry.Textures
 
         public void Clear()
         {
+            if (_entries.Count == 0 && !_ndmfPaused) return;
             foreach (var e in _entries)
             {
                 if (e.renderer == null) continue;

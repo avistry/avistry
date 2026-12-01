@@ -62,7 +62,7 @@ namespace Avistry.Textures
                 };
 
             if (hl.chromaMode != ChromaMode.Scale)
-                GUILayout.Label(Loc.T("Very bright whites can only hold a little colour. Lower Lightness a bit for stronger colour."), StudioGUI.Hint);
+                StudioGUI.HintLine(Loc.T("Very bright whites hold little colour."), Loc.T("Very bright whites can only hold a little colour. Lower Lightness a bit for stronger colour."));
         }
     }
 }

@@ -41,7 +41,5 @@ namespace Avistry.Textures
         }
 
         internal static bool BridgeLoaded => Type.GetType(BridgeType, false) != null;
-
-        internal static string StateWord => !Installed ? "not_installed" : Supported && BridgeLoaded ? "ready" : "unsupported";
     }
 }

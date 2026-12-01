@@ -115,12 +115,16 @@ namespace Avistry.Textures
             MarkBrushEdited();
         }
 
-        void DrawBrushAlphaChooser()
+        // folded: false draws the shapes without their own header, for the Brush picker popover that owns them.
+        void DrawBrushAlphaChooser(bool folded = true)
         {
-            AlphaGroupTitle.text = Loc.T("Brush shapes");
-            _foldBrushAlphas = StudioGUI.Foldout(_foldBrushAlphas, AlphaGroupTitle, CurrentBrushAlphaLabel());
-            StudioGUI.Count("paint.brushShapes", GUILayoutUtility.GetLastRect());
-            if (!_foldBrushAlphas) return;
+            if (folded)
+            {
+                AlphaGroupTitle.text = Loc.T("Brush shapes");
+                _foldBrushAlphas = StudioGUI.Foldout(_foldBrushAlphas, AlphaGroupTitle, CurrentBrushAlphaLabel());
+                StudioGUI.Count("paint.brushShapes", GUILayoutUtility.GetLastRect());
+                if (!_foldBrushAlphas) return;
+            }
             EnsureBrushAlphaLabels();
             EditorGUI.BeginChangeCheck();
             float oldLabelWidth = EditorGUIUtility.labelWidth;

@@ -65,30 +65,11 @@ namespace Avistry.Textures
                     else _collapsedLayerGroups.Add(id);
                     Repaint();
                 }
-                bool ungroup = GUILayout.Button(new GUIContent(Loc.T("Ungroup"), Loc.T("Show these layers separately in the list. Their appearance and order stay the same.")),
-                    EditorStyles.miniButton, GUILayout.ExpandWidth(false));
-                StudioGUI.Count("layers.ungroup", GUILayoutUtility.GetLastRect());
-                if (ungroup) pending = () => UngroupLayers(layer.id, id);
+                var more = StudioGUI.OverflowButton(menu => menu.AddItem(new GUIContent(Loc.T("Ungroup"),
+                    Loc.T("Show these layers separately in the list. Their appearance and order stay the same.")), false, () => UngroupLayers(layer.id, id)));
+                StudioGUI.Count("layers.ungroup", more);
             }
             return open;
-        }
-
-        void DrawGroupBelowAction(ref Action pending)
-        {
-            int index = ActiveIndex;
-            if (index <= 0) return;
-            var layers = _recipe.layers;
-            var (first, last) = LayerGroupBounds(layers, index);
-            if (first <= 0 || layers[first - 1] == null) return;
-            int count = last - LayerGroupBounds(layers, first - 1).first + 1;
-            string label = count == 2 ? Loc.T("Group with layer below") : Loc.F("Group {0} neighbouring layers", count);
-            if (GUILayout.Button(new GUIContent(label,
-                    Loc.T("Keep these layers together in the list. Each layer keeps its settings, mask and blend.")), EditorStyles.miniButton))
-            {
-                string layerId = _activeLayerId;
-                pending = () => GroupWithLayerBelow(layerId);
-            }
-            StudioGUI.Count("layers.groupDown", GUILayoutUtility.GetLastRect());
         }
 
         bool CanChangeLayerGroups() => !_needsRebuild && _comp != null && _recipe != null &&

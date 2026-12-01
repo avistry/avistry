@@ -93,8 +93,7 @@ namespace Avistry.Textures
                 {
                     string reason = Loc.T("Edit changed. Paint the stroke again.");
                     Toast(reason, MessageType.Warning);
-                    if (_sceneStrokeView != null)
-                        _sceneStrokeView.ShowNotification(new GUIContent(reason), 3.0);
+                    SceneNotifyIfCanvasHidden(SceneView.lastActiveSceneView, reason, 3.0);
                 }
                 return false;
             }

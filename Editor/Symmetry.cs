@@ -373,9 +373,13 @@ namespace Avistry.Textures
                 Vector2 a = _mesh.uv[_mesh.tris[t * 3]], b = _mesh.uv[_mesh.tris[t * 3 + 1]], c = _mesh.uv[_mesh.tris[t * 3 + 2]];
                 int x0 = Cell(Mathf.Min(a.x, Mathf.Min(b.x, c.x))), x1 = Cell(Mathf.Max(a.x, Mathf.Max(b.x, c.x)));
                 int y0 = Cell(Mathf.Min(a.y, Mathf.Min(b.y, c.y))), y1 = Cell(Mathf.Max(a.y, Mathf.Max(b.y, c.y)));
-                for (int y = y0; y <= y1; y++)
-                for (int x = x0; x <= x1; x++)
-                    visit(t, y * UvGrid + x);
+                // A triangle that crosses the tile edge has min cell > max cell after wrapping; cover both ends.
+                for (int yi = 0, ny = y0 <= y1 ? y1 - y0 + 1 : UvGrid - y0 + y1 + 1; yi < ny; yi++)
+                {
+                    int y = (y0 + yi) % UvGrid;
+                    for (int xi = 0, nx = x0 <= x1 ? x1 - x0 + 1 : UvGrid - x0 + x1 + 1; xi < nx; xi++)
+                        visit(t, y * UvGrid + (x0 + xi) % UvGrid);
+                }
             }
         }
 
@@ -395,7 +399,15 @@ namespace Avistry.Textures
             {
                 int t = _uvItems[i];
                 Vector2 a = _mesh.uv[_mesh.tris[t * 3]], b = _mesh.uv[_mesh.tris[t * 3 + 1]], c = _mesh.uv[_mesh.tris[t * 3 + 2]];
-                if (MeshUV.PointInTriangle(p, a, b, c, out float u, out float v, out float w))
+                // A triangle registered across the tile edge has UVs past 1; test the point shifted into its range.
+                var q = p;
+                float minX = Mathf.Min(a.x, Mathf.Min(b.x, c.x)), minY = Mathf.Min(a.y, Mathf.Min(b.y, c.y));
+                float maxX = Mathf.Max(a.x, Mathf.Max(b.x, c.x)), maxY = Mathf.Max(a.y, Mathf.Max(b.y, c.y));
+                if (q.x < minX) q.x += Mathf.Ceil(minX - q.x);
+                else if (q.x > maxX) q.x -= Mathf.Ceil(q.x - maxX);
+                if (q.y < minY) q.y += Mathf.Ceil(minY - q.y);
+                else if (q.y > maxY) q.y -= Mathf.Ceil(q.y - maxY);
+                if (MeshUV.PointInTriangle(q, a, b, c, out float u, out float v, out float w))
                 {
                     found.Add(t);
                     bary.Add(new Vector3(u, v, w));

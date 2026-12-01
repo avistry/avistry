@@ -17,6 +17,7 @@ namespace Avistry.Textures
                 s_adv = value;
                 EditorPrefs.SetBool(PrefKey, value);
                 Changed?.Invoke();
+                UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
             }
         }
 

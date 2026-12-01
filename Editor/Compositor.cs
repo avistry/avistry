@@ -253,9 +253,9 @@ namespace Avistry.Textures
         }
 
 
-        public void Compose(IList<Layer> layers, MeshUV uv) => ComposeStack(layers, uv, null, 0);
+        public void Compose(IList<Layer> layers, MeshUV uv, bool evictUnused = true) => ComposeStack(layers, uv, null, 0, evictUnused);
 
-        void ComposeStack(IList<Layer> layers, MeshUV uv, Layer liveLayer, int assetStamp)
+        void ComposeStack(IList<Layer> layers, MeshUV uv, Layer liveLayer, int assetStamp, bool evictUnused = true)
         {
             if (layers is List<Layer> own) TextureRecipe.DropNullLayers(own, "compose");
             var expanded = ExpandIncompatibleMixedMerges(layers, uv);
@@ -266,7 +266,7 @@ namespace Avistry.Textures
             if (!_allowLiveCoverage) _brushRenderer?.InvalidateLiveCoverage();
             try
             {
-                using (new KeepActiveRT()) ComposeInternal(expanded, uv, prefixEnd, assetStamp, resume);
+                using (new KeepActiveRT()) ComposeInternal(expanded, uv, prefixEnd, assetStamp, resume, evictUnused);
             }
             finally { _allowLiveCoverage = false; }
         }
@@ -308,7 +308,7 @@ namespace Avistry.Textures
             return ping ??= NewRT(Width, Height, RenderTextureFormat.ARGBHalf, false, false);
         }
 
-        void ComposeInternal(IList<Layer> layers, MeshUV uv, int prefixEnd, int assetStamp, bool resume)
+        void ComposeInternal(IList<Layer> layers, MeshUV uv, int prefixEnd, int assetStamp, bool resume, bool evictUnused = true)
         {
             var current = resume ? _livePrefixBuffer : _source;
             bool usePingA = true;
@@ -410,7 +410,7 @@ namespace Avistry.Textures
             }
             if (current != Result) Graphics.Blit(current, Result);
             ToPreview(Result, Preview);
-            if (layers.Count > 0) EvictDeadLayers(layers);
+            if (evictUnused && layers.Count > 0) EvictDeadLayers(layers);
         }
 
         readonly System.Text.StringBuilder _sigSb = new System.Text.StringBuilder(256);

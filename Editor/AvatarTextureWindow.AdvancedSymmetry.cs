@@ -90,7 +90,28 @@ namespace Avistry.Textures
             Undo.RecordObject(this, Loc.T("Move custom mirror plane"));
             _mirrorPlaneAngles = angles;
             _mirrorPlaneShift = offset;
-            QueueEnsureSymmetry(false);
+            QueueSymmetryRebuildSoon();
+        }
+
+        double _symmetryRebuildAt;
+        bool _symmetryRebuildPending;
+
+        // Dragging the plane changes it every frame; one rebuild after it settles is enough.
+        void QueueSymmetryRebuildSoon()
+        {
+            _symmetryRebuildAt = EditorApplication.timeSinceStartup + 0.25;
+            _symQueuedAt = EditorApplication.timeSinceStartup;
+            if (_symmetryRebuildPending) return;
+            _symmetryRebuildPending = true;
+            EditorApplication.update += SymmetryRebuildTick;
+        }
+
+        void SymmetryRebuildTick()
+        {
+            if (this != null && (EditorApplication.timeSinceStartup < _symmetryRebuildAt || GUIUtility.hotControl != 0)) return;
+            EditorApplication.update -= SymmetryRebuildTick;
+            _symmetryRebuildPending = false;
+            if (this != null) QueueEnsureSymmetry(false);
         }
 
         bool InsideMirrorPaintArea(Vector2 point) => _liveStroke?.IncludesPaintUV(point) ?? InsidePaintUvLimit(point);

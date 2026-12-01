@@ -442,6 +442,28 @@ namespace Avistry.Textures
         }
 
 
+        static readonly System.Text.RegularExpressions.Regex EyeWords =
+            new System.Text.RegularExpressions.Regex("(?<![a-z])(eyes?|iris|pupils?)(?![a-z])");
+        static readonly System.Text.RegularExpressions.Regex SkinWords =
+            new System.Text.RegularExpressions.Regex("(?<![a-z])(body|skin|face|head|teeth|tooth)(?![a-z])");
+
+        // "skin" or "eyes" when a whole-outfit recolour should leave this material alone, else null. Names are only a guess, so callers let the user tick the row back on.
+        internal static string SkinOrEyes(Material m, IEnumerable<string> names, bool soleBodyMaterial)
+        {
+            if (m == null) return null;
+            if (soleBodyMaterial) return "skin";
+            if (ShaderProfiles.Detect(m.shader) == ShaderFamily.Poiyomi && m.HasProperty("_LightingMode") && Mathf.RoundToInt(m.GetFloat("_LightingMode")) == 3)
+                return "skin";
+            foreach (var raw in names)
+            {
+                if (string.IsNullOrEmpty(raw)) continue;
+                string words = System.Text.RegularExpressions.Regex.Replace(raw, "(?<=[a-z0-9])(?=[A-Z])", " ").ToLowerInvariant();
+                if (EyeWords.IsMatch(words)) return "eyes";
+                if (SkinWords.IsMatch(words)) return "skin";
+            }
+            return null;
+        }
+
         public static string ShadowNote(Material m)
         {
             if (m == null) return null;

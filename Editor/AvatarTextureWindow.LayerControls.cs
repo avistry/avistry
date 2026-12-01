@@ -6,112 +6,71 @@ namespace Avistry.Textures
 {
     partial class AvatarTextureWindow
     {
+        // Kept for saved window layouts; the Combine layers disclosure moved into the Layer ⋯ menu.
         [SerializeField] bool _openLayerCombine;
         string _layerSettingsToReveal;
-        bool _revealLayerCombine;
-        MixedMergePreview _revealedMixedMerge;
+        [NonSerialized] bool _templatesRequested;
+        [NonSerialized] Rect _layersAddRect;
 
-        void DrawLayerCommands(ref Action pending)
+        // Layers keep the name they were made with; only the untouched default names are shown translated.
+        static string LayerDisplayName(Layer l) => l.name switch
         {
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
-            {
-                bool add = GUILayout.Button(StudioGUI.Icon("Toolbar Plus", Loc.T(" Add layer"), Loc.T("Add a layer above the selected one")),
-                    EditorStyles.toolbarDropDown, GUILayout.MinWidth(0), GUILayout.ExpandWidth(true));
-                StudioGUI.Count("layers.toolbar", GUILayoutUtility.GetLastRect());
-                if (add) ShowAddLayerMenu();
-                DrawTemplatesButton();
-            }
+            "Hue / Saturation / Lightness" => Loc.T("Hue / Saturation / Lightness"),
+            "Levels" => Loc.T("Levels"),
+            "Gradient Map (recolour)" => Loc.T("Gradient Map (recolour)"),
+            "Solid Colour" => Loc.T("Solid Colour"),
+            "Ombré Gradient" => Loc.T("Ombré Gradient"),
+            "Brightness / Contrast" => Loc.T("Brightness / Contrast"),
+            "Colour Balance" => Loc.T("Colour Balance"),
+            "Posterization" => Loc.T("Posterization"),
+            "Invert colours" => Loc.T("Invert colours"),
+            "Binarization" => Loc.T("Binarization"),
+            "Tone Curve" => Loc.T("Tone Curve"),
+            "Gradient" => Loc.T("Gradient"),
+            "Image" => Loc.T("Image"),
+            "Colour Match" => Loc.T("Colour Match"),
+            "Paint" => Loc.T("Paint"),
+            _ => l.name,
+        };
 
-            int index = ActiveIndex;
-            if (index < 0) return;
-            var settings = new GUIContent(Loc.T("Layer settings"), Loc.T("Open settings for the selected layer."));
-            var combine = new GUIContent(Loc.T("Combine layers"), Loc.T("Group, merge paint, or preview a rendered merge."));
-            bool hasCombine = index > 0 || _mixedMergePreview != null;
-            float labelledWidth = EditorStyles.miniButton.CalcSize(settings).x;
-            if (hasCombine) labelledWidth += EditorStyles.boldLabel.CalcSize(combine).x + 32f;
-            bool wrap = labelledWidth + 110f > PanelContentWidth;
+        // The one row above the list: "Layers (n)", Add layer ▾ and the ⋯ menu of the selected layer.
+        void DrawLayersHeader(ref Action pending)
+        {
+            int count = _recipe.layers.Count;
+            // The card is never folded: a click on its title is ignored by resetting the flag every frame.
+            bool open = true;
+            var layer = ActiveLayer;
+            StudioGUI.Card(ref open, count == 0 ? Loc.T("Layers") : Loc.F("Layers ({0})", count), "", null,
+                layer != null ? (Action<GenericMenu>)(menu => FillLayerMenu(menu, layer)) : null);
+            var title = GUILayoutUtility.GetLastRect();
+            StudioGUI.Count(count == 0 ? "layers.start" : "layers.list", title);
+            if (layer != null)
+            {
+                // These used to be buttons of their own; Show me still points at the menu that holds them now.
+                StudioGUI.Count("layers.mergeDown", title);
+                StudioGUI.Count("layers.groupDown", title);
+                StudioGUI.Count("layers.mixedMergePreview", title);
+                StudioGUI.Count("layers.combine", title);
+            }
             using (new EditorGUILayout.HorizontalScope())
             {
-                bool showSettings = GUILayout.Button(settings, EditorStyles.miniButton, GUILayout.MinWidth(0));
-                StudioGUI.Count("layers.settingsJump", GUILayoutUtility.GetLastRect());
-                if (showSettings)
-                {
-                    _openLayerSettings = true;
-                    _layerSettingsToReveal = _activeLayerId;
-                    Repaint();
-                }
-                if (hasCombine)
-                {
-                    bool wasOpen = _openLayerCombine;
-                    using (new EditorGUI.DisabledScope(_mixedMergePreview != null))
-                    {
-                        var disclosure = EditorGUILayout.GetControlRect(false, 22f, GUILayout.MinWidth(0f));
-                        _openLayerCombine = StudioGUI.Foldout(disclosure, _openLayerCombine || _mixedMergePreview != null, combine);
-                    }
-                    if (!wasOpen && _openLayerCombine) _revealLayerCombine = true;
-                    StudioGUI.Count("layers.combine", GUILayoutUtility.GetLastRect());
-                }
-                if (!wrap) DrawLayerOrderCommands(index, ref pending);
+                GUILayout.FlexibleSpace();
+                var add = StudioGUI.Icon("Toolbar Plus", " " + Loc.T("Add layer"), Loc.T("Add a layer above the selected one"));
+                // Width follows the label so longer translations are not clipped.
+                float addW = Mathf.Clamp(EditorStyles.miniPullDown.CalcSize(add).x + 8f, 104f, 140f);
+                StudioGUI.MenuButton(add, FillAddLayerMenu, EditorStyles.miniPullDown, GUILayout.Width(addW), GUILayout.Height(18f));
+                _layersAddRect = GUILayoutUtility.GetLastRect();
+                StudioGUI.Count("layers.toolbar", _layersAddRect);
+                if (count == 0) StudioGUI.Count("paint.gradientMap", _layersAddRect);
+                if (Advanced) StudioGUI.Count("paint.templates", _layersAddRect);
             }
-            if (wrap)
-                using (new EditorGUILayout.HorizontalScope()) DrawLayerOrderCommands(index, ref pending);
-        }
-
-        void DrawLayerOrderCommands(int index, ref Action pending)
-        {
-            GUILayout.FlexibleSpace();
-            using (new EditorGUI.DisabledScope(!CanMoveLayer(index, 1)))
-                if (GUILayout.Button(new GUIContent("▲", Loc.T("Move up (in front)")), EditorStyles.toolbarButton, GUILayout.Width(22)))
-                    pending = () => MoveLayer(index, 1);
-            using (new EditorGUI.DisabledScope(!CanMoveLayer(index, -1)))
-                if (GUILayout.Button(new GUIContent("▼", Loc.T("Move down (behind)")), EditorStyles.toolbarButton, GUILayout.Width(22)))
-                    pending = () => MoveLayer(index, -1);
-            GUILayout.Space(3);
-            using (new EditorGUI.DisabledScope(ActiveLayer is MixedMergeLayer))
-                if (GUILayout.Button(StudioGUI.Icon("TreeEditor.Duplicate", "", Loc.T("Duplicate layer")), EditorStyles.toolbarButton, GUILayout.Width(24)))
-                    pending = () => DuplicateLayer(index);
-            GUILayout.Space(5);
-            if (StudioGUI.DangerButton(StudioGUI.Icon("TreeEditor.Trash", "", Loc.T("Delete layer (Ctrl+Z restores it)")), EditorStyles.toolbarButton, GUILayout.Width(24)))
-                pending = () => RemoveLayerConfirmed(index);
-        }
-
-        void DrawCombineLayerActions(ref Action pending)
-        {
-            int index = ActiveIndex;
-            var draft = _mixedMergePreview;
-            if (draft == null) _revealedMixedMerge = null;
-            if (draft == null && (!_openLayerCombine || index < 1)) return;
-            if (draft?.layer != null && draft != _revealedMixedMerge)
+            StudioGUI.EndCard();
+            // A menu callback cannot open a popup (it runs outside the GUI), so it only asks for it.
+            if (_templatesRequested && Event.current.type == EventType.Repaint)
             {
-                _revealedMixedMerge = draft;
-                _revealLayerCombine = true;
+                _templatesRequested = false;
+                ShowTemplatesFrom(_layersAddRect);
             }
-
-            var rect = EditorGUILayout.BeginVertical();
-            if (draft == null)
-            {
-                if (ActiveLayer is PaintLayer && _recipe.layers[index - 1] is PaintLayer)
-                {
-                    var merge = new GUIContent(Loc.T("Merge down…"), Loc.T("Combine the selected Paint layer with the Paint layer directly below."));
-                    bool mergePressed = GUILayout.Button(merge, EditorStyles.miniButton);
-                    StudioGUI.Count("layers.mergeDown", GUILayoutUtility.GetLastRect());
-                    if (mergePressed)
-                    {
-                        string id = _activeLayerId;
-                        pending = () => MergePaintDown(id);
-                    }
-                }
-                DrawGroupBelowAction(ref pending);
-            }
-            DrawMixedMergeAction(ref pending);
-            EditorGUILayout.EndVertical();
-
-            if (!_revealLayerCombine || Event.current.type != EventType.Repaint) return;
-            _revealLayerCombine = false;
-            float needed = rect.yMax + 8f - _learnViewportHeight;
-            if (needed <= _panelScroll.y) return;
-            _panelScroll.y = needed;
-            Repaint();
         }
     }
 }

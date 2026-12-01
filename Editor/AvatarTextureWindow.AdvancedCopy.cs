@@ -11,7 +11,6 @@ namespace Avistry.Textures
         [Flags]
         enum CopyMaterialGroup { Lighting = 1, Rim = 2, Outline = 4, Glow = 8 }
 
-        [SerializeField] bool _foldAdvancedCopy;
         [SerializeField] bool _advancedCopyLayers;
         [SerializeField] Renderer _advancedCopySourcePart;
         [SerializeField] int _advancedCopySourceSlot;
@@ -24,24 +23,19 @@ namespace Avistry.Textures
         (Material source, Material destination, int sourceCrc, int destinationCrc) _copyPlanKey;
         List<MaterialSettingsMatch.Change> _copyPlan;
 
+        // The body of the Copy settings Tool card; the card itself is drawn by DrawToolCardSlot.
         void DrawAdvancedCopy()
         {
-            bool open = StudioGUI.BeginFoldGroup(ref _foldAdvancedCopy, Loc.T("Advanced Copy"),
-                tooltip: Loc.T("Reuse selected settings between parts or layers."));
-            if (open)
+            int kind = _advancedCopyLayers ? 1 : 0;
+            int selected = DrawAdvancedCopyChoice("copy.kind", GUIContent.none, kind, new[]
             {
-                int kind = _advancedCopyLayers ? 1 : 0;
-                int selected = DrawAdvancedCopyChoice("copy.kind", GUIContent.none, kind, new[]
-                {
-                    new GUIContent(Loc.T("Material settings")),
-                    new GUIContent(Loc.T("Layer settings")),
-                });
-                if (selected != kind)
-                    ChangeAdvancedCopyChoice("Change copy type", () => _advancedCopyLayers = selected == 1);
-                if (_advancedCopyLayers) DrawAdvancedLayerCopy();
-                else DrawAdvancedMaterialCopy();
-            }
-            StudioGUI.EndGroup();
+                new GUIContent(Loc.T("Material settings")),
+                new GUIContent(Loc.T("Layer settings")),
+            });
+            if (selected != kind)
+                ChangeAdvancedCopyChoice("Change copy type", () => _advancedCopyLayers = selected == 1);
+            if (_advancedCopyLayers) DrawAdvancedLayerCopy();
+            else DrawAdvancedMaterialCopy();
         }
 
         int DrawAdvancedCopyChoice(string id, GUIContent label, int selected, GUIContent[] choices)
@@ -68,9 +62,14 @@ namespace Avistry.Textures
 
         void DrawAdvancedMaterialCopy()
         {
-            GUILayout.Label(Loc.F("Destination: {0} · Slot {1} · {2}", _renderer.name, _materialIndex + 1,
-                    _material != null ? _material.name : Loc.T("No material")),
-                StudioGUI.CheckLabel, GUILayout.MinWidth(0));
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label(Loc.T("Destination:"), StudioGUI.CheckLabel, GUILayout.ExpandWidth(false));
+                StudioGUI.ObjectName(_renderer.name, _renderer, null, null, GUILayout.MinWidth(0));
+                GUILayout.Label(Loc.F("· Slot {0} ·", _materialIndex + 1), StudioGUI.CheckLabel, GUILayout.ExpandWidth(false));
+                if (_material != null) StudioGUI.ObjectName(_material.name, _material, null, null, GUILayout.MinWidth(0));
+                else GUILayout.Label(Loc.T("No material"), StudioGUI.CheckLabel, GUILayout.MinWidth(0));
+            }
             if (_material == null) return;
             if (ShaderProfiles.Detect(_material.shader) == ShaderFamily.Other)
             {
@@ -104,7 +103,7 @@ namespace Avistry.Textures
                 }
             }
             var source = materials[index];
-            if (materials.Length == 1 && source != null) EditorGUILayout.LabelField(Loc.T("Source material"), source.name);
+            if (materials.Length == 1 && source != null) LinkRow(Loc.T("Source material"), source.name, source);
             if (source == _material)
             {
                 GUILayout.Label(Loc.T("Choose a different source material."), StudioGUI.Hint);
@@ -191,7 +190,7 @@ namespace Avistry.Textures
                         menu.AddItem(new GUIContent(NoSubmenu(label)), _advancedCopySourcePart == sourcePart && _advancedCopySourceSlot == slot, () =>
                         {
                             if (this == null) return;
-                            if (_tab != Tab.Target || !Advanced || !_foldAdvancedCopy || _advancedCopyLayers ||
+                            if (_tab != Tab.Target || !ToolCardOpen(ToolCard.CopySettings) || _advancedCopyLayers ||
                                 !QuickTargetStillMatches(part, materialIndex, destination, shader) || sourcePart == null ||
                                 TargetResolver.AvatarRoot(part) != root || TargetResolver.AvatarRoot(sourcePart) != root ||
                                 !SlotUsesMaterial(sourcePart, slot, source) || !MaterialSettingsMatch.Compatible(destination, source, out _))
@@ -266,7 +265,7 @@ namespace Avistry.Textures
             var groups = _advancedCopyGroups;
             bool recordLearning = !Learn.Suppressed;
 
-            bool StillCurrent() => this != null && _tab == Tab.Target && Advanced && !_advancedCopyLayers && !QuickRecolourBusy &&
+            bool StillCurrent() => this != null && _tab == Tab.Target && ToolCardOpen(ToolCard.CopySettings) && !_advancedCopyLayers && !QuickRecolourBusy &&
                 _advancedCopySourcePart == sourcePart && _advancedCopyGroups == groups &&
                 QuickTargetStillMatches(destinationPart, destinationSlot, destination, shader) &&
                 destination.ComputeCRC() == destinationCrc && !MaterialWriter.IsPoiyomiLocked(destination) &&
@@ -316,7 +315,16 @@ namespace Avistry.Textures
                 if (TabAvailable(Tab.Paint, out _) && GUILayout.Button(Loc.T("Go to Paint"), EditorStyles.miniButton)) SetTab(Tab.Paint);
                 return;
             }
-            GUILayout.Label(Loc.F("Picked part: {0} · {1}", _renderer.name, CurrentSlot?.texture?.name ?? ""), StudioGUI.CheckLabel);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label(Loc.T("Picked part:"), StudioGUI.CheckLabel, GUILayout.ExpandWidth(false));
+                StudioGUI.ObjectName(_renderer.name, _renderer, null, null, GUILayout.MinWidth(0));
+                if (CurrentSlot?.texture != null)
+                {
+                    GUILayout.Label("·", StudioGUI.CheckLabel, GUILayout.ExpandWidth(false));
+                    StudioGUI.ObjectName(CurrentSlot.texture.name, CurrentSlot.texture, null, null, GUILayout.MinWidth(0));
+                }
+            }
             int index = layers.FindIndex(l => l.id == _advancedCopyLayerId);
             if (index < 0) index = Mathf.Max(0, layers.IndexOf(ActiveLayer));
             var labels = layers.Select(l => new GUIContent(NoSubmenu($"{l.name} · {CopyLayerTypeLabel(l)}"))).ToArray();

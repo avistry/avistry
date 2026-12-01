@@ -46,6 +46,8 @@
  "dl.history.lead2": "모든 릴리스를 바로 다운로드할 수 있습니다.",
  "dl.older": "이전 버전 {n}개 보기",
  "dl.notes": "릴리스 노트",
+ "dl.devbuilds": "Dev 빌드",
+ "dl.devbuilds.note": "테스터용입니다. 새 도구를 먼저 써 볼 수 있지만 문제가 생길 수 있습니다. Unity에서는 Tools > Avistry > Updates를 열고 Dev를 고르세요. VCC에서는 Settings에서 “Show pre-release packages”를 켜세요.",
  "dl.dev.lead2": "필요한 도구가 없나요? AI 어시스턴트와 함께 만들어 모두와 나눠 보세요.",
  "dl.dev.repo": "GitHub의 코드",
  "dl.dev.issues": "아이디어와 버그",

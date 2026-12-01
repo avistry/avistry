@@ -18,8 +18,8 @@ namespace Avistry.Textures
             internal const string Unsupported = "unsupported";
         }
 
-        internal const string AccessOffHint = "Ask the person to open Help › Connect an AI helper… in Avistry.";
-        internal const string ReadOnlyHint = "Ask the person to choose Look and edit in Help › Connect an AI helper… in Avistry.";
+        internal const string AccessOffHint = "Ask the person to open Settings › Connect an AI helper… in Avistry.";
+        internal const string ReadOnlyHint = "Ask the person to choose Look and edit in Settings › Connect an AI helper… in Avistry.";
 
         public bool ok;
         public string code;

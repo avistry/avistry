@@ -18,20 +18,9 @@ namespace Avistry.Textures
             var root = MaterialAudit.FindAvatarRoot(_renderer);
             if (root != _auditRoot) { _auditRoot = root; _auditFindings = null; }
 
-            string badge = null;
-            if (_auditFindings != null)
-            {
-                int toLook = _auditFindings.Count(f => f.severity != MaterialAudit.Severity.Info);
-                badge = toLook > 0 ? Loc.F("{0} to look at", toLook) : Loc.T("all good");
-            }
-            bool open = StudioGUI.BeginFoldGroup(ref _foldAudit, Loc.T("Check materials"), badge, badge,
-                Loc.T("Finds pink or broken materials, missing textures and wrong texture settings, with safe fixes"), "shader");
-            if (!open) { StudioGUI.EndGroup(); return; }
-
             if (root == null)
             {
                 GUILayout.Label(Loc.T("Pick a part of the avatar first; then this checks every material on that avatar."), StudioGUI.Hint);
-                StudioGUI.EndGroup();
                 return;
             }
 
@@ -49,7 +38,7 @@ namespace Avistry.Textures
                     EditorApplication.delayCall += () => RunAudit(true);
             }
 
-            if (_auditFindings == null) { StudioGUI.EndGroup(); return; }
+            if (_auditFindings == null) return;
             StudioGUI.Count("audit.findings");
 
             var problems = _auditFindings.Where(f => f.severity == MaterialAudit.Severity.Problem).ToList();
@@ -69,7 +58,6 @@ namespace Avistry.Textures
                 _auditShowInfo = StudioGUI.Foldout(_auditShowInfo, new GUIContent(Loc.F("Good to know ({0})", infos.Count)));
                 if (_auditShowInfo) DrawAuditSection(null, infos, StudioGUI.Check.Note);
             }
-            StudioGUI.EndGroup();
         }
 
         void DrawAuditSection(string title, List<MaterialAudit.Finding> list, StudioGUI.Check mark)
@@ -94,13 +82,9 @@ namespace Avistry.Textures
                         if (usedBy != null) GUILayout.Label(Loc.F("On: {0}", usedBy), StudioGUI.Hint);
                         using (new EditorGUILayout.HorizontalScope())
                         {
+                            var shown = f.ping != null ? f.ping : f.material;
+                            if (shown != null) StudioGUI.ObjectName(shown.name, shown, null, Loc.T("Show it in the Project window or Hierarchy, and in the Inspector"), GUILayout.MinWidth(0));
                             GUILayout.FlexibleSpace();
-                            if (f.ping != null && GUILayout.Button(new GUIContent(Loc.T("Select"), Loc.T("Show it in the Project window or Hierarchy, and in the Inspector")), EditorStyles.miniButton, GUILayout.Width(56)))
-                            {
-                                Selection.activeObject = f.ping;
-                                EditorGUIUtility.PingObject(f.ping);
-                                Learn.Did(LearnEvents.AssetPinged);
-                            }
                             if (f.fix != null)
                             {
                                 using (new EditorGUI.DisabledScope(_auditBusy))
@@ -156,7 +140,7 @@ namespace Avistry.Textures
             {
                 Undo.SetCurrentGroupName(f.fixLabel);
                 f.fix();
-                Toast(Loc.F("Done: {0}", f.fixLabel.TrimEnd('.')) + (f.material != null ? $" ({f.material.name})." : ".") + Loc.T(" (Material changes: Ctrl+Z. Image setting changes: switch back in the image's Inspector.)"), MessageType.Info, 6f);
+                Toast(Loc.F("Done: {0}", f.fixLabel.TrimEnd('.')) + (f.material != null ? $" ({f.material.name})." : ".") + Loc.T(" (Material changes: Ctrl+Z. Image setting changes: switch back in the image's Inspector.)"), MessageType.Info, 6f, Undo.GetCurrentGroup(), f.material);
             }
             catch (System.Exception e)
             {

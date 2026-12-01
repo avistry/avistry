@@ -41,7 +41,7 @@ namespace Avistry.Textures
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button(Loc.T("Open Discord"))) OnlineGuide.OpenSupport(false);
-                if (GUILayout.Button(Loc.T("Open GitHub issue"))) OnlineGuide.OpenSupport(true);
+                if (GUILayout.Button(Loc.T("Open GitHub issue"))) OnlineGuide.OpenBugReport();
             }
             EditorGUILayout.Space();
         }

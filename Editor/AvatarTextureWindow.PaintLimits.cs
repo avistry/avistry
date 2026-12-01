@@ -53,7 +53,7 @@ namespace Avistry.Textures
             if (!Advanced)
             {
                 if (_uvPaintLimit != UvPaintLimit.None)
-                    GUILayout.Label(Loc.T("Paint area limit is on. Change it in Advanced."), StudioGUI.Hint);
+                    GUILayout.Label(Loc.T("Paint area limit is on. Change it with More options."), StudioGUI.Hint);
                 return;
             }
             EditorGUI.BeginChangeCheck();
@@ -169,7 +169,7 @@ namespace Avistry.Textures
             if (!Advanced && !inScene)
             {
                 if (_gradientDirection != GradientDirection.Free)
-                    GUILayout.Label(Loc.F("Direction limit: {0}. Change it in Advanced.", GradientDirectionLabel(_gradientDirection)), StudioGUI.Hint);
+                    GUILayout.Label(Loc.F("Direction limit: {0}. Change it with More options.", GradientDirectionLabel(_gradientDirection)), StudioGUI.Hint);
                 return;
             }
             EditorGUI.BeginChangeCheck();

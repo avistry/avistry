@@ -14,6 +14,7 @@ namespace Avistry.Textures
         static string[] s_compactGradientBlendNames;
         bool EditingPlacedSceneGradient => !_sceneGradientUseDefaults && SelectedGradient?.sceneProjection == true;
 
+        // One clause. The line-can-extend and shared-pixel notes are in the Gradient options tooltip.
         void DrawSceneGradientHint(DrawnGradientLayer selected)
         {
             var draft = _sceneGradientDraft;
@@ -23,8 +24,7 @@ namespace Avistry.Textures
             string gesture = draft != null && _sceneGradientReady ? Loc.T("Release to finish. Esc cancels.")
                 : adjusting ? Loc.T("Drag dots to adjust, the square to move, or the model to add a gradient. Esc cancels.")
                 : Loc.T("Drag from the model. Esc cancels.");
-            DrawSceneOverlay($"<b>Avistry · {mode} · {scope}</b>   {gesture} · " +
-                Loc.T("The line can extend past the model.") + " · " + Loc.T("Shared texture pixels have one colour."));
+            DrawSceneOverlay($"<b>Avistry · {mode} · {scope}</b>   {gesture}");
         }
 
         string SceneGradientScope(DrawnGradientLayer layer)
@@ -102,35 +102,36 @@ namespace Avistry.Textures
 
             var shape = (GradientShape)ToolPalette((int)layer.shape, GradientShapeGlyphs, PaintLabels.gradientShape, width, scene: true);
             StudioGUI.Count("scene.placedGradientShape", GUILayoutUtility.GetLastRect());
-            if (!Advanced) DrawGradientDirection(width);
-            if (TryPlacedSceneGradientAngle(layer, out _, out _, out _, out _, out float angle))
-            {
-                var angleRect = SceneBarRow(width);
-                var label = new GUIContent(Loc.T("Angle (°)"),
-                    Loc.T("Turn this gradient around its centre. 0° points right and 90° points up on the avatar."));
-                EditorGUI.BeginChangeCheck();
-                float next = EditorGUI.DelayedFloatField(angleRect, label, Mathf.Round(angle * 10f) * 0.1f);
-                if (EditorGUI.EndChangeCheck()) change = () => SetPlacedSceneGradientAngle(layer, next);
-                StudioGUI.Count("scene.placedGradientAngle", angleRect);
-            }
-            float flatness = shape == GradientShape.Ellipse
-                ? DrawSceneSlider(new GUIContent(Loc.T("Flatness")), layer.flatness, .05f, 1f, width, "scene.placedGradientFlatness")
-                : layer.flatness;
             float opacity = DrawSceneSlider(new GUIContent(Loc.T("Opacity"), Loc.T("Opacity of the selected gradient layer.")),
                 layer.opacity, 0f, 1f, width, "scene.placedGradientOpacity");
 
             var edge = layer.edge;
             var blend = layer.blend;
+            float flatness = layer.flatness;
             var options = SceneBarRow(width);
-            bool open = StudioGUI.Foldout(options, _scenePlacedGradientOptions, new GUIContent(Loc.T("Gradient options")));
+            bool open = StudioGUI.Foldout(options, _scenePlacedGradientOptions, new GUIContent(Loc.T("Gradient options"), GradientOptionsTip()));
             StudioGUI.Count("scene.placedGradientOptions", options);
             if (open != _scenePlacedGradientOptions)
                 change = () => ChangeSceneBar("Toggle gradient options", () => _scenePlacedGradientOptions = open);
             if (_scenePlacedGradientOptions)
             {
+                if (shape == GradientShape.Ellipse)
+                    flatness = DrawSceneSlider(new GUIContent(Loc.T("Flatness")), layer.flatness, .05f, 1f, width, "scene.placedGradientFlatness");
+                DrawGradientDirection(width);
+                if (TryPlacedSceneGradientAngle(layer, out _, out _, out _, out _, out float angle))
+                {
+                    var angleRect = SceneBarRow(width);
+                    var label = new GUIContent(Loc.T("Angle (°)"),
+                        Loc.T("Turn this gradient around its centre. 0° points right and 90° points up on the avatar."));
+                    EditorGUI.BeginChangeCheck();
+                    float next = EditorGUI.DelayedFloatField(angleRect, label, Mathf.Round(angle * 10f) * 0.1f);
+                    if (EditorGUI.EndChangeCheck()) change = () => SetPlacedSceneGradientAngle(layer, next);
+                    StudioGUI.Count("scene.placedGradientAngle", angleRect);
+                }
                 blend = DrawSceneGradientBlendChoice(blend, "scene.placedGradientBlend", width);
                 edge = DrawGradientEdgeChoice(edge, "scene.placedGradientEdge", width);
-                if (Advanced) DrawGradientDirection(width);
+                DrawSceneGradientFrame(_sceneBarView, width, ref change);
+                if (SceneGradientActive) DrawSceneGradientStopsButton(_sceneBarView, width, ref change);
             }
 
             if (rampChanged || shape != layer.shape || flatness != layer.flatness || opacity != layer.opacity ||

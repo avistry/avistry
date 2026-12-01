@@ -9,7 +9,7 @@ namespace Avistry.Textures
     {
         [SerializeField] bool _foldPenControls;
         BrushPointerInput _brushPointer;
-        bool _penInput, _tiltReceived, _rotationReceived;
+        bool _penInput, _tiltReceived, _rotationReceived, _penShown, _padShown;
         Vector2 _penTilt;
         float _penRotation, _penPressure;
         float _peakPenPressure;
@@ -94,17 +94,21 @@ namespace Avistry.Textures
             stroke.tipAngles.Add(CapturePenAngle(stroke, hit));
         }
 
-        void DrawPenControls(float width = -1f)
+        // folded: false skips the header, for the Pen sub-heading of the Brush settings fold in the panel.
+        void DrawPenControls(float width = -1f, bool folded = true)
         {
             bool scene = width > 0f;
-            var fold = EditorGUILayout.GetControlRect(false, 22f);
-            if (scene) fold.width = Mathf.Min(fold.width, width);
-            bool open = StudioGUI.Foldout(fold, _foldPenControls, new GUIContent(Loc.T("Pen and pointer")));
-            if (open != _foldPenControls)
+            if (folded)
             {
-                Undo.RecordObject(this, Loc.T("Show pen controls")); _foldPenControls = open;
+                var fold = EditorGUILayout.GetControlRect(false, 22f);
+                if (scene) fold.width = Mathf.Min(fold.width, width);
+                bool open = StudioGUI.Foldout(fold, _foldPenControls, new GUIContent(Loc.T("Pen and pointer")));
+                if (open != _foldPenControls)
+                {
+                    Undo.RecordObject(this, Loc.T("Show pen controls")); _foldPenControls = open;
+                }
+                if (!open) return;
             }
-            if (!open) return;
             var pen = _brush.pen ?? new BrushPenSettings();
             if (_penLanguage != Loc.Current || _penDirectionLabels == null)
             {
@@ -141,9 +145,13 @@ namespace Avistry.Textures
             float feel = pen.sensitivity;
             if (size || strength)
             {
-                feel = Slider(Loc.T("Pressure sensitivity"), feel, .25f, 4f);
-                var test = scene ? SceneBarRow(width, 52f) : EditorGUILayout.GetControlRect(false, 52f);
-                DrawPressurePad(test, pen, scene);
+                feel = Slider(Loc.T("Sensitivity"), feel, .25f, 4f);
+                if (Event.current.type == EventType.Layout) _padShown = scene || _penInput;
+                if (_padShown)
+                {
+                    var test = scene ? SceneBarRow(width, 52f) : EditorGUILayout.GetControlRect(false, 52f);
+                    DrawPressurePad(test, pen, scene);
+                }
                 if (Advanced)
                 {
                     light = PercentSlider(Loc.T("Minimum input (%)"), light, 0, full - 5);

@@ -9,6 +9,150 @@ the release notes.
 
 ## [Unreleased]
 
+## [0.4.0-beta.1] - 2026-12-01
+
+### Highlights
+
+- **Animations & Toggles.** See every switch, slider, pick-one set and menu item on your avatar, hide or bring them back, make new ones and catch broken ones before you upload. Your originals stay unchanged.
+- **Performance.** See your PC and Android rank, what costs the most and which tool fixes it, with one card per problem. It only reads your avatar.
+- **One calm layout.** Every window shares one top bar, short verdict lines, closed detail cards and one **More options** switch that shows every setting.
+- **Updates inside Unity.** Pick Stable or Dev, read What's new, install with a checked download and go back if something goes wrong.
+- **Before you upload.** One page gathers unsaved texture edits, broken switches and menus, a Very Poor rank and missing scripts, with a button to each fix.
+- **Recolour a whole outfit and keep colour versions.** Save a recolour as its own material, wear any saved version and turn a shader recolour into a layer for Quest.
+
+### Feature drops
+
+**Modules and navigation**
+
+- Open **Tools/Avistry/Modules** to see Avistry's modules with what each one touches, an On/Off switch and an Open button. It also lists the community tools Avistry works with (Modular Avatar, NDMF, VRCFury, Poiyomi, lilToon, AAO and others) with their installed version, or the package id to add.
+- Five "What do you want to do?" buttons open the right page: change a colour, add a clothing switch, make the avatar lighter, fix or paint a texture, or check before upload.
+- Every window has one top bar with Back and Forward (Alt+←, Alt+→, the mouse side buttons), a switcher between Textures, Animations & Toggles, Performance and Modules, More options and a settings gear. The gear opens the language, keyboard shortcuts, glossary and skill tree, online guide, AI helper, updates and Report a problem from any module. Textures can show the other modules in the same window.
+- Alt+1, Alt+2 and Alt+3 jump between Textures, Animations & Toggles and Performance. Right-click an avatar in the Hierarchy for **Show switches and toggles**, **Check performance** and **Before you upload**, and right-click a part for **Edit textures in Avistry**. Right-click a texture for **Find parts using this texture**.
+- The avatar you pick is shared by every module and remembered after a restart. The avatar chip in the top bar switches avatar, follows your selection or selects the avatar in the Hierarchy. It picks the only avatar in the scene by itself, numbers avatars that share a name, stays as an icon in narrow windows and tells you to add the VRChat SDK when no avatars can be listed.
+- Click a texture, material, part or saved file name to select it, double-click to open or frame it, right-click for more. Edit in Textures buttons on Animations & Toggles material rows and checks, and on Performance texture rows, open the right part.
+- Search Avistry from Unity Search (Ctrl+K, then `av:`) for pages, lessons and your avatar's switches, or use **Tools > Avistry > Search**.
+- Animations & Toggles and Performance are greyed in the Tools menu when switched off in Modules.
+
+**Animations & Toggles**
+
+- Open it from `Tools/Avistry/Animations & Toggles`. Overview lists every switch, slider, pick-one set and menu item grouped by what it does, with the menu path, the material and the menu memory each one uses. A one-line header names the avatar and counts switches once. Rows say why Hide or Try is greyed out and when part of a switch is broken. "Runs by itself (not in the menu)" marks things Avistry does not put in the menu.
+- Tabs are Overview, Menu, Checks and Create. More options adds menu items and one collapsed card.
+- **Hide from menu** and **Bring back** work on switches and sliders. Avistry works on copies of your menu, value list and animator files, repoints the avatar to them under Undo and leaves your originals unchanged. Hiding every item in a folder takes the folder with it, and **Bring back all** is there for hidden ones.
+- Pick several switches with Ctrl or Shift click (or Select… in the tools menu) and hide or bring them back with one question and one Undo step.
+- **Remove completely…** shows a plan dialog first, then removes the menu item, its value and the animation layers only that switch uses, inside the copies. It never deletes assets or parts.
+- **Settings** on a row changes what a switch starts as, whether it is remembered between worlds and its menu name, on Avistry copies only.
+- **Try** plays an existing switch, slider or pick-one on your avatar without Play mode and puts everything back when you press Stop.
+- The **Materials** view shows which material properties animations change. **Fix sliders** repairs Poiyomi materials locked without the properties an animation needs.
+- The **Menu** tab shows every item with its icon. Rename (or use a suggested name for an unnamed item), Move up and Move down are always there; Set icon… and Move to folder are under More options. Your original menu files stay as they are, and it can be undone. An optional **Icon** picture can be set when you create a switch, and pictures over 256 px get a note.
+- **Checks** find broken menu items, full menu pages, missing animator references and a value list that is over the menu memory limit. They also find an animation that points at a part or shape key the avatar no longer has, a layer that starts at weight 0 so its switch never runs, a value with different types in the value list and the controller, a value the controller lacks, two menu items with the same name and a switch whose states animate nothing. A switch behind a layer at weight 0 stays yours instead of being filed under "Masked layers".
+- Checks offer a **Fix** where a safe repair exists: add a missing value to the value list or the controller, set a layer's weight to 1, remove a repeated value, remove a folder that has no page, or point an animation at the part you renamed. Each fix asks first, works on Avistry copies and can be undone with Ctrl+Z.
+- When the shared-slot bar in Checks turns orange, "See what uses them" lists the biggest users, and says that hiding a switch does not free its slots. A **Clean-up** list shows the Avistry copies in your project. It lists files and never deletes them.
+- **Create** has four numbered steps for a new switch or slider: show and hide parts, outfit pick-one set, colour slider, glow, shape slider, fade, colour switch from saved versions and size slider. It can record your edits, test them without changing assets, and writes Modular Avatar components when installed or Avistry's own copies when not. A new "hide or show" switch starts the way the part looks in the Scene, is named after the part and warns when the menu page already has an item with that name.
+- After Create makes a switch, **Try it** and **Show in Overview** let you see it work straight away.
+- Right-click a part in the Hierarchy and choose **Avistry > Make a switch for this**. With several parts, make one switch for all of them or one switch each, in one Undo step.
+- Results (hide, bring back, settings, create) show as a toast with an Undo button while that step is still the newest. The window follows the avatar you picked in another module and shows clear messages when no avatar is found or the module is switched off.
+- Other modules can open Checks on the exact row, even when several rows share a problem, or on the menu memory list.
+
+**Performance**
+
+- Open it from `Tools/Avistry/Performance`. It shows PC and Android rank, texture memory, animator cost, a rough runtime estimate and one card per problem that points to the tool that fixes it. Cards say when Avatar Optimizer, d4rk or Modular Avatar already handles a count at upload and lower their priority. It only reads your avatar.
+- Counts bounds size, particles, trails, line and trail renderers, cloth, physics colliders and rigidbodies. Contacts, VRChat constraints and PhysBone collision checks are counted correctly, so the rank no longer says Excellent when the avatar is really Poor.
+- **Android** follows VRChat's rules: lights, audio, cloth, colliders and rigidbodies show as removed on Android and no longer make it Very Poor, and Unity constraints are not counted there. A list shows materials that need a Quest shader and how much VRChat removes. Android is shown first when your project's build target is Android.
+- The **Aim for** choice (Good, Medium or Poor) lists exactly how much each count must drop, per platform, with a done tick. It also shows what changed since your first measurement, with a Reset button, and tooltips say how far each count is from the next rank.
+- A **Heaviest parts** list shows triangles, material slots, bones, extra slots, parts that are hidden now and the switch that shows them. Select buttons on rank rows and tips pick the lights, particle systems or PhysBones that cost you, and a list shows the most expensive PhysBones.
+- The **What if every texture were** menu shows texture memory at 2048, 1024 or 512 without changing any file, and says whether that meets your goal.
+- The menu memory card uses plain words and links to the list of what uses it. The Read/Write card can select the model files. Tool buttons wrap in narrow windows, and Open Modules opens the module list.
+
+**Before you upload**
+
+- Open it from `Tools/Avistry/Before you upload`. It gathers unsaved texture edits, broken switches and menus, a Very Poor rank and missing scripts into one list, with a button to each fix. It checks as soon as it opens, only reads your avatar and changes nothing. Warnings about your switches and menu sit under Worth fixing and jump to the matching check.
+- It treats the Android rank as something to fix first only in an Android project, says why a rank is low, counts materials that need a Quest shader and says when Animations & Toggles or Performance is switched off. A "Before you upload…" link also appears after saving a texture.
+- Its icon in the module switcher shows a cross while something needs fixing first.
+
+**Updates**
+
+- Open **Updates** (`Tools/Avistry/Updates…`, or Updates… in the module switcher) to pick Stable or Dev, read What's new, see a version list, and skip a version or stay on the one you have. Buttons name their version. Dev builds are named `X.Y.Z-dev.N` and show a DEV chip. Pre-releases such as this one are on the Dev channel.
+- Install updates from inside Unity. The download is checked against its published SHA-256, a backup is kept in `Library/Avistry/Backups/`, and you can go back. `vpm-manifest.json` is kept in step so VCC and ALCOM agree. Avistry refuses to replace a copy that comes from Git, a registry, a file, a junction or the Assets folder, and tells you how to update it instead.
+- If an update does not load after Unity reloads, Avistry offers to go back to the version you had.
+- Automatic installs are optional and off by default. Stable takes small fixes; Dev takes newer builds. A downgrade or a switch of channel always asks first.
+- **Add Avistry to VCC** hands the version list to VCC or ALCOM through a `vcc://` link. You confirm there; Avistry changes nothing in VCC itself.
+- The update check reads the public version list on the Avistry website instead of the GitHub API, so there is no rate limit. Update checks are still off until you turn them on. A failed check is not retried every time a window opens.
+- A What's new button on the update banner shows in the normal view too.
+
+**Textures: Pick and Limit**
+
+- Pick is one Part card with one part dropdown, one **Open a saved edit** menu and one-line banners. The tab strip is Pick, Recolour, Limit, Paint, Layers and Save, with badges and a single Next button.
+- The empty Pick tab offers the only avatar in the scene, asks which avatar when there are two to four, and lists the parts of the avatar picked in another module (up to six part buttons). It notes when the part you are editing is on a different avatar than the other modules show.
+- **Recent parts** lists parts per project, with Pin and Remove.
+- Copy settings, Check materials, Add a mask, Flatten decals, Make maps and Face shadow open as small cards in their home tab. Pick hints once when a texture has decals to flatten or a face that can get a face shadow map. Image-setting problems come before the fix, with **Fix all (N)** only for several.
+- The "New to Unity?" strip is now a one-line banner you can dismiss.
+- The Limit tab is one card with Click, Box and Lasso, a More menu, Everything and Nothing, a Refine menu and Paint selected. Ctrl+A, Ctrl+Shift+A, Ctrl+I and + / - work here.
+- **By bone…** picks the pieces that move with an arm, the head or any bone, with a weight slider and a live piece count. Add other side and Put it in the texture say why they are greyed out when you hover them.
+- **Add other side**: select the left glove once and one click also selects the matching piece or faces on the other side of the mirror plane.
+
+**Textures: Paint and Layers**
+
+- Paint has an always-visible tool row, a Painting on row and calm Colour and Brush cards. Brush list, shapes, saved brushes and palettes sit in two pop-up pickers. Mirror, Smooth joins, On the model, Spotlight, Lock alpha and Paint area are one strip. Spotlight and Mirror show only on the Paint tab and the Scene bar.
+- Painting on the model shows which layer your stroke lands on. A Layer row on the Scene bar switches layers or starts a new one, and the hint says when the next stroke will make a new layer.
+- Shift+click draws a straight line from the end of your last stroke, on the texture or on the model. Space-drag pans the texture view. Keys 1 to 0 set brush strength, and X swaps the two colours.
+- Layers has one **Add layer** menu and one **Layer ⋯** menu (also on every row and on right-click), and a calm layer list. Right-click a layer for rename, duplicate, delete, merge down, clip, limit to selected pieces, opacity and mask. Alt+click an eye to show only that layer, double-click a name to rename it, drag to reorder, and use Ctrl+D and Delete on the selected layer.
+- One collapsed settings card keeps Blend and Opacity in view. Limit, mask, clip and channels sit in a closed Mask and limit section.
+- Drop a picture from the Project window onto the texture to place it as a sticker where it lands. Ctrl+Z removes it.
+- The canvas toolbar is View, Compare and History. The status bar has a zoom menu (Fit, 100%), and in a narrow window the footer keeps the texture size and zoom. History is a pop-up with Undo and Redo. It shows step names in your language and survives a script reload.
+- The Scene view bar has three modes: Limit, Recolour and Paint. Paint shows the tool row, layer, colour, brush and size; Limit has a short tool row with a More menu; Recolour is scope and sliders with a link to the panel.
+- Layers you have not saved are kept in the project's Library folder while you work and offered back as **Recover** on the Pick tab ("Unsaved layers from <time> on <part>") if Unity crashes or closes. Switching to another part with unsaved layers offers **Keep as draft**, and Pick offers the draft back when you return to that part.
+- Press F1 for keyboard shortcuts. The sheet is updated, including Alt+1, Alt+2 and Alt+3.
+
+**Textures: Recolour and Save**
+
+- Recolour is one card with a scope choice (Everything, Pieces, Whole outfit, Match another material), one Notes row, a single Keep changes / Put it in the texture row and a closed Affects card under More options. A set of pieces is a colour group (New group, Which group), so it no longer clashes with Part.
+- **Whole outfit** recolours every material except skin and eyes (found by Poiyomi Skin lighting and by name). Skipped rows are tagged skin or eyes and can still be ticked.
+- **Save as colour version** keeps your recolour as its own material (`Name_ats`) and leaves the original materials untouched. The **Colour versions** list shows the original and every saved copy, with a Wear button to put one on the avatar. Ctrl+Z or the toast's Undo takes each step back. After saving, Create opens with a ready colour switch (one swap per material slot, starting on), asks before it replaces what you had started, and works with Modular Avatar too.
+- **Put it in the texture** turns a shader recolour into a layer, so a saved PNG carries it to Quest and to people who block custom shaders. It says when the match is only close.
+- Notes in Pick and Recolour appear when a menu item changes the material you are editing, and Save warns when a menu item swaps that material for another.
+- Save is one Save button with problems as one-line banners, a Saved card with Before you upload, Keep editing and a menu, and a closed More ways to save card for quality, drafts, style packs and extra maps (ambient occlusion, normal map, face shadow). After saving, **Change these layers** reopens the saved layers and **Use the original again** puts the original material back on your avatar. The save question says how much texture memory the new picture adds, and when the original stays in memory because other parts still use it.
+- Face shadow, Decals and Quick material show an **Unlock** button on a locked Poiyomi material instead of a note. In Face shadow, unlocking carries straight on to applying the map.
+- Reset recolour, Tint and saving now show an Undo button on their message.
+
+**Learning and languages**
+
+- Six new skill tree lessons cover Upload check, Performance rank, fixes, details, cost and deep checks. The Avatar setup tier goes from 8 to 14 lessons and the total from 65 to 71. Lessons tick off when you open a module, make or hide a switch, run the checks or measure your avatar, and Show me opens the right page.
+- Japanese, Korean and Simplified Chinese cover every new window, tooltip and lesson, and many existing labels were reworded to match (for example More options).
+- Avistry offers once to switch to Japanese, Korean or Simplified Chinese when Windows uses that language but Unity is in English.
+
+### Editor and performance
+
+- Every window opens in the calm view. One shared **More options** switch in each top bar shows every setting and tool. It replaces Simple/Advanced and Technical details, and help now lives in tooltips.
+- Toasts have an Undo button for actions you can undo, wait while the mouse is over them, and clicking one selects the file it names.
+- Messages that need no decision now show in the window instead of a popup: update results and problems, error reports (with Review report and Open Console), Find parts and the AI helper's details. Automatic update checks never open anything.
+- Delete layer, Clear paint and Delete layer mask no longer ask first. A message with Undo brings that exact edit back. Confirmations before saving, replacing files, changing materials, updating or anything Ctrl+Z cannot undo stay.
+- The window title shows "●" while layers are not saved and "(dev)" on a Dev build.
+- Show in Animations & Toggles and Fix in the texture notes open in the same window, unless another window already shows Animations & Toggles.
+- The support report now includes the channel, install source, VRChat SDK version and community tools. **Open GitHub issue** fills in the version, Unity version and channel.
+- The Settings menu has the Avistry version, Updates and versions…, What's new and Report a problem….
+- The promise changed: Avistry adds no runtime script or component of its own. The Textures module adds nothing to your avatar, and Animations & Toggles changes your avatar only through copies you asked for.
+- Less lag in the Scene view, while dragging the custom mirror plane, when switching tools and when reading bone and blend shape counts. The progress bar while Avistry finds the mirror plane, the console line after an update and repeated missing-translation and missing-UV warnings are gone (a missing UV channel shows once per part as a message).
+- The AI helper's "switched off" hint now points to Settings.
+- Website: Pre-releases and Dev builds appear in their own closed "Dev builds" group on the Download page. The latest version, download buttons and banners always show the newest stable release. The VPM listing keeps every published version.
+
+### Fixes
+
+- Fixed a merge preview freeing cached layers still in your edit, the Save tab hiding its Save button when its notes were folded, Finish recolour saving every asset instead of only the recoloured materials, "Start from selected pieces" switching itself off with no pieces selected, language switches not refreshing channel and UV notes, and duplicated layers getting an untranslated "copy" name.
+- Fixed exporting a style pack over an existing file, style pack materials missing the Poiyomi and lilToon clean-up a normal save does, the drafts list not refreshing, a false "transparent" note on lilToon Multi materials, and saving into an Avistry folder Unity had not imported yet.
+- Fixed mirror and symmetry missing pieces whose UVs cross the texture edge. The normal view now explains a custom or both-axes mirror.
+- Fixed hiding every item in a menu folder leaving an empty folder behind when the menu was already an Avistry copy, Bring back after a folder was hidden, hidden switches missing from the normal view, Use originals leaving the hidden flag, and Remove deleting a value that a Modular Avatar item uses.
+- Fixed Report a problem from windows other than Textures, and each Performance texture row being two links.
+- Fixed Keyboard shortcuts… in the gear menu jumping back to Textures.
+- Fixed Reset skill progress replacing the saved progress that Bring back restores when it is pressed twice.
+- Fixed the History list emptying after Unity reloads scripts: the steps now come back with your layers.
+- Fixed the AI helper's layer list for face-masked layers, moving a layer across a group, and its access level lasting beyond the Unity session.
+
+### Compatibility
+
+- Avistry runs in the Unity 2022.3 Editor. The avatar features need the VRChat SDK. Modular Avatar, Poiyomi, lilToon, VRCFury and Avatar Optimizer are optional.
+- This pre-release is on the Dev channel. VCC shows it only with "Show pre-release packages" on, and stable users stay on 0.3.0 until the next stable version.
+- Existing saved edits and drafts still open. Avistry's own copies of menu, value list and animator files are made next to your originals, which are never changed.
+
 ## [0.3.0] - 2026-11-25
 
 ### Highlights
@@ -283,6 +427,7 @@ First public release of Avistry.
 - Changing "Only recolour existing paint" now counts as an edit, and the "Switch effect on" button acts on the right
   material.
 
-[Unreleased]: https://github.com/avistry/avistry/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/avistry/avistry/compare/v0.4.0-beta.1...HEAD
+[0.4.0-beta.1]: https://github.com/avistry/avistry/compare/v0.3.0...v0.4.0-beta.1
 [0.3.0]: https://github.com/avistry/avistry/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/avistry/avistry/releases/tag/v0.2.0

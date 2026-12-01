@@ -28,6 +28,9 @@ async function send(payload) {
 }
 
 async function release(version) {
+  // Automatic Dev builds (-dev.N) are for testers who opted in and are never announced; named pre-releases (-beta.N, -rc.N) are.
+  if (/-dev\./.test(version)) { console.log(`${version} is a Dev build, so it is not announced.`); return; }
+  const pre = version.includes('-');
   const { name, subtitle } = releaseInfo(version);
   const here = path.dirname(fileURLToPath(import.meta.url));
   const section = execFileSync(process.execPath, [path.join(here, 'changelog-section.mjs'), version, 'CHANGELOG.md'], { encoding: 'utf8' });
@@ -59,16 +62,20 @@ async function release(version) {
   if (groups.length) parts.push('**What’s inside:** ' + groups.map((g) => `${g.title} (${g.n})`).join(' · '));
   const changed = counts('Changed'), fixed = counts('Fixed');
   if (!subtitle && (changed || fixed)) parts.push([changed && `${changed} changed`, fixed && `${fixed} fixed`].filter(Boolean).join(' · '));
-  parts.push(`[**Release notes**](${url}) · [**Add to VCC**](${site}download.html) · [**Every feature**](${site}features.html)`);
+  if (pre) parts.push(`[**Release notes and downloads**](${url}) · [**Every feature**](${site}features.html)`);
+  else parts.push(`[**Release notes**](${url}) · [**Add to VCC**](${site}download.html) · [**Every feature**](${site}features.html)`);
 
   let description = parts.join('\n\n');
   if (description.length > 4000) description = cut(description, 4000);
 
-  const embed = { title: name, url, description, color: 0xff6f91, timestamp: new Date().toISOString() };
+  const embed = { title: pre ? `${name} (Pre-release)` : name, url, description, color: pre ? 0xf5a623 : 0xff6f91, timestamp: new Date().toISOString() };
   const directory = `Website~/media/release/${version}`;
   const picture = ['share.jpg', 'banner.jpg'].find((file) => fs.existsSync(path.join(directory, file)));
   if (picture) embed.image = { url: `https://raw.githubusercontent.com/${repo}/${tag}/${directory}/${picture}` };
-  await send({ content: `**Avistry ${version} is out.** Update in VCC, or download it from the release page.`, embeds: [embed] });
+  const content = pre
+    ? `**Avistry ${version} pre-release is out.** It is a test build: turn on pre-release packages in VCC, or pick the Dev channel in Avistry → Updates.`
+    : `**Avistry ${version} is out.** Update in VCC, or download it from the release page.`;
+  await send({ content, embeds: [embed] });
 }
 
 async function commits() {

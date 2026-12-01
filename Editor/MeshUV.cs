@@ -153,8 +153,6 @@ namespace Avistry.Textures
             m.BuildIslands(posAll.ToArray(), partIdAll.ToArray());
             m.BuildEdges();
             m.RefreshPoseUsing(ref pose);
-            if (m.meshesMissingChannel.Count > 0)
-                Debug.LogWarning($"[Avistry] UV{uvChannel} is missing on {string.Join(", ", m.meshesMissingChannel)}; using UV0 for them.");
             return m;
         }
 
@@ -471,6 +469,34 @@ namespace Avistry.Textures
         Vector3 _poseKey;
         int _poseHash;
 
+        // Bones and blend shape counts are cached because SkinnedMeshRenderer.bones copies the array on every call.
+        internal static int s_hierarchyVersion;
+        [UnityEditor.InitializeOnLoadMethod]
+        static void HookHierarchyVersion() => UnityEditor.EditorApplication.hierarchyChanged += () => s_hierarchyVersion++;
+
+        sealed class BoneCache
+        {
+            public Mesh mesh;
+            public int version;
+            public Transform[] bones;
+            public int blendShapes;
+        }
+        readonly Dictionary<SkinnedMeshRenderer, BoneCache> _boneCache = new Dictionary<SkinnedMeshRenderer, BoneCache>();
+
+        BoneCache BonesOf(SkinnedMeshRenderer smr)
+        {
+            var sm = smr.sharedMesh;
+            if (!_boneCache.TryGetValue(smr, out var c)) _boneCache[smr] = c = new BoneCache { version = -1 };
+            if (c.version != s_hierarchyVersion || c.mesh != sm)
+            {
+                c.mesh = sm;
+                c.version = s_hierarchyVersion;
+                c.bones = smr.bones ?? Array.Empty<Transform>();
+                c.blendShapes = sm != null ? sm.blendShapeCount : 0;
+            }
+            return c;
+        }
+
         internal struct PoseSample
         {
             public Renderer renderer;
@@ -692,14 +718,14 @@ namespace Avistry.Textures
                     var root = smr.rootBone;
                     hc.Add(root);
                     if (root != null) AddPoseMatrix(ref hc, root.localToWorldMatrix);
-                    foreach (var bone in smr.bones ?? Array.Empty<Transform>())
+                    var cache = BonesOf(smr);
+                    foreach (var bone in cache.bones)
                     {
                         bool hasBone = bone != null;
                         hc.Add(hasBone);
                         if (hasBone) AddPoseMatrix(ref hc, bone.localToWorldMatrix);
                     }
-                    var sm = smr.sharedMesh;
-                    int bs = sm != null ? sm.blendShapeCount : 0;
+                    int bs = cache.blendShapes;
                     for (int k = 0; k < bs; k++) hc.Add(smr.GetBlendShapeWeight(k));
                 }
             }

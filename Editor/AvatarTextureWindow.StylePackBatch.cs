@@ -344,11 +344,8 @@ namespace Avistry.Textures
                             GUILayout.Label(entry.name ?? entry.sourceName ?? Loc.T("Part"), EditorStyles.boldLabel);
                             if (receipt.IssueCount > 0) GUILayout.Label(Loc.F("Layer issues ({0})", receipt.IssueCount), StudioGUI.Hint);
                             if (receipt.PaddingWarning != null) GUILayout.Label(receipt.PaddingWarning, StudioGUI.Hint);
-                            if (GUILayout.Button(Loc.T("Show saved edit"), EditorStyles.miniButton))
-                            {
-                                var edit = AssetDatabase.LoadAssetAtPath<TextureRecipe>(receipt.RecipePath);
-                                if (edit != null) { Selection.activeObject = edit; EditorGUIUtility.PingObject(edit); }
-                            }
+                            var edit = AssetDatabase.LoadAssetAtPath<TextureRecipe>(receipt.RecipePath);
+                            if (edit != null) StudioGUI.ObjectName(Loc.F("Saved edit: {0}", edit.name), edit, null, receipt.RecipePath);
                         }
                     }
                 }

@@ -284,6 +284,13 @@ namespace Avistry.Textures
             {
                 string n = SourceShader(m.shader).name;
                 bool transparent = n.Contains("Transparent"), cutout = n.Contains("Cutout");
+                if (n.Contains("Multi"))
+                {
+                    if (!m.HasProperty("_TransparentMode")) return null;
+                    int tm = Mathf.RoundToInt(m.GetFloat("_TransparentMode"));
+                    transparent = tm >= 2;
+                    cutout = tm == 1;
+                }
                 if (hasTransparency && !transparent && !cutout)
                     return Loc.T("The texture has see-through areas, but the Rendering Mode (描画モード) is Opaque, so they show solid. Switch it to Cutout or Transparent in the lilToon material if they should be see-through.");
                 if (!hasTransparency && transparent)

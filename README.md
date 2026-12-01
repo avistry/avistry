@@ -245,12 +245,18 @@ Nothing is written until you save. Ctrl+Z undoes every edit, and closing with un
 
 ## Safety and trust
 
-- All the code is here, under the [MIT license](LICENSE). It is editor-only: nothing goes into your upload or runs in
-  VRChat.
+- All the code is here, under the [MIT license](LICENSE). It is editor-only: Avistry adds no runtime script or component to your upload, and
+  nothing of it runs in VRChat. The Textures module adds nothing to your avatar; Animations & Toggles changes your
+  avatar only through copies you asked for.
 - Each download has a SHA-256 checksum in `SHA256SUMS.txt`. Compare it with
   `Get-FileHash <file> -Algorithm SHA256` in PowerShell. The release notes link to VirusTotal results when available.
-- No telemetry. The only network call is an optional update check (Help › Check for updates automatically). It is off
-  until you turn it on, asks GitHub's public API once a day for the latest version and sends nothing about you.
+- No telemetry. The only network use is the optional updater (Tools › Avistry › Updates…). It is off until you turn it
+  on and sends plain requests with no cookies, ids or project data. It reads the public version list at
+  `avistry.github.io/avistry/releases.json` and downloads only from `github.com/avistry/avistry/releases/download/`. Every
+  download is checked against its published SHA-256, the old version is kept as a backup so you can go back, and Avistry
+  never installs in Play mode or with unsaved edits. It replaces only `Packages/com.avistry.toolkit`; it refuses copies
+  that come from Git, a registry, a local folder or the Assets folder, and it never changes VCC or ALCOM settings
+  ("Add Avistry to VCC" only opens a link you confirm there). Automatic installs are a separate opt-in.
 - Back up your project before trying any new tool, this one included.
 
 <details>
