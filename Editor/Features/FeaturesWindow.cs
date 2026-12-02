@@ -180,12 +180,9 @@ namespace Avistry.Textures
             if (focus == "slots") { _tab = (int)Tab.Checks; _slotsOpen = true; _navFocus = null; return; }
             if (focus.StartsWith("check:", StringComparison.Ordinal))
             {
-                string code = focus.Substring(6);
-                _checkIndex = 0;
-                int hash = code.IndexOf('#');
-                if (hash >= 0) { int.TryParse(code.Substring(hash + 1), out _checkIndex); code = code.Substring(0, hash); }
-                if (code.StartsWith("features.", StringComparison.Ordinal)) code = code.Substring(9);
-                _tab = (int)Tab.Checks; _navFocus = null; _checkFocus = code.Length > 0 ? code : null; _checkScroll = _checkFocus != null;
+                bool parsed = FindingAddress.TryParse(focus, out string code, out int nth);
+                _checkIndex = parsed ? nth : 0;
+                _tab = (int)Tab.Checks; _navFocus = null; _checkFocus = parsed ? code : null; _checkScroll = _checkFocus != null;
                 return;
             }
             var f = _graph?.features.FirstOrDefault(x => x.id == focus);

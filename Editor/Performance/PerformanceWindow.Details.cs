@@ -128,6 +128,15 @@ namespace Avistry.Textures
                 int cap = WhatIfCaps[i];
                 menu.AddItem(new GUIContent(root + names[i]), cap == _whatIfCap, () => { _whatIfCap = cap; Repaint(); });
             }
+            // Unlike lowering Max Size, this caps only the uploaded copy, so textures other avatars share stay as they are.
+            if (_whatIfCap > 0 && CommunityTools.IsReady(CommunityTools.Aao))
+            {
+                int upload = _whatIfCap;
+                var avatar = _root;
+                ToolSetup.AddMaxTextureSize(avatar, upload, true, out string code, out string why);
+                StudioGUI.AddItem(menu, Loc.F("Cap at upload instead ({0})", CommunityTools.NameOf(CommunityTools.Aao)) + "…", code == "planned", why,
+                    () => EditorApplication.delayCall += () => CapAtUpload(avatar, upload));
+            }
         }
 
         // Read-only: shows what texture memory would be if every Max Size were lowered. Applying stays manual.
@@ -324,7 +333,8 @@ namespace Avistry.Textures
                 }
                 else
                 {
-                    Chip(Pad(c[3]), _report.RankOf(m, true), PerfLimits.Format(m, _report.Value(m, true)));
+                    Chip(Pad(c[3]), _report.RankOf(m, true), PerfLimits.Format(m, _report.Value(m, true)),
+                        PerfAndroid.KeptByQuestTools(_report, m) ? Loc.T("After VRCQuestTools: counts only what its converter keeps when you upload for Android.") : null);
                     GUI.Label(c[4], PerfLimits.LimitsText(m, true), s_cell);
                 }
             }

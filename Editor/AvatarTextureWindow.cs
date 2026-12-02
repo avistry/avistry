@@ -692,6 +692,9 @@ namespace Avistry.Textures
         {
             var e = Event.current;
             var shell = Shell;
+            float agentH = HelperBar.Height(position.width);
+            var content = new Rect(0, 21f + agentH, position.width, position.height - 21f - agentH);
+            HelperBar.BlockInput(content, AgentToast);
             shell.HandleNavInput(e);
             if (e.type == EventType.Layout) _drawEditorActivity = _editorActivity;
             if (e.type == EventType.Layout && ((_renderer == null && _material != null) ||
@@ -712,9 +715,12 @@ namespace Avistry.Textures
             shell.DrawBar(new Rect(0, 0, barW, toolbarH));
             ModuleBar.DrawRight(toolbar, shell);
             ShowShortcutsIfQueued();
+            HelperBar.Draw(new Rect(0, toolbarH, position.width, agentH), this, AgentToast);
+            float top = content.y;
             if (!shell.ShowingTextures)
             {
-                shell.DrawBody(new Rect(0, toolbarH, position.width, position.height - toolbarH));
+                shell.DrawBody(content);
+                AgentBar.DrawCover(content);
                 return;
             }
 
@@ -726,36 +732,37 @@ namespace Avistry.Textures
             LearnToastInput(e);
             LearnPulse.Latch();
 
-            float bodyH = position.height - toolbarH;
+            float bodyH = position.height - top;
             Rect canvas, panel, splitter;
             bool sideBySide = position.width >= MinPanelWidth + MinCanvasWidth;
             if (sideBySide)
             {
                 float pw = Mathf.Clamp(_panelWidth, MinPanelWidth, position.width - MinCanvasWidth);
-                canvas = new Rect(0, toolbarH, position.width - pw, bodyH);
-                panel = new Rect(canvas.xMax + 1, toolbarH, pw - 1, bodyH);
-                splitter = new Rect(canvas.xMax - 3, toolbarH, 7, bodyH);
+                canvas = new Rect(0, top, position.width - pw, bodyH);
+                panel = new Rect(canvas.xMax + 1, top, pw - 1, bodyH);
+                splitter = new Rect(canvas.xMax - 3, top, 7, bodyH);
             }
             else
             {
                 float h = Mathf.Clamp(bodyH * _canvasHeightFraction, 140f, Mathf.Max(140f, bodyH - 160f));
-                canvas = new Rect(0, toolbarH, position.width, h);
+                canvas = new Rect(0, top, position.width, h);
                 panel = new Rect(0, canvas.yMax + 1, position.width, bodyH - h - 1);
                 splitter = new Rect(0, canvas.yMax - 3, position.width, 7);
             }
 
             DrawToolbar(new Rect(barW, 0, Mathf.Max(0f, position.width - barW - rightW), toolbarH));
-            HandleSplitter(splitter, sideBySide, toolbarH, bodyH);
+            HandleSplitter(splitter, sideBySide, top, bodyH);
             DrawCanvas(canvas);
             if (e.type == EventType.Repaint)
             {
-                var line = sideBySide ? new Rect(canvas.xMax, toolbarH, 1, bodyH) : new Rect(0, canvas.yMax, position.width, 1);
+                var line = sideBySide ? new Rect(canvas.xMax, top, 1, bodyH) : new Rect(0, canvas.yMax, position.width, 1);
                 EditorGUI.DrawRect(line, GUIUtility.hotControl == _splitterId && _splitterId != 0 ? StudioGUI.Accent : StudioGUI.HeaderLine);
             }
 
             DrawPanelArea(panel);
             DrawLearnToast(canvas);
             LearnPoll();
+            AgentBar.DrawCover(content);
         }
 
         void SetPanelWidth(float w) => _panelWidth = Mathf.Clamp(w, MinPanelWidth, Mathf.Max(MinPanelWidth, position.width - MinCanvasWidth));
@@ -1649,7 +1656,8 @@ namespace Avistry.Textures
 
         void CaptureLayerLimitSelection(Layer layer, bool faces, bool invert)
         {
-            if (layer is MixedMergeLayer) { Toast(Loc.T("Separate the merged layer to change its original settings."), MessageType.Info, 4f); return; }
+            string settingsProblem = LayerSettingsProblem(layer);
+            if (settingsProblem != null) { Toast(settingsProblem, MessageType.Info, 4f); return; }
             var mode = faces ? MaskMode.SelectedFaces : MaskMode.SelectedIslands;
             if (TryPlanLayerLimit(layer, mode, invert, true, out var apply))
                 CommitLayerLimit(layer, apply, "Set layer mask");

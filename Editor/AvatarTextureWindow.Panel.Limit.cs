@@ -28,7 +28,7 @@ namespace Avistry.Textures
             if (limitTarget != null)
                 selected = faces ? (HasSelectionForLayerLimit(true) ? _selectedFaces.Count : 0) : _selection.Count(IsCurrentPiece);
             string summary = faces ? Loc.F("{0} of {1} faces", selected, _uv.TriangleCount) : Loc.F("{0} of {1} pieces", selected, _uv.islandCount);
-            StudioGUI.Card(ref _openSelectionTools, faces ? Loc.T("Limit to faces") : Loc.T("Limit to pieces"), summary, "island", null, true);
+            StudioGUI.Card(ref _openSelectionTools, faces ? Loc.T("Limit to faces") : Loc.T("Limit to pieces"), summary, "island", (System.Action<GenericMenu>)FillHandsOffSelectionMenu, true);
             Action handoff = null;
             if (_openSelectionTools)
             {

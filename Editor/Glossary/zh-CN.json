@@ -4219,7 +4219,7 @@
   },
   {
    "id": "Add",
-   "text": "相加"
+   "text": "添加"
   },
   {
    "id": "Add / remove pieces",
@@ -17130,8 +17130,8 @@
    "text": "在 纹理 中编辑"
   },
   {
-   "id": "Edits copies, never your originals",
-   "text": "只编辑副本，绝不动你的原文件"
+   "id": "Changes your avatar only when you press a button",
+   "text": "仅在你按下按钮时才更改你的虚拟形象"
   },
   {
    "id": "Edits saved with newer layer types may not open in {0}. Your PNGs and materials are fine.",
@@ -21958,8 +21958,8 @@
    "text": "动态"
   },
   {
-   "id": "Edits copies",
-   "text": "编辑副本"
+   "id": "Changes on your click",
+   "text": "仅在你点击时更改"
   },
   {
    "id": "Fix first",
@@ -22264,6 +22264,1238 @@
   {
    "id": "Paint selected ({0})",
    "text": "绘制选区 ({0})"
+  },
+  {
+   "id": "  ·  {0} at upload (estimate)",
+   "text": "  ·  上传时 {0}（估算）"
+  },
+  {
+   "id": "  ·  about {0} at upload",
+   "text": "  ·  上传时约 {0}"
+  },
+  {
+   "id": "'{0}' is in the scene but switched off. Switch it on, then try again.",
+   "text": "“{0}”在场景中，但已关闭。请先打开它，然后重试。"
+  },
+  {
+   "id": "'{0}' moves the shape key '{1}', which Modular Avatar deletes at upload, so it will do nothing in VRChat.",
+   "text": "“{0}”会移动形态键“{1}”，而 Modular Avatar 会在上传时删除这个形态键，所以它在 VRChat 中不会有任何效果。"
+  },
+  {
+   "id": "‘{0}’ style applied. Ctrl+Z undoes it.",
+   "text": "已应用“{0}”样式。Ctrl+Z 可撤销。"
+  },
+  {
+   "id": "{0}",
+   "text": "{0}"
+  },
+  {
+   "id": "{0} adds about {1} at upload.",
+   "text": "{0} 在上传时会增加约 {1}。"
+  },
+  {
+   "id": "{0} already has a Play tester: {1}. Keep one.",
+   "text": "场景 {0} 里已经有一个 Play 测试工具：{1}。请只保留一个。"
+  },
+  {
+   "id": "{0} and {1}",
+   "text": "{0} 和 {1}"
+  },
+  {
+   "id": "{0} and {1} do the same work at upload; use one.",
+   "text": "{0} 和 {1} 在上传时做的是同样的事；请只用一个。"
+  },
+  {
+   "id": "{0} At upload: {1} {2} Each change is one Ctrl+Z step and nothing is written to files. This lasts until Unity closes.",
+   "text": "{0} 上传时：{1} {2} 每项更改都是一步 Ctrl+Z，不会写入任何文件。此设置会持续到 Unity 关闭。"
+  },
+  {
+   "id": "{0} cannot be set to {1}.",
+   "text": "{0} 不能设为 {1}。"
+  },
+  {
+   "id": "{0} could not be changed in this version.",
+   "text": "在此版本中无法更改 {0}。"
+  },
+  {
+   "id": "{0} has no mesh to flip.",
+   "text": "{0} 没有可翻转的网格。"
+  },
+  {
+   "id": "{0} has no setting {1} in this version.",
+   "text": "{0} 在此版本中没有设置 {1}。"
+  },
+  {
+   "id": "{0} has no shape key {1}.",
+   "text": "{0} 没有形态键 {1}。"
+  },
+  {
+   "id": "{0} is already on {1}.",
+   "text": "{0} 已经在 {1} 上了。"
+  },
+  {
+   "id": "{0} is already on this avatar.",
+   "text": "{0} 已经在这个头像上了。"
+  },
+  {
+   "id": "{0} is already on this avatar. Two of them stop the upload.",
+   "text": "{0} 已经在这个头像上了。有两个会导致无法上传。"
+  },
+  {
+   "id": "{0} is not a Bone Proxy attachment mode.",
+   "text": "{0} 不是 Bone Proxy 的附加模式。"
+  },
+  {
+   "id": "{0} is not a component Avistry may add.",
+   "text": "{0} 不是 Avistry 可以添加的组件。"
+  },
+  {
+   "id": "{0} is not a component Avistry may change.",
+   "text": "{0} 不是 Avistry 可以更改的组件。"
+  },
+  {
+   "id": "{0} is not a component Avistry may remove.",
+   "text": "{0} 不是 Avistry 可以移除的组件。"
+  },
+  {
+   "id": "{0} is not a part Merge Skinned Mesh can merge.",
+   "text": "{0} 不是 Merge Skinned Mesh 可以合并的部位。"
+  },
+  {
+   "id": "{0} is not a Play tester.",
+   "text": "{0} 不是 Play 测试工具。"
+  },
+  {
+   "id": "{0} is not a size Max Texture Size offers.",
+   "text": "{0} 不是 Max Texture Size 提供的尺寸。"
+  },
+  {
+   "id": "{0} is not a sync type: use Bool, Int, Float or NotSynced.",
+   "text": "{0} 不是同步类型：请使用 Bool、Int、Float 或 NotSynced。"
+  },
+  {
+   "id": "{0} is not a tolerance Remove Mesh By BlendShape accepts.",
+   "text": "{0} 不是 Remove Mesh By BlendShape 接受的容差值。"
+  },
+  {
+   "id": "{0} is not a VRCFury feature Avistry may add.",
+   "text": "{0} 不是 Avistry 可以添加的 VRCFury 功能。"
+  },
+  {
+   "id": "{0} is not ready in this project.",
+   "text": "{0} 在此项目中尚未就绪。"
+  },
+  {
+   "id": "{0} is on this avatar, but its {1} switch is off.",
+   "text": "{0} 在这个头像上，但它的 {1} 开关是关闭的。"
+  },
+  {
+   "id": "{0} is selected first, because the tool needs it selected.",
+   "text": "会先选中 {0}，因为该工具需要先选中它。"
+  },
+  {
+   "id": "{0} is set to optimise every upload, so adding {1} would run both.",
+   "text": "{0} 已设为每次上传都进行优化，所以再添加 {1} 会让两者都运行。"
+  },
+  {
+   "id": "{0} Modular Avatar switches will be missing.",
+   "text": "将缺少 {0} 个 Modular Avatar 开关。"
+  },
+  {
+   "id": "{0} needs {1} on {2}. Remove {0} first.",
+   "text": "{0} 需要 {2} 上有 {1}。请先移除 {0}。"
+  },
+  {
+   "id": "{0} of {1} found, {2} on this avatar",
+   "text": "找到 {0}/{1}，其中 {2} 个在这个头像上"
+  },
+  {
+   "id": "{0} on Android after VRCQuestTools",
+   "text": "经 VRCQuestTools 处理后在 Android 上的 {0}"
+  },
+  {
+   "id": "{0} steps",
+   "text": "{0} 步"
+  },
+  {
+   "id": "{0} unlocked Poiyomi materials are swapped in only by your {1} animations. Poiyomi does not lock them at upload, so they will show pink. Lock them in the Poiyomi inspector first.",
+   "text": "有 {0} 个未锁定的 Poiyomi 材质只会被你的 {1} 动画换入。Poiyomi 不会在上传时锁定它们，所以它们会显示为粉色。请先在 Poiyomi Inspector 中锁定它们。"
+  },
+  {
+   "id": "{0}: {1}",
+   "text": "{0}：{1}"
+  },
+  {
+   "id": "{0}: {1} → about {2} at upload ({3} cap {4})",
+   "text": "{0}：{1} → 上传时约 {2}（{3} 限制为 {4}）"
+  },
+  {
+   "id": "1 Modular Avatar switch will be missing.",
+   "text": "将缺少 1 个 Modular Avatar 开关。"
+  },
+  {
+   "id": "A Modular Avatar Shape Changer is set to delete this shape key, so the animation cannot move it. Select it to check the Shape Changer.",
+   "text": "有一个 Modular Avatar Shape Changer 被设为删除这个形态键，所以动画无法移动它。请选中它来检查 Shape Changer。"
+  },
+  {
+   "id": "A tool that does not load often causes missing scripts.",
+   "text": "工具未能加载，常常会导致缺失脚本。"
+  },
+  {
+   "id": "A VRCFury toggle uses a value that is already in the list, so it is counted once.",
+   "text": "有一个 VRCFury 开关使用的值已在列表中，所以只计一次。"
+  },
+  {
+   "id": "Add {0} and play",
+   "text": "添加 {0} 并进入 Play 模式"
+  },
+  {
+   "id": "Added {0} as '{1}'. Delete it to remove it.",
+   "text": "已将 {0} 添加为“{1}”。删除它即可移除。"
+  },
+  {
+   "id": "Added {0} to {1}.",
+   "text": "已将 {0} 添加到 {1}。"
+  },
+  {
+   "id": "Added {0} to the scene {1}. Press Play to try your avatar; Ctrl+Z removes it.",
+   "text": "已将 {0} 添加到场景 {1}。按 Play 即可试玩你的头像；Ctrl+Z 可移除它。"
+  },
+  {
+   "id": "Added {0} with Merge Skinned Mesh to {1}.",
+   "text": "已用 Merge Skinned Mesh 将 {0} 添加到 {1}。"
+  },
+  {
+   "id": "Added Bone Proxy to {0}.",
+   "text": "已将 Bone Proxy 添加到 {0}。"
+  },
+  {
+   "id": "Added Material Swap to {0}.",
+   "text": "已将 Material Swap 添加到 {0}。"
+  },
+  {
+   "id": "Added Max Texture Size ({0}) to {1}.",
+   "text": "已将 Max Texture Size（{0}）添加到 {1}。"
+  },
+  {
+   "id": "Added Merge Armature to {0}.",
+   "text": "已将 Merge Armature 添加到 {0}。"
+  },
+  {
+   "id": "Added Mesh Flipper to {0}.",
+   "text": "已将 Mesh Flipper 添加到 {0}。"
+  },
+  {
+   "id": "Added Parameters to {0}.",
+   "text": "已将 Parameters 添加到 {0}。"
+  },
+  {
+   "id": "Added Remove Mesh By BlendShape to {0}.",
+   "text": "已将 Remove Mesh By BlendShape 添加到 {0}。"
+  },
+  {
+   "id": "Added Shape Changer to {0}.",
+   "text": "已将 Shape Changer 添加到 {0}。"
+  },
+  {
+   "id": "Added VRCFury's {0} to {1}.",
+   "text": "已将 VRCFury 的 {0} 添加到 {1}。"
+  },
+  {
+   "id": "Adds {0} as a new object {1} at the top of the scene {2}, outside your avatar. It only does something in Play mode. Ctrl+Z removes it.",
+   "text": "将 {0} 作为新对象 {1} 添加到场景 {2} 的顶部，位于你的头像之外。它只在 Play 模式中起作用。Ctrl+Z 可移除。"
+  },
+  {
+   "id": "Adds {0} from {1} to {2}.",
+   "text": "将 {1} 中的 {0} 添加到 {2}。"
+  },
+  {
+   "id": "Adds {0} to the avatar root, after you confirm. It does this work when you upload; the component itself is not uploaded.",
+   "text": "在你确认后，将 {0} 添加到头像根对象。它在上传时完成工作；组件本身不会被上传。"
+  },
+  {
+   "id": "Adds {0} with its Standard preset to {1}. It merges parts and animator layers at upload.",
+   "text": "用标准预设将 {0} 添加到 {1}。它会在上传时合并部位和 animator 图层。"
+  },
+  {
+   "id": "Adds {0}'s Bone Proxy to {1}. At upload, on a copy, it moves under the {2} bone. Your scene keeps it where it is.",
+   "text": "将 {0} 的 Bone Proxy 添加到 {1}。上传时，会在副本上把它移到 {2} 骨骼下。你的场景保持原样。"
+  },
+  {
+   "id": "Adds {0}'s Material Swap to {1} with {2} swap(s). VRCQuestTools uses it for the parts under {1} when it converts the avatar for Quest. Your materials stay as they are.",
+   "text": "将 {0} 的 Material Swap 添加到 {1}，包含 {2} 组替换。VRCQuestTools 在为 Quest 转换头像时，会对 {1} 下的部位使用它。你的材质保持原样。"
+  },
+  {
+   "id": "Adds {0}'s Max Texture Size to {1}. At upload, textures larger than {2} are made {2}; your files stay as they are.",
+   "text": "将 {0} 的 Max Texture Size 添加到 {1}。上传时，大于 {2} 的贴图会被缩为 {2}；你的文件保持原样。"
+  },
+  {
+   "id": "Adds {0}'s Merge Armature to {1}. At upload, on a copy, its bones merge into {2}. Your scene keeps both armatures.",
+   "text": "将 {0} 的 Merge Armature 添加到 {1}。上传时，会在副本上把它的骨骼合并到 {2}。你的场景会保留两套骨架。"
+  },
+  {
+   "id": "Adds {0}'s Mesh Flipper to {1}. At upload, on a copy, its polygons are {2}. The part in your scene stays as it is.",
+   "text": "将 {0} 的 Mesh Flipper 添加到 {1}。上传时，会在副本上让它的多边形{2}。场景中的部位保持原样。"
+  },
+  {
+   "id": "Adds {0}'s Parameters to {1} with {2} parameter(s). At upload, on a copy, they are added to the avatar's parameter list.",
+   "text": "将 {0} 的 Parameters 添加到 {1}，包含 {2} 个参数。上传时，会在副本上把它们添加到头像的参数列表中。"
+  },
+  {
+   "id": "Adds {0}'s Remove Mesh By BlendShape to {1}. At upload, on a copy, it removes the polygons that {2} move. The part in your scene keeps them.",
+   "text": "将 {0} 的 Remove Mesh By BlendShape 添加到 {1}。上传时，会在副本上移除 {2} 所移动的多边形。场景中的部位会保留它们。"
+  },
+  {
+   "id": "Adds {0}'s Shape Changer to {1}. While {1} is switched on, the polygons that {2} move on {3} are removed at upload, on a copy.",
+   "text": "将 {0} 的 Shape Changer 添加到 {1}。{1} 处于开启状态时，{3} 上被 {2} 移动的多边形会在上传时从副本中移除。"
+  },
+  {
+   "id": "Adds {0}'s Trace and Optimize to {1}. It merges parts and trims unused objects at upload.",
+   "text": "将 {0} 的 Trace and Optimize 添加到 {1}。它会在上传时合并部位并清理未使用的对象。"
+  },
+  {
+   "id": "Adds a new object {0} to {1} with {2}'s Merge Skinned Mesh. At upload, on a copy, it merges {3} parts into one. Your parts stay as they are.",
+   "text": "用 {2} 的 Merge Skinned Mesh 向 {1} 添加新对象 {0}。上传时，会在副本上把 {3} 个部位合并为一个。你的部位保持原样。"
+  },
+  {
+   "id": "Adds VRCFury's {0} to {1}. At upload, on a copy, every part takes its lighting from the chest bone.",
+   "text": "将 VRCFury 的 {0} 添加到 {1}。上传时，会在副本上让每个部位都从胸部骨骼获取光照。"
+  },
+  {
+   "id": "Adds VRCFury's {0} to {1}. At upload, on a copy, it moves under the head so you can see it in first person.",
+   "text": "将 VRCFury 的 {0} 添加到 {1}。上传时，会在副本上把它移到头部下方，让你在第一人称视角中能看到它。"
+  },
+  {
+   "id": "Adds VRCQuestTools' Avatar Converter Settings to {0}. On each Android upload, on a copy: {1} {2} PC uploads, your scene and your files stay as they are. Ctrl+Z removes the component.",
+   "text": "将 VRCQuestTools 的 Avatar Converter Settings 添加到 {0}。每次 Android 上传时，在副本上：{1} {2} PC 上传、你的场景和你的文件保持原样。Ctrl+Z 可移除该组件。"
+  },
+  {
+   "id": "After VRCQuestTools: counts only what its converter keeps when you upload for Android.",
+   "text": "经 VRCQuestTools 处理后：只统计你为 Android 上传时它的转换器保留下来的内容。"
+  },
+  {
+   "id": "AI",
+   "text": "AI"
+  },
+  {
+   "id": "AI helper · waiting while you edit",
+   "text": "AI 助手 · 你编辑时暂停等待"
+  },
+  {
+   "id": "AI helper is working",
+   "text": "AI 助手正在工作"
+  },
+  {
+   "id": "Already in Play mode.",
+   "text": "已经在 Play 模式中。"
+  },
+  {
+   "id": "An estimate: Modular Avatar and VRCFury add these values when you upload. Remove switches you do not need before you upload.",
+   "text": "这是估算值：Modular Avatar 和 VRCFury 会在上传时加入这些值。上传前请移除不需要的开关。"
+  },
+  {
+   "id": "An unlocked Poiyomi material is swapped in only by your {0} animations. Poiyomi does not lock it at upload, so it will show pink. Lock it in the Poiyomi inspector first.",
+   "text": "有一个未锁定的 Poiyomi 材质只会被你的 {0} 动画换入。Poiyomi 不会在上传时锁定它，所以它会显示为粉色。请先在 Poiyomi Inspector 中锁定它。"
+  },
+  {
+   "id": "Android after VRCQuestTools",
+   "text": "经 VRCQuestTools 处理后的 Android"
+  },
+  {
+   "id": "Asks you first: save a new PNG, make maps, see a picture of your texture, and change the avatar's own menu, switches and helper notes (once per avatar until Unity closes).",
+   "text": "会先询问你：保存新的 PNG、生成贴图、查看你的贴图截图，以及更改头像自己的菜单、开关和助手备注（每个头像询问一次，直到 Unity 关闭）。"
+  },
+  {
+   "id": "At upload",
+   "text": "上传时"
+  },
+  {
+   "id": "At upload the avatar may use about {0} of {1} menu memory slots, counting the values from {2}. VRChat only syncs {1}.",
+   "text": "上传时，头像可能会使用 {1} 个菜单内存槽位中的约 {0} 个，其中包含来自 {2} 的值。VRChat 只同步 {1} 个。"
+  },
+  {
+   "id": "At upload, on a copy, when building for Android: picks the platform first, then converts the avatar for Quest just before Avatar Optimizer runs.",
+   "text": "上传时，在副本上，为 Android 构建时：先选择平台，然后在 Avatar Optimizer 运行前把头像转换为 Quest 版本。"
+  },
+  {
+   "id": "At upload, on a copy: builds its {0} component(s) into switches, menus and parameters. Your avatar in the scene is not changed.",
+   "text": "上传时，在副本上：把它的 {0} 个组件构建为开关、菜单和参数。场景中的头像不会改变。"
+  },
+  {
+   "id": "At upload, on a copy: merges its {0} component(s) into the avatar's menu, animator and armature. Your avatar in the scene is not changed.",
+   "text": "上传时，在副本上：把它的 {0} 个组件合并进头像的菜单、animator 和骨架。场景中的头像不会改变。"
+  },
+  {
+   "id": "At upload, on a copy: optimises this avatar with its default settings, because its setting to optimise every upload is on.",
+   "text": "上传时，在副本上：用默认设置优化这个头像，因为它的“每次上传都优化”设置已开启。"
+  },
+  {
+   "id": "At upload: locks {0} unlocked Poiyomi material(s), plus any your base animation layers swap in. The material files stay locked afterwards.",
+   "text": "上传时：锁定 {0} 个未锁定的 Poiyomi 材质，以及你的基础动画图层换入的所有材质。材质文件之后会保持锁定。"
+  },
+  {
+   "id": "At upload: locks any unlocked Poiyomi material. Every one on this avatar is already locked.",
+   "text": "上传时：锁定所有未锁定的 Poiyomi 材质。这个头像上的材质已全部锁定。"
+  },
+  {
+   "id": "At upload: removes the tools' editor-only components, so none of them is uploaded. Their results stay.",
+   "text": "上传时：移除这些工具仅限编辑器的组件，所以它们都不会被上传。它们的效果会保留。"
+  },
+  {
+   "id": "Avatar Optimizer and d4rk Avatar Optimizer are both on this avatar. They do the same work at upload; keep one.",
+   "text": "Avatar Optimizer 和 d4rk Avatar Optimizer 都在这个头像上。它们在上传时做的是同样的事；请只保留一个。"
+  },
+  {
+   "id": "Avatar Optimizer caps this at {0} when you upload.",
+   "text": "上传时 Avatar Optimizer 会把它限制在 {0}。"
+  },
+  {
+   "id": "Avatar Optimizer is on this avatar, and d4rk Avatar Optimizer is set to optimise every upload. They do the same work; keep one.",
+   "text": "Avatar Optimizer 在这个头像上，而且 d4rk Avatar Optimizer 被设为每次上传都进行优化。它们做的是同样的事；请只保留一个。"
+  },
+  {
+   "id": "Avistry adds {0} as a new object at the top of the scene {1}, outside your avatar. To remove it later, delete that object.",
+   "text": "Avistry 会将 {0} 作为新对象添加到场景 {1} 的顶部，位于你的头像之外。之后要移除它，删除该对象即可。"
+  },
+  {
+   "id": "Avistry does not change this. Mixed settings can make a part keep its last look after you turn a switch off.",
+   "text": "Avistry 不会改动这一项。设置混用可能会让部位在你关闭开关后仍保持上一次的外观。"
+  },
+  {
+   "id": "Avistry has only checked this with Modular Avatar {0}.",
+   "text": "Avistry 只用 Modular Avatar {0} 检查过这一项。"
+  },
+  {
+   "id": "Avistry keeps its own working copies of {0}'s menu, parameters and controller next to the originals, and uses them instead. New switches, the helper's notes and dreamed images go in Assets/Avistry/{1}. Every change is still one Ctrl+Z step, and the avatar menu's Avistry copies › Go back to my original files undoes the swap. This lasts until Unity closes.",
+   "text": "Avistry 会在原文件旁保留 {0} 的菜单、参数和控制器的自有工作副本，并改用这些副本。新开关、助手的备注和 AI 生成的图像会放在 Assets/Avistry/{1}。每项更改仍是一步 Ctrl+Z，头像菜单中的 Avistry 副本 › 回到我的原文件 可撤销这次替换。此设置会持续到 Unity 关闭。"
+  },
+  {
+   "id": "Avistry only removes components from objects in the scene, not from prefab files.",
+   "text": "Avistry 只会移除场景中对象上的组件，不会移除预制体文件中的组件。"
+  },
+  {
+   "id": "Bakes ambient occlusion (soft shading from the model) into a new image next to the texture and adds it on top as a Multiply layer. Ctrl+Z removes the layer. The new image stays as a new file.",
+   "text": "把环境光遮蔽（模型产生的柔和阴影）烘焙成贴图旁的新图像，并以正片叠底图层叠加在最上面。Ctrl+Z 可移除该图层。新图像会作为新文件保留。"
+  },
+  {
+   "id": "Both objects must be inside the same avatar.",
+   "text": "两个对象必须在同一个头像内。"
+  },
+  {
+   "id": "Cap at upload instead ({0})",
+   "text": "改为在上传时限制（{0}）"
+  },
+  {
+   "id": "Cap textures at upload?",
+   "text": "要在上传时限制贴图大小吗？"
+  },
+  {
+   "id": "Changed {0} on {1}.",
+   "text": "已更改 {1} 上的 {0}。"
+  },
+  {
+   "id": "Checked with {0}.",
+   "text": "已用 {0} 检查。"
+  },
+  {
+   "id": "Converts its {0} material(s) to mobile Toon Standard materials with new textures up to 1024 pixels.",
+   "text": "把它的 {0} 个材质转换为移动端 Toon Standard 材质，并生成最大 1024 像素的新贴图。"
+  },
+  {
+   "id": "Could not open Modular Avatar's Reaction Debugger. Look for it in the GameObject > Modular Avatar menu.",
+   "text": "无法打开 Modular Avatar 的 Reaction Debugger。请在 GameObject > Modular Avatar 菜单中查找。"
+  },
+  {
+   "id": "Counted with the rules of {0} {1}; your version may count differently.",
+   "text": "按 {0} {1} 的规则计数；你的版本计数结果可能不同。"
+  },
+  {
+   "id": "Ctrl+Z undoes the style.",
+   "text": "Ctrl+Z 可撤销该样式。"
+  },
+  {
+   "id": "d4rk Avatar Optimizer is on this avatar, but its Apply on upload is off, so it changes nothing at upload.",
+   "text": "d4rk Avatar Optimizer 在这个头像上，但它的 Apply on upload 已关闭，所以上传时不会改动任何内容。"
+  },
+  {
+   "id": "Discard the trial",
+   "text": "丢弃试用"
+  },
+  {
+   "id": "Discarded the trial: took back {0} changes",
+   "text": "已丢弃试用：撤回了 {0} 项更改"
+  },
+  {
+   "id": "Does nothing at upload.",
+   "text": "上传时不起作用。"
+  },
+  {
+   "id": "Draws {0} with the current layers at {1} pixels and keeps it as a temporary file in this project's Temp folder. The picture is sent to your AI service.",
+   "text": "用当前图层以 {1} 像素绘制 {0}，并作为临时文件保存在此项目的 Temp 文件夹中。图片会发送到你的 AI 服务。"
+  },
+  {
+   "id": "Draws the pieces of {0} at {1} pixels, each in its own colour with its number, and keeps it as a temporary file in this project's Temp folder. It shows the layout, not the texture's colours. The picture is sent to your AI service.",
+   "text": "以 {1} 像素绘制 {0} 的各个区块，每个区块用各自的颜色并标上编号，并作为临时文件保存在此项目的 Temp 文件夹中。它显示的是布局，而不是贴图的颜色。图片会发送到你的 AI 服务。"
+  },
+  {
+   "id": "Each parameter needs its own name.",
+   "text": "每个参数都需要有自己的名称。"
+  },
+  {
+   "id": "Each swap needs two different materials, and each original only once.",
+   "text": "每组替换需要两个不同的材质，且每个原材质只能用一次。"
+  },
+  {
+   "id": "Enable VRCFury for uploads is off, so VRCFury will not change your avatar when you upload.",
+   "text": "Enable VRCFury for uploads 已关闭，所以上传时 VRCFury 不会改动你的头像。"
+  },
+  {
+   "id": "Enable VRCFury for uploads is off, so VRCFury's {0} switches will be missing from your upload.",
+   "text": "Enable VRCFury for uploads 已关闭，所以你的上传中会缺少 VRCFury 的 {0} 个开关。"
+  },
+  {
+   "id": "Enable VRCFury for uploads is off, so VRCFury's switch will be missing from your upload.",
+   "text": "Enable VRCFury for uploads 已关闭，所以你的上传中会缺少 VRCFury 的开关。"
+  },
+  {
+   "id": "Enter Play mode",
+   "text": "进入 Play 模式"
+  },
+  {
+   "id": "Every part to merge must be inside this avatar.",
+   "text": "所有要合并的部位都必须在这个头像内。"
+  },
+  {
+   "id": "Files the helper made stay, because Undo can't remove them:",
+   "text": "助手生成的文件会保留，因为撤销无法移除它们："
+  },
+  {
+   "id": "flipped",
+   "text": "翻转"
+  },
+  {
+   "id": "Follow the helper",
+   "text": "跟随助手"
+  },
+  {
+   "id": "Found {0}. Checked with {1}.",
+   "text": "找到 {0}。已用 {1} 检查。"
+  },
+  {
+   "id": "Gesture Manager and Av3Emulator are both switched on in the open scenes. Keep one: both try to run your avatar in Play mode.",
+   "text": "Gesture Manager 和 Av3Emulator 在已打开的场景中都已开启。请只保留一个：两者都会尝试在 Play 模式中运行你的头像。"
+  },
+  {
+   "id": "Gives PhysBones fixed network IDs, so PC and Android players stay in sync.",
+   "text": "为 PhysBone 提供固定的网络 ID，让 PC 和 Android 玩家保持同步。"
+  },
+  {
+   "id": "Go back to here",
+   "text": "回到这里"
+  },
+  {
+   "id": "Handled at upload by {0}.",
+   "text": "上传时由 {0} 处理。"
+  },
+  {
+   "id": "Hands off for the AI helper",
+   "text": "禁止 AI 助手改动"
+  },
+  {
+   "id": "Hands off: the AI helper cannot change this.",
+   "text": "禁止改动：AI 助手不能更改这一项。"
+  },
+  {
+   "id": "In this scene",
+   "text": "在此场景中"
+  },
+  {
+   "id": "Install Gesture Manager or Av3Emulator to test switches in Play mode.",
+   "text": "安装 Gesture Manager 或 Av3Emulator，即可在 Play 模式中测试开关。"
+  },
+  {
+   "id": "Installed, but its code did not load. Check the Console for errors.",
+   "text": "已安装，但代码未能加载。请查看 Console 中的错误。"
+  },
+  {
+   "id": "Installed, but not working: it needs {0}.",
+   "text": "已安装，但无法使用：它需要 {0}。"
+  },
+  {
+   "id": "It runs when Unity's build target is Android.",
+   "text": "在 Unity 的构建目标为 Android 时运行。"
+  },
+  {
+   "id": "Its Platform Target Settings makes every upload count as {0}.",
+   "text": "它的 Platform Target Settings 会让每次上传都按 {0} 计算。"
+  },
+  {
+   "id": "Keep all",
+   "text": "全部保留"
+  },
+  {
+   "id": "Keep all keeps what the helper did. Discard takes it back.",
+   "text": "“全部保留”会保留助手所做的一切。“丢弃”会将其撤回。"
+  },
+  {
+   "id": "Keep everything the helper did in this trial",
+   "text": "保留助手在此次试用中所做的一切"
+  },
+  {
+   "id": "Keep these steps",
+   "text": "保留这些步骤"
+  },
+  {
+   "id": "Layers on",
+   "text": "开启的图层"
+  },
+  {
+   "id": "Leave Play mode with the Play button. Changes made during Play mode are not kept.",
+   "text": "请用 Play 按钮退出 Play 模式。在 Play 模式中所做的更改不会保留。"
+  },
+  {
+   "id": "Let it continue",
+   "text": "让它继续"
+  },
+  {
+   "id": "Let me edit",
+   "text": "让我编辑"
+  },
+  {
+   "id": "Let the AI helper change these",
+   "text": "允许 AI 助手更改这些项"
+  },
+  {
+   "id": "Let the AI helper change this",
+   "text": "允许 AI 助手更改这一项"
+  },
+  {
+   "id": "Let the helper add and change this tool's components on this avatar until you close Unity",
+   "text": "允许助手在这个头像上添加和更改此工具的组件，直到你关闭 Unity"
+  },
+  {
+   "id": "Let the helper make Avistry's own files for this avatar until you close Unity",
+   "text": "允许助手为这个头像生成 Avistry 自己的文件，直到你关闭 Unity"
+  },
+  {
+   "id": "lilToon can rebuild its shaders to add an effect. It can take a minute.",
+   "text": "lilToon 可以重建它的着色器来添加效果。这可能需要一分钟。"
+  },
+  {
+   "id": "lilToon style",
+   "text": "lilToon 样式"
+  },
+  {
+   "id": "Lock",
+   "text": "锁定"
+  },
+  {
+   "id": "Locked",
+   "text": "已锁定"
+  },
+  {
+   "id": "made two-sided",
+   "text": "变为双面"
+  },
+  {
+   "id": "Makes a new face shadow map image next to {0} from the selected pieces. It is then put in the material and its face shading is switched to SDF. Ctrl+Z undoes that.",
+   "text": "根据选中的区块，在 {0} 旁边生成一张新的面部阴影贴图，并放入材质，同时将面部阴影切换为 SDF。按 Ctrl+Z 可撤销。"
+  },
+  {
+   "id": "Makes a new face shadow map image next to {0} from the selected pieces. The material is not changed.",
+   "text": "根据选中的区块，在 {0} 旁边生成一张新的面部阴影贴图。材质不会被更改。"
+  },
+  {
+   "id": "Makes a new normal map image next to {0}. It is then put in the material's normal map slot. Ctrl+Z undoes that.",
+   "text": "在 {0} 旁边生成一张新的法线贴图，并放入材质的法线贴图槽位。按 Ctrl+Z 可撤销。"
+  },
+  {
+   "id": "Makes a new normal map image next to {0}. The material is not changed.",
+   "text": "在 {0} 旁边生成一张新的法线贴图。材质不会被更改。"
+  },
+  {
+   "id": "Makes menu icons at most 128×128 and compresses them.",
+   "text": "将菜单图标缩小到最大 128×128 并进行压缩。"
+  },
+  {
+   "id": "Max Texture Size is already on the avatar root.",
+   "text": "头像根对象上已经有 Max Texture Size。"
+  },
+  {
+   "id": "Merged parts can affect toggles that switch single parts on and off, so check your switches after the upload.",
+   "text": "合并后的部位可能会影响单独开关某个部位的开关，所以上传后请检查你的开关。"
+  },
+  {
+   "id": "Modular Avatar is not ready in this project.",
+   "text": "此项目中的 Modular Avatar 尚未就绪。"
+  },
+  {
+   "id": "Modular Avatar merges '{0}' with Write Defaults off while your {1} uses on. Tick Match Avatar Write Defaults on the Merge Animator to keep them the same.",
+   "text": "Modular Avatar 合并“{0}”时 Write Defaults 为关闭，而你的 {1} 为开启。请在 Merge Animator 上勾选 Match Avatar Write Defaults，让两者保持一致。"
+  },
+  {
+   "id": "Modular Avatar merges '{0}' with Write Defaults on while your {1} uses off. Tick Match Avatar Write Defaults on the Merge Animator to keep them the same.",
+   "text": "Modular Avatar 合并“{0}”时 Write Defaults 为开启，而你的 {1} 为关闭。请在 Merge Animator 上勾选 Match Avatar Write Defaults，让两者保持一致。"
+  },
+  {
+   "id": "Name at least one material to swap.",
+   "text": "请至少填写一个要替换的材质名称。"
+  },
+  {
+   "id": "Name at least one parameter.",
+   "text": "请至少填写一个参数名称。"
+  },
+  {
+   "id": "Name at least one shape key.",
+   "text": "请至少填写一个形态键名称。"
+  },
+  {
+   "id": "NDMF Console did not open. Use Tools > NDM Framework > Show NDMF Console.",
+   "text": "NDMF Console 没有打开。请使用 Tools > NDM Framework > Show NDMF Console。"
+  },
+  {
+   "id": "NDMF is off in Play mode, so Modular Avatar switches are not built (Tools > NDM Framework > Apply on Play).",
+   "text": "NDMF 在 Play 模式中处于关闭状态，所以不会生成 Modular Avatar 开关（Tools > NDM Framework > Apply on Play）。"
+  },
+  {
+   "id": "NDMF's Apply on Build is off, so {0} will not run when you upload.",
+   "text": "NDMF 的 Apply on Build 已关闭，所以上传时不会运行 {0}。"
+  },
+  {
+   "id": "needs another lilToon shader",
+   "text": "需要另一个 lilToon 着色器"
+  },
+  {
+   "id": "Neither {0} nor {1} is ready in this project.",
+   "text": "此项目中的 {0} 和 {1} 都尚未就绪。"
+  },
+  {
+   "id": "Never: overwrite your originals, delete files, run code or install updates.",
+   "text": "绝不会：覆盖你的原始文件、删除文件、运行代码或安装更新。"
+  },
+  {
+   "id": "Newer than checked",
+   "text": "比已检查的版本新"
+  },
+  {
+   "id": "No lilToon presets found",
+   "text": "没有找到 lilToon 预设"
+  },
+  {
+   "id": "No numbers changed.",
+   "text": "没有数值被更改。"
+  },
+  {
+   "id": "Not working",
+   "text": "无法使用"
+  },
+  {
+   "id": "Notes for {0}: {1}",
+   "text": "{0} 的备注：{1}"
+  },
+  {
+   "id": "Older than checked",
+   "text": "比已检查的版本旧"
+  },
+  {
+   "id": "On this avatar",
+   "text": "在此头像上"
+  },
+  {
+   "id": "Only for switches made with Modular Avatar.",
+   "text": "仅适用于用 Modular Avatar 制作的开关。"
+  },
+  {
+   "id": "Open a scene first.",
+   "text": "请先打开一个场景。"
+  },
+  {
+   "id": "Open download page",
+   "text": "打开下载页面"
+  },
+  {
+   "id": "Open NDMF Console",
+   "text": "打开 NDMF Console"
+  },
+  {
+   "id": "Open the tool",
+   "text": "打开工具"
+  },
+  {
+   "id": "Opens {0} at {1}. Opening it changes nothing; any button inside it is yours to press.",
+   "text": "在 {1} 打开 {0}。打开本身不会更改任何内容；里面的按钮由你自己决定是否点击。"
+  },
+  {
+   "id": "Opens {0}'s own window. Avistry presses nothing.",
+   "text": "打开 {0} 自己的窗口。Avistry 不会点击任何按钮。"
+  },
+  {
+   "id": "Opens its page.",
+   "text": "打开它的页面。"
+  },
+  {
+   "id": "Opens NDMF's own window on this avatar. Avistry builds nothing.",
+   "text": "打开 NDMF 自己的窗口，显示这个头像。Avistry 不会构建任何内容。"
+  },
+  {
+   "id": "Opens the checklist with the details and the fix.",
+   "text": "打开检查清单，查看详情和修复方法。"
+  },
+  {
+   "id": "Order not known: runs at the same point as another tool.",
+   "text": "运行顺序未知：与另一个工具在同一时间点运行。"
+  },
+  {
+   "id": "Order not known.",
+   "text": "运行顺序未知。"
+  },
+  {
+   "id": "Pick a part with shape keys.",
+   "text": "请选择一个带有形态键的部位。"
+  },
+  {
+   "id": "Pick a part.",
+   "text": "请选择一个部位。"
+  },
+  {
+   "id": "Pick an object inside an avatar: under the object with the VRC Avatar Descriptor.",
+   "text": "请选择头像内部的对象：即带有 VRC Avatar Descriptor 的对象之下。"
+  },
+  {
+   "id": "Pick an object that is not the avatar root or part of its armature.",
+   "text": "请选择一个对象，它不能是头像根对象，也不能是其骨架的一部分。"
+  },
+  {
+   "id": "Pick an object.",
+   "text": "请选择一个对象。"
+  },
+  {
+   "id": "Pick at least two parts to merge.",
+   "text": "请至少选择两个要合并的部位。"
+  },
+  {
+   "id": "Pick some pieces first.",
+   "text": "请先选择一些区块。"
+  },
+  {
+   "id": "Pick the avatar root: the object with the VRC Avatar Descriptor.",
+   "text": "请选择头像根对象：即带有 VRC Avatar Descriptor 的对象。"
+  },
+  {
+   "id": "Pick the object to attach.",
+   "text": "请选择要附加的对象。"
+  },
+  {
+   "id": "Pick the object to hold it and the part with the shape keys.",
+   "text": "请选择用来放置它的对象，以及带有形态键的部位。"
+  },
+  {
+   "id": "Pick the object to hold it.",
+   "text": "请选择用来放置它的对象。"
+  },
+  {
+   "id": "Pick the object to show in first person, not the avatar root.",
+   "text": "请选择要在第一人称中显示的对象，不能是头像根对象。"
+  },
+  {
+   "id": "Pick the outfit's armature and the avatar's armature.",
+   "text": "请选择服装的骨架和头像的骨架。"
+  },
+  {
+   "id": "Pick the outfit's own armature, outside the avatar's armature.",
+   "text": "请选择服装自己的骨架，它应在头像的骨架之外。"
+  },
+  {
+   "id": "Piece",
+   "text": "区块"
+  },
+  {
+   "id": "Pieces selected",
+   "text": "已选中的区块"
+  },
+  {
+   "id": "Play mode builds '{0}' the way an upload does. Then flip it from the tester's menu.",
+   "text": "Play 模式会像上传一样构建“{0}”。之后可在测试工具的菜单中切换它。"
+  },
+  {
+   "id": "Put lilToon's ‘{0}’ style on {1}? It changes colours and effect settings. Your texture and the shader stay as they are.",
+   "text": "要把 lilToon 的“{0}”样式应用到 {1} 吗？这会更改颜色和效果设置。你的贴图和着色器保持不变。"
+  },
+  {
+   "id": "Puts one of lilToon's own presets on this copy. Your texture and the shader stay as they are. Ctrl+Z undoes it.",
+   "text": "把 lilToon 自带的一个预设应用到此副本上。你的贴图和着色器保持不变。按 Ctrl+Z 可撤销。"
+  },
+  {
+   "id": "Read from your avatar before the build, in the order the tools run. The real result is known only after a build.",
+   "text": "在构建前读取你的头像，并按工具的运行顺序列出。真实结果要构建之后才知道。"
+  },
+  {
+   "id": "Reads your avatar and changes nothing on its own. Add on a fix puts a community tool's component on the avatar root when you confirm; it works at upload, is not uploaded itself, and Ctrl+Z removes it.",
+   "text": "只读取你的头像，自己不会更改任何内容。在修复项上点击“添加”并确认后，会把社区工具的组件放到头像根对象上；它在上传时生效，本身不会被上传，按 Ctrl+Z 可移除。"
+  },
+  {
+   "id": "Removed {0} from {1}.",
+   "text": "已从 {1} 移除 {0}。"
+  },
+  {
+   "id": "Removes {0} from {1}. Ctrl+Z puts it back.",
+   "text": "从 {1} 移除 {0}。按 Ctrl+Z 可恢复。"
+  },
+  {
+   "id": "Removes {0} PhysBone(s), {1} PhysBone collider(s) and {2} contact(s).",
+   "text": "移除 {0} 个 PhysBone、{1} 个 PhysBone 碰撞体和 {2} 个 Contact。"
+  },
+  {
+   "id": "Removes vertex colours and the extra material slots that each part's mesh does not use.",
+   "text": "移除顶点色，以及每个部位网格用不到的多余材质槽位。"
+  },
+  {
+   "id": "Run",
+   "text": "运行"
+  },
+  {
+   "id": "Run nothing",
+   "text": "什么都不运行"
+  },
+  {
+   "id": "Run the ticked steps as one Ctrl+Z step",
+   "text": "运行已勾选的步骤，合为一步 Ctrl+Z"
+  },
+  {
+   "id": "Runs Modular Avatar's Setup Outfit on {0}. It adds Merge Armature so the outfit follows {1}'s bones at upload, renames the outfit's bones to match the avatar's, may turn the outfit's arms to match the avatar's pose, and adds Mesh Settings so its lighting and bounds match. Ctrl+Z undoes it in one step.",
+   "text": "对 {0} 运行 Modular Avatar 的 Setup Outfit。它会添加 Merge Armature，让服装在上传时跟随 {1} 的骨骼；把服装的骨骼重命名为与头像一致；可能会转动服装的手臂以匹配头像的姿势；并添加 Mesh Settings，让光照和边界保持一致。按 Ctrl+Z 一步即可撤销。"
+  },
+  {
+   "id": "Set up",
+   "text": "设置"
+  },
+  {
+   "id": "Set up in VRCQuestTools",
+   "text": "在 VRCQuestTools 中设置"
+  },
+  {
+   "id": "Set up in VRCQuestTools: selects the avatar root and opens Setup Avatar for Mobile. You finish there.",
+   "text": "在 VRCQuestTools 中设置：选中头像根对象并打开 Setup Avatar for Mobile，后续由你在那里完成。"
+  },
+  {
+   "id": "Show notes",
+   "text": "显示备注"
+  },
+  {
+   "id": "Show the tab or list the helper is working in and flash what it changed.",
+   "text": "显示助手正在操作的标签页或列表，并闪烁标出它更改的内容。"
+  },
+  {
+   "id": "Some Modular Avatar menu items could not be read, so their values are not counted.",
+   "text": "部分 Modular Avatar 菜单项无法读取，所以它们的值没有被计入。"
+  },
+  {
+   "id": "Some VRCFury components, such as Full Controller or SPS, can add values that are not counted here.",
+   "text": "部分 VRCFury 组件（如 Full Controller 或 SPS）可能会增加此处未计入的值。"
+  },
+  {
+   "id": "Start with the first fix below. This window only reads your avatar unless you press Add.",
+   "text": "从下面的第一个修复项开始。除非你点击“添加”，否则此窗口只会读取你的头像。"
+  },
+  {
+   "id": "Starting Play mode.",
+   "text": "正在进入 Play 模式。"
+  },
+  {
+   "id": "Step {0} of {1}",
+   "text": "第 {0} 步，共 {1} 步"
+  },
+  {
+   "id": "Switch it on for PC, Android or both.",
+   "text": "请为 PC、Android 或两者都开启。"
+  },
+  {
+   "id": "Switch it on to measure your avatar. It only reads your avatar unless you press Add on a fix.",
+   "text": "开启后即可测量你的头像。除非你在修复项上点击“添加”，否则它只会读取你的头像。"
+  },
+  {
+   "id": "Take back everything the helper did since the trial started",
+   "text": "撤回试用开始以来助手做的所有操作"
+  },
+  {
+   "id": "Take these steps back",
+   "text": "撤回这些步骤"
+  },
+  {
+   "id": "Takes back this step and every helper step after it",
+   "text": "撤回此步骤以及之后助手的所有步骤"
+  },
+  {
+   "id": "Test '{0}' in Play mode?",
+   "text": "要在 Play 模式中测试“{0}”吗？"
+  },
+  {
+   "id": "Test in Play mode...",
+   "text": "在 Play 模式中测试…"
+  },
+  {
+   "id": "The AI helper can still see this layer, but cannot change it.",
+   "text": "AI 助手仍能看到此图层，但不能更改它。"
+  },
+  {
+   "id": "The AI helper can still see this switch, but cannot change it.",
+   "text": "AI 助手仍能看到此开关，但不能更改它。"
+  },
+  {
+   "id": "The avatar has no {0} bone.",
+   "text": "头像没有 {0} 骨骼。"
+  },
+  {
+   "id": "The component stays in your scene and is not uploaded. Ctrl+Z removes it.",
+   "text": "该组件会留在你的场景中，不会被上传。按 Ctrl+Z 可移除。"
+  },
+  {
+   "id": "The copy is saved unlocked so it keeps working on its own; Poiyomi locks it again when you upload.",
+   "text": "副本以未锁定状态保存，因此可以独立正常使用；上传时 Poiyomi 会再次将其锁定。"
+  },
+  {
+   "id": "The helper may edit again",
+   "text": "助手可以再次编辑"
+  },
+  {
+   "id": "The helper waits 30 seconds while you work",
+   "text": "你操作时，助手会等待 30 秒"
+  },
+  {
+   "id": "The original is locked. Unlock the copy in the Poiyomi inspector before you edit it further.",
+   "text": "原件是锁定的。继续编辑前，请先在 Poiyomi 的 Inspector 中解锁副本。"
+  },
+  {
+   "id": "The outfit and the avatar's armature must be inside the same avatar.",
+   "text": "服装和头像的骨架必须在同一个头像内。"
+  },
+  {
+   "id": "The VRChat Avatars SDK is not in this project, so this avatar cannot be uploaded and no tool's upload step runs.",
+   "text": "此项目中没有 VRChat Avatars SDK，所以无法上传这个头像，任何工具的上传步骤也不会运行。"
+  },
+  {
+   "id": "These are the materials it converts. Check how they look in VRCQuestTools before you upload.",
+   "text": "这些是它会转换的材质。上传前请在 VRCQuestTools 中查看它们的效果。"
+  },
+  {
+   "id": "This copy no longer uses lilToon.",
+   "text": "此副本不再使用 lilToon。"
+  },
+  {
+   "id": "This goes back to just before “{1}” and takes back {0} of the helper's steps. Redo (Ctrl+Y) can bring them back.",
+   "text": "这会回到“{1}”之前，并撤回助手的 {0} 个步骤。重做（Ctrl+Y）可以恢复它们。"
+  },
+  {
+   "id": "This lilToon preset is gone.",
+   "text": "这个 lilToon 预设已不存在。"
+  },
+  {
+   "id": "This Modular Avatar version has no Reaction Debugger.",
+   "text": "此版本的 Modular Avatar 没有 Reaction Debugger。"
+  },
+  {
+   "id": "This one cannot be tested in Play mode.",
+   "text": "这个无法在 Play 模式中测试。"
+  },
+  {
+   "id": "This preset can't be used on the copy.",
+   "text": "此预设无法用在该副本上。"
+  },
+  {
+   "id": "This takes back the helper's {0} changes since the trial started. Redo (Ctrl+Y) can bring them back.",
+   "text": "这会撤回试用开始以来助手所做的 {0} 项更改。重做（Ctrl+Y）可以恢复它们。"
+  },
+  {
+   "id": "This version of {0} is not one Avistry knows how to set up. Add it from its own menu.",
+   "text": "Avistry 不知道如何设置此版本的 {0}。请从它自己的菜单中添加。"
+  },
+  {
+   "id": "Trial · {0} changes",
+   "text": "试用 · {0} 项更改"
+  },
+  {
+   "id": "Try in Modular Avatar",
+   "text": "在 Modular Avatar 中试用"
+  },
+  {
+   "id": "Turn it back on in the menu bar: Tools > NDM Framework > Apply on Build.",
+   "text": "请在菜单栏中重新开启：Tools > NDM Framework > Apply on Build。"
+  },
+  {
+   "id": "Turn it back on in the menu bar: Tools > VRCFury > Settings > Enable VRCFury for uploads.",
+   "text": "请在菜单栏中重新开启：Tools > VRCFury > Settings > Enable VRCFury for uploads。"
+  },
+  {
+   "id": "Turn on upload optimisation?",
+   "text": "要开启上传优化吗？"
+  },
+  {
+   "id": "Two d4rk Avatar Optimizer components are switched on. The upload stops with an error; keep one.",
+   "text": "开启了两个 d4rk Avatar Optimizer 组件。上传会因报错而中止；请只保留一个。"
+  },
+  {
+   "id": "Unity did not remove {0} from {1}.",
+   "text": "Unity 没有从 {1} 移除 {0}。"
+  },
+  {
+   "id": "Unity enters Play mode with {0}, so you can try {1}'s menu and switches. Press Play again to leave. Changes to the scene made in Play mode are not kept.",
+   "text": "Unity 会带着 {0} 进入 Play 模式，你可以试用 {1} 的菜单和开关。再按一次 Play 即可退出。在 Play 模式中对场景所做的更改不会保留。"
+  },
+  {
+   "id": "Uses {0} ('{1}') in the scene.",
+   "text": "使用场景中的 {0}（“{1}”）。"
+  },
+  {
+   "id": "VRCFury already fixes bounding boxes on every avatar (Tools > VRCFury > Settings), and its Bounding Box Fix component no longer does anything.",
+   "text": "VRCFury 已经会为每个头像修复边界框（Tools > VRCFury > Settings），所以它的 Bounding Box Fix 组件不再起任何作用。"
+  },
+  {
+   "id": "VRCFury is off in Play mode (Tools > VRCFury > Settings > Enable VRCFury in play mode).",
+   "text": "VRCFury 在 Play 模式中处于关闭状态（Tools > VRCFury > Settings > Enable VRCFury in play mode）。"
+  },
+  {
+   "id": "VRCFury's {0} is already on {1}.",
+   "text": "{1} 上已经有 VRCFury 的 {0}。"
+  },
+  {
+   "id": "VRCFury's Parameter Compressor can make the real number lower.",
+   "text": "VRCFury 的 Parameter Compressor 可能会让实际数值更低。"
+  },
+  {
+   "id": "VRCQuestTools did not open. Select the avatar, then use Tools > VRCQuestTools > Setup Avatar for Mobile.",
+   "text": "VRCQuestTools 没有打开。请先选中头像，然后使用 Tools > VRCQuestTools > Setup Avatar for Mobile。"
+  },
+  {
+   "id": "VRCQuestTools has its own settings for the original material; add the new copy there too, or it uses the default ones.",
+   "text": "VRCQuestTools 为原始材质保存了自己的设置；请也把新副本添加到那里，否则它会使用默认设置。"
+  },
+  {
+   "id": "VRCQuestTools is set to PC on this avatar (Platform Target Settings), so it does not convert them.",
+   "text": "这个头像上的 VRCQuestTools 设为 PC（Platform Target Settings），所以不会转换它们。"
+  },
+  {
+   "id": "VRCQuestTools is set up on this avatar. Switch the build target to Android to upload the Quest version.",
+   "text": "这个头像已设置好 VRCQuestTools。请把构建目标切换到 Android，以上传 Quest 版本。"
+  },
+  {
+   "id": "VRCQuestTools is set up. Switch the build target to Android to upload the Quest version",
+   "text": "VRCQuestTools 已设置好。请把构建目标切换到 Android，以上传 Quest 版本"
+  },
+  {
+   "id": "VRCQuestTools turns {0} materials into Quest materials when you upload",
+   "text": "上传时，VRCQuestTools 会把 {0} 个材质转换为 Quest 材质"
+  },
+  {
+   "id": "VRCQuestTools turns {0} materials into Quest materials when you upload.",
+   "text": "上传时，VRCQuestTools 会把 {0} 个材质转换为 Quest 材质。"
+  },
+  {
+   "id": "VRCQuestTools turns 1 material into a Quest material when you upload",
+   "text": "上传时，VRCQuestTools 会把 1 个材质转换为 Quest 材质"
+  },
+  {
+   "id": "VRCQuestTools turns 1 material into a Quest material when you upload.",
+   "text": "上传时，VRCQuestTools 会把 1 个材质转换为 Quest 材质。"
+  },
+  {
+   "id": "While it works, Avistry shows a cover with what it is doing. Click Let me edit to pause it.",
+   "text": "助手工作时，Avistry 会显示一层遮罩，说明它正在做什么。点击“让我编辑”即可暂停它。"
+  },
+  {
+   "id": "Without asking: look, select pieces, recolour, add and change layers, draw patterns and shapes (each one Ctrl+Z step).",
+   "text": "无需询问：查看、选择区块、换色、添加和更改图层、绘制图案和形状（每项都是一步 Ctrl+Z）。"
+  },
+  {
+   "id": "would replace your texture",
+   "text": "会替换你的贴图"
+  },
+  {
+   "id": "Your AI helper asks to add {0} to the scene, to try your avatar in Play mode.",
+   "text": "你的 AI 助手请求把 {0} 添加到场景中，以便在 Play 模式中试用你的头像。"
+  },
+  {
+   "id": "Your AI helper asks to add and change {0} components on {1}. They change what is uploaded.",
+   "text": "你的 AI 助手请求在 {1} 上添加并更改 {0} 组件。它们会改变上传的内容。"
+  },
+  {
+   "id": "Your AI helper asks to bake ambient occlusion for {0}: a new image and a layer.",
+   "text": "你的 AI 助手请求为 {0} 烘焙环境光遮蔽：会生成一张新图片和一个图层。"
+  },
+  {
+   "id": "Your AI helper asks to enter Play mode to test your avatar.",
+   "text": "你的 AI 助手请求进入 Play 模式来测试你的头像。"
+  },
+  {
+   "id": "Your AI helper asks to make a new face shadow map from {0} and use it on the material.",
+   "text": "你的 AI 助手请求根据 {0} 生成一张新的面部阴影贴图，并用在材质上。"
+  },
+  {
+   "id": "Your AI helper asks to make a new face shadow map from {0}.",
+   "text": "你的 AI 助手请求根据 {0} 生成一张新的面部阴影贴图。"
+  },
+  {
+   "id": "Your AI helper asks to make a new normal map from {0} and use it on the material.",
+   "text": "你的 AI 助手请求根据 {0} 生成一张新的法线贴图，并用在材质上。"
+  },
+  {
+   "id": "Your AI helper asks to make a new normal map from {0}.",
+   "text": "你的 AI 助手请求根据 {0} 生成一张新的法线贴图。"
+  },
+  {
+   "id": "Your AI helper asks to make Avistry's own files for {0}: working copies, new switches and its notes. Your originals stay as they are.",
+   "text": "你的 AI 助手请求为 {0} 创建 Avistry 自己的文件：工作副本、新开关和它的备注。你的原始文件保持不变。"
+  },
+  {
+   "id": "Your AI helper asks to open {0} for {1}.",
+   "text": "你的 AI 助手请求为 {1} 打开 {0}。"
+  },
+  {
+   "id": "Your AI helper asks to open {0}.",
+   "text": "你的 AI 助手请求打开 {0}。"
+  },
+  {
+   "id": "Your AI helper asks to save a new PNG and material copy of {0}. Your original stays as it is.",
+   "text": "你的 AI 助手请求保存 {0} 的新 PNG 和材质副本。你的原件保持不变。"
+  },
+  {
+   "id": "Your AI helper asks to save a new PNG of {0}. Your original stays as it is.",
+   "text": "你的 AI 助手请求保存 {0} 的新 PNG。你的原件保持不变。"
+  },
+  {
+   "id": "Your AI helper asks to see a numbered map of the pieces. It will be sent to your AI service.",
+   "text": "你的 AI 助手请求查看带编号的区块图。该图会发送给你使用的 AI 服务。"
+  },
+  {
+   "id": "Your AI helper asks to see a picture of your texture. It will be sent to your AI service.",
+   "text": "你的 AI 助手请求查看你的贴图截图。截图会发送给你使用的 AI 服务。"
+  },
+  {
+   "id": "Your AI helper asks to set up {0} as an outfit on {1} with Modular Avatar.",
+   "text": "你的 AI 助手请求用 Modular Avatar 把 {0} 设置为 {1} 的服装。"
+  },
+  {
+   "id": "Your AI helper asks to set up {0} for Android (Quest) uploads with VRCQuestTools.",
+   "text": "你的 AI 助手请求用 VRCQuestTools 为 {0} 设置 Android（Quest）上传。"
+  },
+  {
+   "id": "Your AI helper suggests {0}: {1}. Untick any step you don't want, then Run.",
+   "text": "你的 AI 助手建议 {0}：{1}。取消勾选不想要的步骤，然后点击“运行”。"
+  },
+  {
+   "id": "Your AI helper tried {0} so you can see it: {1}. Apply keeps it. Skip takes it back.",
+   "text": "你的 AI 助手试做了 {0} 供你查看：{1}。点击“应用”保留，点击“跳过”撤回。"
+  },
+  {
+   "id": "your avatar",
+   "text": "你的头像"
+  },
+  {
+   "id": "Your Quest version is made from these materials when you build for Android, so this edit carries over.",
+   "text": "为 Android 构建时，你的 Quest 版本由这些材质生成，所以这次编辑也会带过去。"
+  },
+  {
+   "id": "Your texture files and import settings are not changed, so other avatars that use them are not affected.",
+   "text": "你的贴图文件和导入设置不会被更改，所以使用它们的其他头像不受影响。"
   }
  ]
 }

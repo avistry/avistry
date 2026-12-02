@@ -5976,6 +5976,12 @@
       "id": "\n\nYour original texture is not changed. Ctrl+Z puts the material back."
     },
     {
+      "id": "  ·  {0} at upload (estimate)"
+    },
+    {
+      "id": "  ·  about {0} at upload"
+    },
+    {
       "id": "  (feature off)"
     },
     {
@@ -6204,6 +6210,9 @@
       "id": "'{0}' is in the menu but nothing in the avatar's animations uses it."
     },
     {
+      "id": "'{0}' is in the scene but switched off. Switch it on, then try again."
+    },
+    {
       "id": "'{0}' is in the value list now."
     },
     {
@@ -6228,6 +6237,9 @@
       "id": "'{0}' is still locked. Unlock it in the Poiyomi inspector, then try again."
     },
     {
+      "id": "'{0}' moves the shape key '{1}', which Modular Avatar deletes at upload, so it will do nothing in VRChat."
+    },
+    {
       "id": "'{0}' needs {1} slots, but only {2} of {3} are free."
     },
     {
@@ -6241,6 +6253,9 @@
     },
     {
       "id": "'{0}' sets or presets this switch. Its link is removed."
+    },
+    {
+      "id": "‘{0}’ style applied. Ctrl+Z undoes it."
     },
     {
       "id": "'{0}' was full, so it went on the page '{1}'."
@@ -6327,6 +6342,9 @@
       "id": "{0:0} px"
     },
     {
+      "id": "{0}"
+    },
+    {
       "id": "{0}  ({1:0}% of this texture has real colour)"
     },
     {
@@ -6381,6 +6399,18 @@
       "id": "{0} adds a lot of light on top of this texture, so paint here may barely show on the model. Edit the material's emission instead to change the look."
     },
     {
+      "id": "{0} adds about {1} at upload."
+    },
+    {
+      "id": "{0} already has a Play tester: {1}. Keep one."
+    },
+    {
+      "id": "{0} and {1}"
+    },
+    {
+      "id": "{0} and {1} do the same work at upload; use one."
+    },
+    {
       "id": "{0} and {1} more"
     },
     {
@@ -6396,10 +6426,16 @@
       "id": "{0} Any State transitions"
     },
     {
+      "id": "{0} At upload: {1} {2} Each change is one Ctrl+Z step and nothing is written to files. This lasts until Unity closes."
+    },
+    {
       "id": "{0} because of {1}."
     },
     {
       "id": "{0} bones"
+    },
+    {
+      "id": "{0} cannot be set to {1}."
     },
     {
       "id": "{0} colours"
@@ -6412,6 +6448,9 @@
     },
     {
       "id": "{0} copy"
+    },
+    {
+      "id": "{0} could not be changed in this version."
     },
     {
       "id": "{0} decals can be flattened into the texture"
@@ -6429,6 +6468,15 @@
       "id": "{0} face{1} selected"
     },
     {
+      "id": "{0} has no mesh to flip."
+    },
+    {
+      "id": "{0} has no setting {1} in this version."
+    },
+    {
+      "id": "{0} has no shape key {1}."
+    },
+    {
       "id": "{0} hidden layers"
     },
     {
@@ -6441,16 +6489,67 @@
       "id": "{0} images use Crunch"
     },
     {
+      "id": "{0} is already on {1}."
+    },
+    {
+      "id": "{0} is already on this avatar."
+    },
+    {
+      "id": "{0} is already on this avatar. Two of them stop the upload."
+    },
+    {
       "id": "{0} is installed, but its menu has a different name in your version. Look under Tools or Thry in the menu bar."
     },
     {
       "id": "{0} is locked. Unlocking and locking again makes shader files that Undo cannot remove."
     },
     {
+      "id": "{0} is not a Bone Proxy attachment mode."
+    },
+    {
+      "id": "{0} is not a component Avistry may add."
+    },
+    {
+      "id": "{0} is not a component Avistry may change."
+    },
+    {
+      "id": "{0} is not a component Avistry may remove."
+    },
+    {
+      "id": "{0} is not a part Merge Skinned Mesh can merge."
+    },
+    {
+      "id": "{0} is not a Play tester."
+    },
+    {
+      "id": "{0} is not a size Max Texture Size offers."
+    },
+    {
+      "id": "{0} is not a sync type: use Bool, Int, Float or NotSynced."
+    },
+    {
+      "id": "{0} is not a tolerance Remove Mesh By BlendShape accepts."
+    },
+    {
+      "id": "{0} is not a VRCFury feature Avistry may add."
+    },
+    {
       "id": "{0} is not available in this project."
     },
     {
+      "id": "{0} is not ready in this project."
+    },
+    {
       "id": "{0} is on ({1}, about {2}% extra light), so colour changes on this texture barely show on the model."
+    },
+    {
+      "id": "{0} is on this avatar, but its {1} switch is off."
+    },
+    {
+      "id": "{0} is selected first, because the tool needs it selected."
+    },
+    {
+      "id": "{0} is set to optimise every upload, so adding {1} would run both."
     },
     {
       "id": "{0} is still animated by another switch, so it was left as it is."
@@ -6504,6 +6603,9 @@
       "id": "{0} min ago"
     },
     {
+      "id": "{0} Modular Avatar switches will be missing."
+    },
+    {
       "id": "{0} modules unavailable"
     },
     {
@@ -6514,6 +6616,9 @@
     },
     {
       "id": "{0} more things to check in your switches and menu."
+    },
+    {
+      "id": "{0} needs {1} on {2}. Remove {0} first."
     },
     {
       "id": "{0} object on the avatar has a script that is missing. The VRChat SDK refuses to upload an avatar like this. Reinstall the package the script came from, or remove the empty script."
@@ -6534,6 +6639,9 @@
       "id": "{0} of {1} found"
     },
     {
+      "id": "{0} of {1} found, {2} on this avatar"
+    },
+    {
       "id": "{0} of {1} materials"
     },
     {
@@ -6550,6 +6658,9 @@
     },
     {
       "id": "{0} on Android"
+    },
+    {
+      "id": "{0} on Android after VRCQuestTools"
     },
     {
       "id": "{0} other avatar(s) share this parameter list. The new parameter is there too, but its layer and menu item are not: repeat the step on that avatar."
@@ -6603,6 +6714,9 @@
       "id": "{0} states have it on and {1} have it off."
     },
     {
+      "id": "{0} steps"
+    },
+    {
       "id": "{0} stroke(s)"
     },
     {
@@ -6627,6 +6741,9 @@
       "id": "{0} transforms x {1} colliders = {2} checks"
     },
     {
+      "id": "{0} unlocked Poiyomi materials are swapped in only by your {1} animations. Poiyomi does not lock them at upload, so they will show pink. Lock them in the Poiyomi inspector first."
+    },
+    {
       "id": "{0} uses a renamed copy of the setting, so it was left as it is."
     },
     {
@@ -6636,10 +6753,16 @@
       "id": "{0}–{1} of {2}"
     },
     {
+      "id": "{0}: {1}"
+    },
+    {
       "id": "{0}: {1} → {2}"
     },
     {
       "id": "{0}: {1} → {2} (cut {3})"
+    },
+    {
+      "id": "{0}: {1} → about {2} at upload ({3} cap {4})"
     },
     {
       "id": "{0}: {1} animated settings do nothing after locking ({2})."
@@ -6801,6 +6924,9 @@
       "id": "1 material was unlocked for recolouring. Poiyomi relocks it at upload; if another optimizer stops that, you'll get \"Unlocked Shaders were found\". Lock it again when you're done."
     },
     {
+      "id": "1 Modular Avatar switch will be missing."
+    },
+    {
       "id": "1 module unavailable"
     },
     {
@@ -6954,6 +7080,9 @@
       "id": "A merged layer keeps its name"
     },
     {
+      "id": "A Modular Avatar Shape Changer is set to delete this shape key, so the animation cannot move it. Select it to check the Shape Changer."
+    },
+    {
       "id": "A new Avistry is ready ({0})."
     },
     {
@@ -7008,6 +7137,12 @@
       "id": "A switch that shows or hides it."
     },
     {
+      "id": "A tool that does not load often causes missing scripts."
+    },
+    {
+      "id": "A VRCFury toggle uses a value that is already in the list, so it is counted once."
+    },
+    {
       "id": "A–Z order/By name"
     },
     {
@@ -7036,6 +7171,9 @@
     },
     {
       "id": "Add {0} {1}"
+    },
+    {
+      "id": "Add {0} and play"
     },
     {
       "id": "Add {0} switches"
@@ -7224,6 +7362,9 @@
       "id": "Added \"Copy colours\". Choose the material to copy from, then press Find colours."
     },
     {
+      "id": "Added {0} as '{1}'. Delete it to remove it."
+    },
+    {
       "id": "Added {0} face(s) from the other side."
     },
     {
@@ -7237,6 +7378,15 @@
     },
     {
       "id": "Added {0} switches."
+    },
+    {
+      "id": "Added {0} to {1}."
+    },
+    {
+      "id": "Added {0} to the scene {1}. Press Play to try your avatar; Ctrl+Z removes it."
+    },
+    {
+      "id": "Added {0} with Merge Skinned Mesh to {1}."
     },
     {
       "id": "Added {0}. It is listed below."
@@ -7254,10 +7404,37 @@
       "id": "Added an “Ambient occlusion” layer (Multiply, {0} px, {1:0.0} s{2}). Lower its Layer opacity for lighter shading, or give it a mask. Ctrl+Z removes it."
     },
     {
+      "id": "Added Bone Proxy to {0}."
+    },
+    {
       "id": "Added by tools"
     },
     {
+      "id": "Added Material Swap to {0}."
+    },
+    {
+      "id": "Added Max Texture Size ({0}) to {1}."
+    },
+    {
+      "id": "Added Merge Armature to {0}."
+    },
+    {
+      "id": "Added Mesh Flipper to {0}."
+    },
+    {
+      "id": "Added Parameters to {0}."
+    },
+    {
+      "id": "Added Remove Mesh By BlendShape to {0}."
+    },
+    {
+      "id": "Added Shape Changer to {0}."
+    },
+    {
       "id": "Added template “{0}” ({1} layer{2})"
+    },
+    {
+      "id": "Added VRCFury's {0} to {1}."
     },
     {
       "id": "Added. Press Try in step 4 to see it."
@@ -7269,7 +7446,49 @@
       "id": "Additional blends ({0})"
     },
     {
+      "id": "Adds {0} as a new object {1} at the top of the scene {2}, outside your avatar. It only does something in Play mode. Ctrl+Z removes it."
+    },
+    {
+      "id": "Adds {0} from {1} to {2}."
+    },
+    {
+      "id": "Adds {0} to the avatar root, after you confirm. It does this work when you upload; the component itself is not uploaded."
+    },
+    {
+      "id": "Adds {0} with its Standard preset to {1}. It merges parts and animator layers at upload."
+    },
+    {
+      "id": "Adds {0}'s Bone Proxy to {1}. At upload, on a copy, it moves under the {2} bone. Your scene keeps it where it is."
+    },
+    {
+      "id": "Adds {0}'s Material Swap to {1} with {2} swap(s). VRCQuestTools uses it for the parts under {1} when it converts the avatar for Quest. Your materials stay as they are."
+    },
+    {
+      "id": "Adds {0}'s Max Texture Size to {1}. At upload, textures larger than {2} are made {2}; your files stay as they are."
+    },
+    {
+      "id": "Adds {0}'s Merge Armature to {1}. At upload, on a copy, its bones merge into {2}. Your scene keeps both armatures."
+    },
+    {
+      "id": "Adds {0}'s Mesh Flipper to {1}. At upload, on a copy, its polygons are {2}. The part in your scene stays as it is."
+    },
+    {
+      "id": "Adds {0}'s Parameters to {1} with {2} parameter(s). At upload, on a copy, they are added to the avatar's parameter list."
+    },
+    {
+      "id": "Adds {0}'s Remove Mesh By BlendShape to {1}. At upload, on a copy, it removes the polygons that {2} move. The part in your scene keeps them."
+    },
+    {
+      "id": "Adds {0}'s Shape Changer to {1}. While {1} is switched on, the polygons that {2} move on {3} are removed at upload, on a copy."
+    },
+    {
+      "id": "Adds {0}'s Trace and Optimize to {1}. It merges parts and trims unused objects at upload."
+    },
+    {
       "id": "Adds a Colour Match layer in Paint"
+    },
+    {
+      "id": "Adds a new object {0} to {1} with {2}'s Merge Skinned Mesh. At upload, on a copy, it merges {3} parts into one. Your parts stay as they are."
     },
     {
       "id": "Adds invisible noise so smooth gradients don't show steps after saving"
@@ -7282,6 +7501,15 @@
     },
     {
       "id": "Adds nothing to your upload. Saves new textures and materials only."
+    },
+    {
+      "id": "Adds VRCFury's {0} to {1}. At upload, on a copy, every part takes its lighting from the chest bone."
+    },
+    {
+      "id": "Adds VRCFury's {0} to {1}. At upload, on a copy, it moves under the head so you can see it in first person."
+    },
+    {
+      "id": "Adds VRCQuestTools' Avatar Converter Settings to {0}. On each Android upload, on a copy: {1} {2} PC uploads, your scene and your files stay as they are. Ctrl+Z removes the component."
     },
     {
       "id": "Adjust"
@@ -7311,10 +7539,22 @@
       "id": "After"
     },
     {
+      "id": "After VRCQuestTools: counts only what its converter keeps when you upload for Android."
+    },
+    {
+      "id": "AI"
+    },
+    {
       "id": "AI helper"
     },
     {
       "id": "AI helper · {0} · {1}"
+    },
+    {
+      "id": "AI helper · waiting while you edit"
+    },
+    {
+      "id": "AI helper is working"
     },
     {
       "id": "Aim for"
@@ -7410,6 +7650,9 @@
       "id": "Already in front"
     },
     {
+      "id": "Already in Play mode."
+    },
+    {
       "id": "Already installed."
     },
     {
@@ -7491,10 +7734,16 @@
       "id": "An Avistry tool reported an error. Open the Console for details or review a report to share with support."
     },
     {
+      "id": "An estimate: Modular Avatar and VRCFury add these values when you upload. Remove switches you do not need before you upload."
+    },
+    {
       "id": "An included part uses a different UV set. Paint on the texture here, or include it again in a new edit."
     },
     {
       "id": "An outfit set needs at least two options."
+    },
+    {
+      "id": "An unlocked Poiyomi material is swapped in only by your {0} animations. Poiyomi does not lock it at upload, so it will show pink. Lock it in the Poiyomi inspector first."
     },
     {
       "id": "and {0} more"
@@ -7507,6 +7756,9 @@
     },
     {
       "id": "Android"
+    },
+    {
+      "id": "Android after VRCQuestTools"
     },
     {
       "id": "Android: {0}"
@@ -7644,7 +7896,7 @@
       "id": "Asks first, works on Avistry copies, and you can undo it with Ctrl+Z."
     },
     {
-      "id": "Asks you first: save a new PNG, make maps, see a picture of your texture."
+      "id": "Asks you first: save a new PNG, make maps, see a picture of your texture, and change the avatar's own menu, switches and helper notes (once per avatar until Unity closes)."
     },
     {
       "id": "Assets folder (.unitypackage)"
@@ -7654,6 +7906,33 @@
     },
     {
       "id": "At most {0}"
+    },
+    {
+      "id": "At upload"
+    },
+    {
+      "id": "At upload the avatar may use about {0} of {1} menu memory slots, counting the values from {2}. VRChat only syncs {1}."
+    },
+    {
+      "id": "At upload, on a copy, when building for Android: picks the platform first, then converts the avatar for Quest just before Avatar Optimizer runs."
+    },
+    {
+      "id": "At upload, on a copy: builds its {0} component(s) into switches, menus and parameters. Your avatar in the scene is not changed."
+    },
+    {
+      "id": "At upload, on a copy: merges its {0} component(s) into the avatar's menu, animator and armature. Your avatar in the scene is not changed."
+    },
+    {
+      "id": "At upload, on a copy: optimises this avatar with its default settings, because its setting to optimise every upload is on."
+    },
+    {
+      "id": "At upload: locks {0} unlocked Poiyomi material(s), plus any your base animation layers swap in. The material files stay locked afterwards."
+    },
+    {
+      "id": "At upload: locks any unlocked Poiyomi material. Every one on this avatar is already locked."
+    },
+    {
+      "id": "At upload: removes the tools' editor-only components, so none of them is uploaded. Their results stay."
     },
     {
       "id": "Audio sources"
@@ -7672,6 +7951,15 @@
     },
     {
       "id": "Avatar ▾"
+    },
+    {
+      "id": "Avatar Optimizer and d4rk Avatar Optimizer are both on this avatar. They do the same work at upload; keep one."
+    },
+    {
+      "id": "Avatar Optimizer caps this at {0} when you upload."
+    },
+    {
+      "id": "Avatar Optimizer is on this avatar, and d4rk Avatar Optimizer is set to optimise every upload. They do the same work; keep one."
     },
     {
       "id": "Avatar root"
@@ -7704,6 +7992,9 @@
       "id": "Avistry {0} is up to date"
     },
     {
+      "id": "Avistry adds {0} as a new object at the top of the scene {1}, outside your avatar. To remove it later, delete that object."
+    },
+    {
       "id": "Avistry cannot create a {0} × {1} texture on this graphics device."
     },
     {
@@ -7734,6 +8025,9 @@
       "id": "Avistry could not read layer “{0}”."
     },
     {
+      "id": "Avistry does not change this. Mixed settings can make a part keep its last look after you turn a switch off."
+    },
+    {
       "id": "Avistry downloads new versions in the background and installs them when Unity is idle and nothing is unsaved. On Stable it installs only small fixes; bigger updates, going back and channel changes still ask first."
     },
     {
@@ -7749,13 +8043,22 @@
       "id": "Avistry has not made any files for this avatar."
     },
     {
+      "id": "Avistry has only checked this with Modular Avatar {0}."
+    },
+    {
       "id": "Avistry is not in this project's Packages folder under its own name, so Avistry does not replace it."
+    },
+    {
+      "id": "Avistry keeps its own working copies of {0}'s menu, parameters and controller next to the originals, and uses them instead. New switches, the helper's notes and dreamed images go in Assets/Avistry/{1}. Every change is still one Ctrl+Z step, and the avatar menu's Avistry copies › Go back to my original files undoes the swap. This lasts until Unity closes."
     },
     {
       "id": "Avistry makes copies of your avatar's animation and menu files (ending in _avistry) and uses those. Your originals stay as they are."
     },
     {
       "id": "Avistry marks {0} as animated on an editable copy of '{1}'."
+    },
+    {
+      "id": "Avistry only removes components from objects in the scene, not from prefab files."
     },
     {
       "id": "Avistry reloaded."
@@ -7855,6 +8158,9 @@
     },
     {
       "id": "Baked from the model. Lower Layer opacity for lighter shading. Spread and Strength are in Save > More ways to save > Extra maps."
+    },
+    {
+      "id": "Bakes ambient occlusion (soft shading from the model) into a new image next to the texture and adds it on top as a Multiply layer. Ctrl+Z removes the layer. The new image stays as a new file."
     },
     {
       "id": "Bakes it again with the settings in Save > More ways to save > Extra maps (turn on More options), in the current pose"
@@ -7966,6 +8272,9 @@
     },
     {
       "id": "Both halves of the face share the same part of the texture (mirrored UVs), so one map can't hold both sides; the shadow may look patchy there."
+    },
+    {
+      "id": "Both objects must be inside the same avatar."
     },
     {
       "id": "Both Paint layers need the same channel settings to merge."
@@ -8139,6 +8448,12 @@
       "id": "Cancel review"
     },
     {
+      "id": "Cap at upload instead ({0})"
+    },
+    {
+      "id": "Cap textures at upload?"
+    },
+    {
       "id": "Capped at {0}: {1} MB → {2} MB on PC"
     },
     {
@@ -8238,6 +8553,9 @@
       "id": "Change these layers"
     },
     {
+      "id": "Changed {0} on {1}."
+    },
+    {
       "id": "Changes"
     },
     {
@@ -8271,10 +8589,16 @@
       "id": "Changes go straight onto the materials, like editing them in the Inspector. No new texture is made. Ctrl+Z undoes; Reset puts back the starting colours."
     },
     {
+      "id": "Changes on your click"
+    },
+    {
       "id": "Changes this material right away (every part using it). Ctrl+Z undoes it."
     },
     {
       "id": "Changes this texture's import settings (affects every material that uses it)"
+    },
+    {
+      "id": "Changes your avatar only when you press a button"
     },
     {
       "id": "Changing the type clears what you added so far. Your avatar is not touched."
@@ -8344,6 +8668,9 @@
     },
     {
       "id": "Checked edits: {0}"
+    },
+    {
+      "id": "Checked with {0}."
     },
     {
       "id": "Checked: {0}. Nothing was changed."
@@ -9018,6 +9345,9 @@
       "id": "Continue learning"
     },
     {
+      "id": "Converts its {0} material(s) to mobile Toon Standard materials with new textures up to 1024 pixels."
+    },
+    {
       "id": "Cool tint"
     },
     {
@@ -9153,6 +9483,9 @@
       "id": "Could not measure this avatar: {0}"
     },
     {
+      "id": "Could not open Modular Avatar's Reaction Debugger. Look for it in the GameObject > Modular Avatar menu."
+    },
+    {
       "id": "Could not open the copy of '{0}'."
     },
     {
@@ -9228,6 +9561,9 @@
       "id": "Count textures that only an animation swaps in"
     },
     {
+      "id": "Counted with the rules of {0} {1}; your version may count differently."
+    },
+    {
       "id": "Counts by platform"
     },
     {
@@ -9288,6 +9624,9 @@
       "id": "Ctrl+Z undoes the last stroke"
     },
     {
+      "id": "Ctrl+Z undoes the style."
+    },
+    {
       "id": "Current"
     },
     {
@@ -9325,6 +9664,9 @@
     },
     {
       "id": "Cut {0} to reach {1}."
+    },
+    {
+      "id": "d4rk Avatar Optimizer is on this avatar, but its Apply on upload is off, so it changes nothing at upload."
     },
     {
       "id": "Dark parts stick out"
@@ -9480,6 +9822,9 @@
       "id": "Discard 1 kept copy for a part that is not in the open scenes…"
     },
     {
+      "id": "Discard the trial"
+    },
+    {
       "id": "Discard these kept copies?"
     },
     {
@@ -9487,6 +9832,9 @@
     },
     {
       "id": "Discard…"
+    },
+    {
+      "id": "Discarded the trial: took back {0} changes"
     },
     {
       "id": "Dismiss"
@@ -9511,6 +9859,9 @@
     },
     {
       "id": "Do not share"
+    },
+    {
+      "id": "Does nothing at upload."
     },
     {
       "id": "Done"
@@ -9636,6 +9987,12 @@
       "id": "Draw on texture"
     },
     {
+      "id": "Draws {0} with the current layers at {1} pixels and keeps it as a temporary file in this project's Temp folder. The picture is sent to your AI service."
+    },
+    {
+      "id": "Draws the pieces of {0} at {1} pixels, each in its own colour with its number, and keeps it as a temporary file in this project's Temp folder. It shows the layout, not the texture's colours. The picture is sent to your AI service."
+    },
+    {
       "id": "Drips"
     },
     {
@@ -9693,10 +10050,16 @@
       "id": "Each one is added as a new object on your avatar, named 'Avistry - ' and the part's name."
     },
     {
+      "id": "Each parameter needs its own name."
+    },
+    {
       "id": "Each separate part with a skeleton costs time on every frame. Merge parts you never switch on and off on their own. Avatar Optimizer does this for you when you upload, and your switches keep working."
     },
     {
       "id": "Each stroke gets a slightly different colour: natural variation for hair strands, fabric or skin."
+    },
+    {
+      "id": "Each swap needs two different materials, and each original only once."
     },
     {
       "id": "Edge"
@@ -9760,12 +10123,6 @@
     },
     {
       "id": "Editing {0} · {1}"
-    },
-    {
-      "id": "Edits copies"
-    },
-    {
-      "id": "Edits copies, never your originals"
     },
     {
       "id": "Edits saved with newer layer types may not open in {0}. Your PNGs and materials are fine."
@@ -9834,6 +10191,15 @@
       "id": "Enable this blend"
     },
     {
+      "id": "Enable VRCFury for uploads is off, so VRCFury will not change your avatar when you upload."
+    },
+    {
+      "id": "Enable VRCFury for uploads is off, so VRCFury's {0} switches will be missing from your upload."
+    },
+    {
+      "id": "Enable VRCFury for uploads is off, so VRCFury's switch will be missing from your upload."
+    },
+    {
       "id": "Enabled layers: {0}"
     },
     {
@@ -9850,6 +10216,9 @@
     },
     {
       "id": "Enter hex, RGB, HSL or HSV. An alpha value sets opacity at this stop."
+    },
+    {
+      "id": "Enter Play mode"
     },
     {
       "id": "Enter the range on each axis from 0 to 1."
@@ -9889,6 +10258,9 @@
     },
     {
       "id": "Every part of this avatar that shows this texture. Ticked parts are edited together: their pieces are in the texture view, you can select and paint them, and saving gives them the new texture"
+    },
+    {
+      "id": "Every part to merge must be inside this avatar."
     },
     {
       "id": "Every Poiyomi / lilToon material on this avatar"
@@ -10006,6 +10378,9 @@
     },
     {
       "id": "Fast (64 directions)"
+    },
+    {
+      "id": "Files the helper made stay, because Undo can't remove them:"
     },
     {
       "id": "Fill"
@@ -10185,6 +10560,9 @@
       "id": "Flattening adds the decal as an Image layer, placed exactly where the shader draws it. When you save, the decal is switched off on the saved material, so it's drawn once, from the texture. Good for fewer shader features, or to paint over a decal."
     },
     {
+      "id": "flipped"
+    },
+    {
       "id": "Flipped copy together with rotation may sit slightly differently."
     },
     {
@@ -10221,6 +10599,9 @@
       "id": "Follow selection"
     },
     {
+      "id": "Follow the helper"
+    },
+    {
       "id": "Follow Unity"
     },
     {
@@ -10230,7 +10611,7 @@
       "id": "Forward (Alt+→, mouse forward button)"
     },
     {
-      "id": "Found {0}"
+      "id": "Found {0}. Checked with {1}."
     },
     {
       "id": "Frame gradient"
@@ -10278,6 +10659,9 @@
       "id": "Generate this image from your avatar."
     },
     {
+      "id": "Gesture Manager and Av3Emulator are both switched on in the open scenes. Keep one: both try to run your avatar in Play mode."
+    },
+    {
       "id": "Get"
     },
     {
@@ -10300,6 +10684,9 @@
     },
     {
       "id": "Give the switch a name."
+    },
+    {
+      "id": "Gives PhysBones fixed network IDs, so PC and Android players stay in sync."
     },
     {
       "id": "Glitter"
@@ -10348,6 +10735,9 @@
     },
     {
       "id": "Go back to before the first step"
+    },
+    {
+      "id": "Go back to here"
     },
     {
       "id": "Go back to my original files"
@@ -10500,7 +10890,16 @@
       "id": "Hair"
     },
     {
+      "id": "Handled at upload by {0}."
+    },
+    {
       "id": "Handled at upload by {0}. These numbers are from before it runs, so the real ones will be lower."
+    },
+    {
+      "id": "Hands off for the AI helper"
+    },
+    {
+      "id": "Hands off: the AI helper cannot change this."
     },
     {
       "id": "Happy with it? Save it as a PNG."
@@ -10827,6 +11226,9 @@
       "id": "In the menu: {0} ({1})"
     },
     {
+      "id": "In this scene"
+    },
+    {
       "id": "In Unity: {0}"
     },
     {
@@ -10872,6 +11274,9 @@
       "id": "Install"
     },
     {
+      "id": "Install Gesture Manager or Av3Emulator to test switches in Play mode."
+    },
+    {
       "id": "Install Modular Avatar (free) in the VRChat Creator Companion and Avistry adds the menu for you. Or create a menu in the Avatar Descriptor under Expressions."
     },
     {
@@ -10885,6 +11290,12 @@
     },
     {
       "id": "Installed in this project. Opens its page."
+    },
+    {
+      "id": "Installed, but its code did not load. Check the Console for errors."
+    },
+    {
+      "id": "Installed, but not working: it needs {0}."
     },
     {
       "id": "Internal logic"
@@ -11013,6 +11424,9 @@
       "id": "It replaces ‘{0}’ in that slot."
     },
     {
+      "id": "It runs when Unity's build target is Android."
+    },
+    {
       "id": "It scrolls or spins. A flattened decal stays still."
     },
     {
@@ -11097,6 +11511,9 @@
       "id": "Its picture scrolls. A flattened decal stays still."
     },
     {
+      "id": "Its Platform Target Settings makes every upload count as {0}."
+    },
+    {
       "id": "its Poiyomi shader isn't installed (or is a different version)"
     },
     {
@@ -11139,6 +11556,12 @@
       "id": "just now"
     },
     {
+      "id": "Keep all"
+    },
+    {
+      "id": "Keep all keeps what the helper did. Discard takes it back."
+    },
+    {
       "id": "Keep as draft"
     },
     {
@@ -11146,6 +11569,9 @@
     },
     {
       "id": "Keep editing"
+    },
+    {
+      "id": "Keep everything the helper did in this trial"
     },
     {
       "id": "Keep layers with additional blends separate to preserve their blend settings."
@@ -11170,6 +11596,9 @@
     },
     {
       "id": "Keep these layers together in the list. Each layer keeps its settings, mask and blend."
+    },
+    {
+      "id": "Keep these steps"
     },
     {
       "id": "Keep this colour as it is"
@@ -11277,6 +11706,9 @@
       "id": "Layers ({0})"
     },
     {
+      "id": "Layers on"
+    },
+    {
       "id": "Layers tied to the original edit were skipped."
     },
     {
@@ -11299,6 +11731,9 @@
     },
     {
       "id": "Leave Play mode first."
+    },
+    {
+      "id": "Leave Play mode with the Play button. Changes made during Play mode are not kept."
     },
     {
       "id": "Left ↔ right"
@@ -11331,7 +11766,25 @@
       "id": "Let Avistry check for new versions? It only downloads the public version list; nothing about you or your project is sent."
     },
     {
+      "id": "Let it continue"
+    },
+    {
+      "id": "Let me edit"
+    },
+    {
+      "id": "Let the AI helper change these"
+    },
+    {
+      "id": "Let the AI helper change this"
+    },
+    {
+      "id": "Let the helper add and change this tool's components on this avatar until you close Unity"
+    },
+    {
       "id": "Let the helper do this once"
+    },
+    {
+      "id": "Let the helper make Avistry's own files for this avatar until you close Unity"
     },
     {
       "id": "Let the helper see one picture"
@@ -11379,6 +11832,9 @@
       "id": "Lights count against the rank. Remove them, or bake the glow into a texture."
     },
     {
+      "id": "lilToon can rebuild its shaders to add an effect. It can take a minute."
+    },
+    {
       "id": "lilToon can rebuild its shaders to add this effect, and again for each new effect. It can take a minute."
     },
     {
@@ -11389,6 +11845,9 @@
     },
     {
       "id": "lilToon shadows are the main colour times the shadow colours, so they follow the recolour."
+    },
+    {
+      "id": "lilToon style"
     },
     {
       "id": "lilToon takes the face direction from the part's own axes, and this part's axes don't face forward, so the shadow may come from the wrong direction."
@@ -11466,6 +11925,9 @@
       "id": "Loading saved templates…"
     },
     {
+      "id": "Lock"
+    },
+    {
       "id": "Lock {0} again"
     },
     {
@@ -11476,6 +11938,9 @@
     },
     {
       "id": "locked"
+    },
+    {
+      "id": "Locked"
     },
     {
       "id": "Locked (optimised) Poiyomi material: texture edits work; colour settings need unlocking (Recolour does it for you)."
@@ -11545,6 +12010,9 @@
     },
     {
       "id": "Made in Recolour › Pieces."
+    },
+    {
+      "id": "made two-sided"
     },
     {
       "id": "Main {0}"
@@ -11646,7 +12114,22 @@
       "id": "Make the normal map again"
     },
     {
+      "id": "Makes a new face shadow map image next to {0} from the selected pieces. It is then put in the material and its face shading is switched to SDF. Ctrl+Z undoes that."
+    },
+    {
+      "id": "Makes a new face shadow map image next to {0} from the selected pieces. The material is not changed."
+    },
+    {
+      "id": "Makes a new normal map image next to {0}. It is then put in the material's normal map slot. Ctrl+Z undoes that."
+    },
+    {
+      "id": "Makes a new normal map image next to {0}. The material is not changed."
+    },
+    {
       "id": "Makes a shading PNG from the model in its current pose"
+    },
+    {
+      "id": "Makes menu icons at most 128×128 and compresses them."
     },
     {
       "id": "Makes this material glow."
@@ -11841,6 +12324,9 @@
       "id": "Max particles"
     },
     {
+      "id": "Max Texture Size is already on the avatar root."
+    },
+    {
       "id": "MCP for Unity has its own tools, and one of them can run any code in Unity. Keep your AI app's approval prompts on and connect only apps you trust. MCP for Unity collects usage data by default; its documentation explains how to turn that off."
     },
     {
@@ -11919,6 +12405,9 @@
       "id": "Merged paint into “{0}”."
     },
     {
+      "id": "Merged parts can affect toggles that switch single parts on and off, so check your switches after the upload."
+    },
+    {
       "id": "Merged through {0}"
     },
     {
@@ -11971,6 +12460,15 @@
     },
     {
       "id": "Modular Avatar is not installed"
+    },
+    {
+      "id": "Modular Avatar is not ready in this project."
+    },
+    {
+      "id": "Modular Avatar merges '{0}' with Write Defaults off while your {1} uses on. Tick Match Avatar Write Defaults on the Merge Animator to keep them the same."
+    },
+    {
+      "id": "Modular Avatar merges '{0}' with Write Defaults on while your {1} uses off. Tick Match Avatar Write Defaults on the Merge Animator to keep them the same."
     },
     {
       "id": "Modular Avatar's Material Setter was not found"
@@ -12120,10 +12618,28 @@
       "id": "Name"
     },
     {
+      "id": "Name at least one material to swap."
+    },
+    {
+      "id": "Name at least one parameter."
+    },
+    {
+      "id": "Name at least one shape key."
+    },
+    {
       "id": "Names of parts, materials and textures go to the AI service you use. Pictures go only if you allow them. Your skill progress is never sent."
     },
     {
       "id": "Natural"
+    },
+    {
+      "id": "NDMF Console did not open. Use Tools > NDM Framework > Show NDMF Console."
+    },
+    {
+      "id": "NDMF is off in Play mode, so Modular Avatar switches are not built (Tools > NDM Framework > Apply on Play)."
+    },
+    {
+      "id": "NDMF's Apply on Build is off, so {0} will not run when you upload."
     },
     {
       "id": "Needs {0} menu memory slots and only {1} are left."
@@ -12135,13 +12651,19 @@
       "id": "Needs a Paint layer below"
     },
     {
+      "id": "needs another lilToon shader"
+    },
+    {
       "id": "Needs version 10.x"
+    },
+    {
+      "id": "Neither {0} nor {1} is ready in this project."
     },
     {
       "id": "Never"
     },
     {
-      "id": "Never: overwrite your originals, delete files or run code."
+      "id": "Never: overwrite your originals, delete files, run code or install updates."
     },
     {
       "id": "New"
@@ -12193,6 +12715,9 @@
     },
     {
       "id": "New tools first, and they may have bugs. Saving still makes new files."
+    },
+    {
+      "id": "Newer than checked"
     },
     {
       "id": "Next choice. Focus this field and press an arrow key, or hold Shift while scrolling here."
@@ -12273,6 +12798,9 @@
       "id": "No layers yet. Painting adds one."
     },
     {
+      "id": "No lilToon presets found"
+    },
+    {
       "id": "No main image"
     },
     {
@@ -12301,6 +12829,9 @@
     },
     {
       "id": "No notes were found."
+    },
+    {
+      "id": "No numbers changed."
     },
     {
       "id": "No other materials on this avatar"
@@ -12492,6 +13023,9 @@
       "id": "not synced"
     },
     {
+      "id": "Not working"
+    },
+    {
       "id": "Not yet"
     },
     {
@@ -12499,6 +13033,9 @@
     },
     {
       "id": "Notes"
+    },
+    {
+      "id": "Notes for {0}: {1}"
     },
     {
       "id": "Nothing"
@@ -12663,6 +13200,9 @@
       "id": "Old Poiyomi version. It works, and updating is optional. To update: unlock it, pick the current Poiyomi shader in the material's Inspector, and check it still looks right."
     },
     {
+      "id": "Older than checked"
+    },
+    {
       "id": "Ombré Gradient"
     },
     {
@@ -12709,6 +13249,9 @@
     },
     {
       "id": "On the texture, drag the middle dot to move, a corner to resize, or the circle to rotate. Hold Shift to keep the proportions while resizing."
+    },
+    {
+      "id": "On this avatar"
     },
     {
       "id": "On when the avatar loads."
@@ -12777,6 +13320,9 @@
       "id": "Only blend within the same piece"
     },
     {
+      "id": "Only for switches made with Modular Avatar."
+    },
+    {
       "id": "Only materials listed here are recorded."
     },
     {
@@ -12843,6 +13389,9 @@
       "id": "Open a saved edit"
     },
     {
+      "id": "Open a scene first."
+    },
+    {
       "id": "Open a scene that has your avatar, or select it in the Hierarchy."
     },
     {
@@ -12867,6 +13416,9 @@
       "id": "Open Discord"
     },
     {
+      "id": "Open download page"
+    },
+    {
       "id": "Open every group"
     },
     {
@@ -12889,6 +13441,9 @@
     },
     {
       "id": "Open MCP for Unity"
+    },
+    {
+      "id": "Open NDMF Console"
     },
     {
       "id": "Open on saved texture"
@@ -12942,6 +13497,9 @@
       "id": "Open the saved layers before packing this older edit."
     },
     {
+      "id": "Open the tool"
+    },
+    {
       "id": "Open this page"
     },
     {
@@ -12966,10 +13524,25 @@
       "id": "Opened saved edit “{0}” (1 layer)."
     },
     {
+      "id": "Opens {0} at {1}. Opening it changes nothing; any button inside it is yours to press."
+    },
+    {
+      "id": "Opens {0}'s own window. Avistry presses nothing."
+    },
+    {
+      "id": "Opens its page."
+    },
+    {
       "id": "Opens MCP for Unity's page in your browser"
     },
     {
+      "id": "Opens NDMF's own window on this avatar. Avistry builds nothing."
+    },
+    {
       "id": "Opens Recolour › Pieces with this part chosen"
+    },
+    {
+      "id": "Opens the checklist with the details and the fix."
     },
     {
       "id": "Opens the download page in your browser."
@@ -13018,6 +13591,12 @@
     },
     {
       "id": "Or shift the selected colour to"
+    },
+    {
+      "id": "Order not known: runs at the same point as another tool."
+    },
+    {
+      "id": "Order not known."
     },
     {
       "id": "Organic"
@@ -13416,7 +13995,13 @@
       "id": "Pick a part with a unique name on this avatar."
     },
     {
+      "id": "Pick a part with shape keys."
+    },
+    {
       "id": "Pick a part you can see in the Scene view."
+    },
+    {
+      "id": "Pick a part."
     },
     {
       "id": "Pick a piece, then a group."
@@ -13437,7 +14022,19 @@
       "id": "Pick an avatar in the current scene."
     },
     {
+      "id": "Pick an object inside an avatar: under the object with the VRC Avatar Descriptor."
+    },
+    {
+      "id": "Pick an object that is not the avatar root or part of its armature."
+    },
+    {
+      "id": "Pick an object."
+    },
+    {
       "id": "Pick another part"
+    },
+    {
+      "id": "Pick at least two parts to merge."
     },
     {
       "id": "Pick both points first."
@@ -13494,7 +14091,13 @@
       "id": "Pick pieces…"
     },
     {
+      "id": "Pick some pieces first."
+    },
+    {
       "id": "Pick the avatar Avistry works on."
+    },
+    {
+      "id": "Pick the avatar root: the object with the VRC Avatar Descriptor."
     },
     {
       "id": "Pick the colour this becomes by clicking any part of the avatar in the Scene view"
@@ -13510,6 +14113,24 @@
     },
     {
       "id": "Pick the material to match first."
+    },
+    {
+      "id": "Pick the object to attach."
+    },
+    {
+      "id": "Pick the object to hold it and the part with the shape keys."
+    },
+    {
+      "id": "Pick the object to hold it."
+    },
+    {
+      "id": "Pick the object to show in first person, not the avatar root."
+    },
+    {
+      "id": "Pick the outfit's armature and the avatar's armature."
+    },
+    {
+      "id": "Pick the outfit's own armature, outside the avatar's armature."
     },
     {
       "id": "Pick the part and its texture in Pick first."
@@ -13545,6 +14166,9 @@
       "id": "Picked part:"
     },
     {
+      "id": "Piece"
+    },
+    {
       "id": "Piece within layer limit"
     },
     {
@@ -13555,6 +14179,9 @@
     },
     {
       "id": "Pieces is off: choose the main colour texture in Pick first."
+    },
+    {
+      "id": "Pieces selected"
     },
     {
       "id": "Pin ‘{0}’ to the top"
@@ -13576,6 +14203,9 @@
     },
     {
       "id": "Plane rotation (°)"
+    },
+    {
+      "id": "Play mode builds '{0}' the way an upload does. Then flip it from the tester's menu."
     },
     {
       "id": "PNG + material copy"
@@ -13713,6 +14343,9 @@
       "id": "Put it in the texture works on one texture at a time. Choose This texture first."
     },
     {
+      "id": "Put lilToon's ‘{0}’ style on {1}? It changes colours and effect settings. Your texture and the shader stay as they are."
+    },
+    {
       "id": "Put the material from the other copy of this part onto this part. Nothing else changes."
     },
     {
@@ -13738,6 +14371,9 @@
     },
     {
       "id": "Puts it in the material's normal map slot and switches normal mapping on. Ctrl+Z undoes it"
+    },
+    {
+      "id": "Puts one of lilToon's own presets on this copy. Your texture and the shader stay as they are. Ctrl+Z undoes it."
     },
     {
       "id": "Quality"
@@ -13800,6 +14436,9 @@
       "id": "Read"
     },
     {
+      "id": "Read from your avatar before the build, in the order the tools run. The real result is known only after a build."
+    },
+    {
       "id": "Read the colours again (after painting)"
     },
     {
@@ -13825,6 +14464,9 @@
     },
     {
       "id": "Reading your avatar..."
+    },
+    {
+      "id": "Reads your avatar and changes nothing on its own. Add on a fix puts a community tool's component on the avatar root when you confirm; it works at upload, is not uploaded itself, and Ctrl+Z removes it."
     },
     {
       "id": "Ready"
@@ -14088,6 +14730,18 @@
       "id": "removed"
     },
     {
+      "id": "Removed {0} from {1}."
+    },
+    {
+      "id": "Removes {0} from {1}. Ctrl+Z puts it back."
+    },
+    {
+      "id": "Removes {0} PhysBone(s), {1} PhysBone collider(s) and {2} contact(s)."
+    },
+    {
+      "id": "Removes vertex colours and the extra material slots that each part's mesh does not use."
+    },
+    {
       "id": "Removing it would move the values after it, and your other avatar matches this list by position. Remove it by hand on both."
     },
     {
@@ -14325,7 +14979,19 @@
       "id": "Roundness"
     },
     {
+      "id": "Run"
+    },
+    {
+      "id": "Run nothing"
+    },
+    {
+      "id": "Run the ticked steps as one Ctrl+Z step"
+    },
+    {
       "id": "Runs by itself (not in the menu)"
+    },
+    {
+      "id": "Runs Modular Avatar's Setup Outfit on {0}. It adds Merge Armature so the outfit follows {1}'s bones at upload, renames the outfit's bones to match the avatar's, may turn the outfit's arms to match the avatar's pose, and adds Mesh Settings so its lighting and bounds match. Ctrl+Z undoes it in one step."
     },
     {
       "id": "Safe by design"
@@ -14754,6 +15420,15 @@
       "id": "Set to 100%"
     },
     {
+      "id": "Set up"
+    },
+    {
+      "id": "Set up in VRCQuestTools"
+    },
+    {
+      "id": "Set up in VRCQuestTools: selects the avatar root and opens Setup Avatar for Mobile. You finish there."
+    },
+    {
       "id": "Set up the next gradient you draw."
     },
     {
@@ -14994,6 +15669,9 @@
       "id": "Show merged pixels"
     },
     {
+      "id": "Show notes"
+    },
+    {
       "id": "Show on the whole texture"
     },
     {
@@ -15034,6 +15712,9 @@
     },
     {
       "id": "Show the original texture"
+    },
+    {
+      "id": "Show the tab or list the helper is working in and flash what it changed."
     },
     {
       "id": "Show the texture list"
@@ -15147,6 +15828,9 @@
       "id": "Skinned meshes"
     },
     {
+      "id": "Skip"
+    },
+    {
       "id": "Skip this version"
     },
     {
@@ -15231,6 +15915,9 @@
       "id": "Some included materials are unavailable. Choose a scope to update the list."
     },
     {
+      "id": "Some Modular Avatar menu items could not be read, so their values are not counted."
+    },
+    {
       "id": "some pieces"
     },
     {
@@ -15241,6 +15928,9 @@
     },
     {
       "id": "Some texture edits are not saved yet. Your avatar does not use them until you save a new texture."
+    },
+    {
+      "id": "Some VRCFury components, such as Full Controller or SPS, can add values that are not counted here."
     },
     {
       "id": "Something else changed since. Use Edit > Undo to step back."
@@ -15390,7 +16080,10 @@
       "id": "Start with a white texture on a material copy for this part."
     },
     {
-      "id": "Start with the first fix below. This window only reads your avatar."
+      "id": "Start with the first fix below. This window only reads your avatar unless you press Add."
+    },
+    {
+      "id": "Starting Play mode."
     },
     {
       "id": "Starts as"
@@ -15552,6 +16245,9 @@
       "id": "Stencil Z"
     },
     {
+      "id": "Step {0} of {1}"
+    },
+    {
       "id": "Step 1 of 2: click the colour to change, on {0} or on the texture view"
     },
     {
@@ -15705,7 +16401,10 @@
       "id": "Switch it on"
     },
     {
-      "id": "Switch it on to measure your avatar. It only reads your avatar and changes nothing."
+      "id": "Switch it on for PC, Android or both."
+    },
+    {
+      "id": "Switch it on to measure your avatar. It only reads your avatar unless you press Add on a fix."
     },
     {
       "id": "Switch on"
@@ -15783,6 +16482,9 @@
       "id": "Take away from the selection (the same as holding Ctrl)."
     },
     {
+      "id": "Take back everything the helper did since the trial started"
+    },
+    {
       "id": "Take care:"
     },
     {
@@ -15793,6 +16495,12 @@
     },
     {
       "id": "Take the selected switches out of your VRChat menu. Bring back puts them back."
+    },
+    {
+      "id": "Take these steps back"
+    },
+    {
+      "id": "Takes back this step and every helper step after it"
     },
     {
       "id": "Target as seen on the model"
@@ -15813,7 +16521,13 @@
       "id": "Templates…"
     },
     {
+      "id": "Test '{0}' in Play mode?"
+    },
+    {
       "id": "Test here without painting. The curve maps pen pressure to brush response. A mouse uses full pressure."
+    },
+    {
+      "id": "Test in Play mode..."
     },
     {
       "id": "Test pen pressure here"
@@ -15918,6 +16632,12 @@
       "id": "The active brush shape cache is full. Close another Avistry window and try again."
     },
     {
+      "id": "The AI helper can still see this layer, but cannot change it."
+    },
+    {
+      "id": "The AI helper can still see this switch, but cannot change it."
+    },
+    {
       "id": "The AI helper is switched off. You can switch it on again in Settings › Connect an AI helper…."
     },
     {
@@ -15934,6 +16654,9 @@
     },
     {
       "id": "The avatar already wears the original material."
+    },
+    {
+      "id": "The avatar has no {0} bone."
     },
     {
       "id": "The avatar has no {0} controller to copy."
@@ -16026,6 +16749,9 @@
       "id": "The component is gone."
     },
     {
+      "id": "The component stays in your scene and is not uploaded. Ctrl+Z removes it."
+    },
+    {
       "id": "The copy could not be locked again. Lock it in Poiyomi before you upload."
     },
     {
@@ -16036,6 +16762,9 @@
     },
     {
       "id": "The copy goes on the parts that use it. Ctrl+Z puts the original back."
+    },
+    {
+      "id": "The copy is saved unlocked so it keeps working on its own; Poiyomi locks it again when you upload."
     },
     {
       "id": "The copy is still locked. Unlock it in the Poiyomi inspector to change more than the Animated settings."
@@ -16090,6 +16819,12 @@
     },
     {
       "id": "The glow (Emission) on this material makes it brighter than the target, whatever the texture says. Lower or switch off its Emission, or match the emission texture instead."
+    },
+    {
+      "id": "The helper may edit again"
+    },
+    {
+      "id": "The helper waits 30 seconds while you work"
     },
     {
       "id": "The hue is animated (Hue Shift Speed isn't 0), so in VRChat the colours keep cycling from this starting point."
@@ -16263,6 +16998,9 @@
       "id": "the Object Toggle target field was not found"
     },
     {
+      "id": "The original is locked. Unlock the copy in the Poiyomi inspector before you edit it further."
+    },
+    {
       "id": "The original is still used by {0} other parts, so it stays in memory too (about {1:0.#} MB)."
     },
     {
@@ -16276,6 +17014,9 @@
     },
     {
       "id": "The other side is already selected."
+    },
+    {
+      "id": "The outfit and the avatar's armature must be inside the same avatar."
     },
     {
       "id": "The outline's colour"
@@ -16470,6 +17211,9 @@
       "id": "The version list could not be read."
     },
     {
+      "id": "The VRChat Avatars SDK is not in this project, so this avatar cannot be uploaded and no tool's upload step runs."
+    },
+    {
       "id": "The VRChat Avatars SDK was not found"
     },
     {
@@ -16480,6 +17224,9 @@
     },
     {
       "id": "These are the files Avistry made. It never deletes them."
+    },
+    {
+      "id": "These are the materials it converts. Check how they look in VRCQuestTools before you upload."
     },
     {
       "id": "These belong to VRChat or to other tools on your avatar (gestures, walking, sitting). Leave them as they are."
@@ -16554,6 +17301,9 @@
       "id": "This copy is locked by Poiyomi. Unlock it to change settings that aren't marked Animated."
     },
     {
+      "id": "This copy no longer uses lilToon."
+    },
+    {
       "id": "This draft is no longer in the project."
     },
     {
@@ -16603,6 +17353,9 @@
     },
     {
       "id": "This glow has no map, so it covers the whole part. Pick a glow colour and lower the strength if it is too bright."
+    },
+    {
+      "id": "This goes back to just before “{1}” and takes back {0} of the helper's steps. Redo (Ctrl+Y) can bring them back."
     },
     {
       "id": "This group is white/grey, so it's tinted: a hue shift can't colour grey."
@@ -16672,6 +17425,9 @@
     },
     {
       "id": "This Lighting Type (Flat / Cloth / PBR) has no separate shadow colour."
+    },
+    {
+      "id": "This lilToon preset is gone."
     },
     {
       "id": "This mark changed. Open Animated settings again."
@@ -16782,6 +17538,9 @@
       "id": "This model has no shape keys (blendshapes), so there is nothing to slide."
     },
     {
+      "id": "This Modular Avatar version has no Reaction Debugger."
+    },
+    {
       "id": "This needs {0} menu memory slots but only {1} are left. Turn off 'Shared with other players' or remove something first."
     },
     {
@@ -16792,6 +17551,9 @@
     },
     {
       "id": "This object has no part with a mesh to edit."
+    },
+    {
+      "id": "This one cannot be tested in Play mode."
     },
     {
       "id": "This one cannot be tried here."
@@ -16881,6 +17643,9 @@
       "id": "This Poiyomi material is locked. Unlock it, then the map is applied."
     },
     {
+      "id": "This preset can't be used on the copy."
+    },
+    {
       "id": "This ramp has eight opacity stops. Remove one before pasting a colour with opacity here."
     },
     {
@@ -16924,6 +17689,9 @@
     },
     {
       "id": "This switch changes 1 thing:"
+    },
+    {
+      "id": "This takes back the helper's {0} changes since the trial started. Redo (Ctrl+Y) can bring them back."
     },
     {
       "id": "This target is showing the original layers. Separate the merge to edit them."
@@ -16978,6 +17746,9 @@
     },
     {
       "id": "This version did not load in this project last time."
+    },
+    {
+      "id": "This version of {0} is not one Avistry knows how to set up. Add it from its own menu."
     },
     {
       "id": "This version of MCP for Unity isn't supported yet (we need 10.x). Everything else works; the helper tools are off."
@@ -17112,6 +17883,9 @@
       "id": "Tri-mask (matcap/rim/emission)"
     },
     {
+      "id": "Trial · {0} changes"
+    },
+    {
       "id": "Triangle"
     },
     {
@@ -17130,6 +17904,9 @@
       "id": "Try asking: \"Make the hoodie sleeves pastel pink.\""
     },
     {
+      "id": "Try in Modular Avatar"
+    },
+    {
       "id": "Try it"
     },
     {
@@ -17137,6 +17914,12 @@
     },
     {
       "id": "Turn all on"
+    },
+    {
+      "id": "Turn it back on in the menu bar: Tools > NDM Framework > Apply on Build."
+    },
+    {
+      "id": "Turn it back on in the menu bar: Tools > VRCFury > Settings > Enable VRCFury for uploads."
     },
     {
       "id": "Turn off Collision on your particle systems."
@@ -17178,6 +17961,9 @@
       "id": "Turn on this effect before changing its settings."
     },
     {
+      "id": "Turn on upload optimisation?"
+    },
+    {
       "id": "Turn Read/Write on for the model files (see the Read/Write card)"
     },
     {
@@ -17197,6 +17983,9 @@
     },
     {
       "id": "Two clicks in the Scene view: first the colour to change on this part, then the colour it should become, on any part of the avatar"
+    },
+    {
+      "id": "Two d4rk Avatar Optimizer components are switched on. The upload stops with an error; keep one."
     },
     {
       "id": "Two items with the same name are hard to tell apart in VRChat."
@@ -17266,6 +18055,12 @@
     },
     {
       "id": "Unity couldn't import the normal map."
+    },
+    {
+      "id": "Unity did not remove {0} from {1}."
+    },
+    {
+      "id": "Unity enters Play mode with {0}, so you can try {1}'s menu and switches. Press Play again to leave. Changes to the scene made in Play mode are not kept."
     },
     {
       "id": "Unity has not loaded the last update yet. Fix the errors in the Console or restart Unity, then try again."
@@ -17517,6 +18312,9 @@
       "id": "Used by: {0}\nShader properties: {1}\nUV set: {2}\n{3}"
     },
     {
+      "id": "Uses {0} ('{1}') in the scene."
+    },
+    {
       "id": "Uses an old Poiyomi version ({0})"
     },
     {
@@ -17628,6 +18426,18 @@
       "id": "Vivid"
     },
     {
+      "id": "VRCFury already fixes bounding boxes on every avatar (Tools > VRCFury > Settings), and its Bounding Box Fix component no longer does anything."
+    },
+    {
+      "id": "VRCFury is off in Play mode (Tools > VRCFury > Settings > Enable VRCFury in play mode)."
+    },
+    {
+      "id": "VRCFury's {0} is already on {1}."
+    },
+    {
+      "id": "VRCFury's Parameter Compressor can make the real number lower."
+    },
+    {
       "id": "VRChat advises one setting for the whole avatar. Mixed values can make toggles misbehave and cost time. Pick one (on is the usual choice) and set every state to it."
     },
     {
@@ -17641,6 +18451,33 @@
     },
     {
       "id": "VRChat shows at most 8 items on each page."
+    },
+    {
+      "id": "VRCQuestTools did not open. Select the avatar, then use Tools > VRCQuestTools > Setup Avatar for Mobile."
+    },
+    {
+      "id": "VRCQuestTools has its own settings for the original material; add the new copy there too, or it uses the default ones."
+    },
+    {
+      "id": "VRCQuestTools is set to PC on this avatar (Platform Target Settings), so it does not convert them."
+    },
+    {
+      "id": "VRCQuestTools is set up on this avatar. Switch the build target to Android to upload the Quest version."
+    },
+    {
+      "id": "VRCQuestTools is set up. Switch the build target to Android to upload the Quest version"
+    },
+    {
+      "id": "VRCQuestTools turns {0} materials into Quest materials when you upload"
+    },
+    {
+      "id": "VRCQuestTools turns {0} materials into Quest materials when you upload."
+    },
+    {
+      "id": "VRCQuestTools turns 1 material into a Quest material when you upload"
+    },
+    {
+      "id": "VRCQuestTools turns 1 material into a Quest material when you upload."
     },
     {
       "id": "Wait for the texture to finish loading, then try merging again."
@@ -17760,6 +18597,9 @@
       "id": "Which way the model is mirrored. Auto picks the best match (almost always left ↔ right)."
     },
     {
+      "id": "While it works, Avistry shows a cover with what it is doing. Click Let me edit to pause it."
+    },
+    {
       "id": "While painting, dim everything outside the selected pieces and hide the orange selection."
     },
     {
@@ -17781,7 +18621,7 @@
       "id": "Without a glow map, the whole part glows. Open Glow colour to change its brightness."
     },
     {
-      "id": "Without asking: look, select pieces, recolour, add and change layers (each one Ctrl+Z step)."
+      "id": "Without asking: look, select pieces, recolour, add and change layers, draw patterns and shapes (each one Ctrl+Z step)."
     },
     {
       "id": "Without the main image the part is a plain colour. "
@@ -17797,6 +18637,9 @@
     },
     {
       "id": "Worth fixing"
+    },
+    {
+      "id": "would replace your texture"
     },
     {
       "id": "Write Defaults (animation setting)"
@@ -17856,7 +18699,67 @@
       "id": "Your AI app (Claude Code, Cursor, VS Code and others) can pick parts, select pieces, recolour and add layers. You see every change and Ctrl+Z undoes it. This is optional: everything in Avistry works without it."
     },
     {
+      "id": "Your AI helper asks to add {0} to the scene, to try your avatar in Play mode."
+    },
+    {
+      "id": "Your AI helper asks to add and change {0} components on {1}. They change what is uploaded."
+    },
+    {
+      "id": "Your AI helper asks to bake ambient occlusion for {0}: a new image and a layer."
+    },
+    {
+      "id": "Your AI helper asks to enter Play mode to test your avatar."
+    },
+    {
+      "id": "Your AI helper asks to make a new face shadow map from {0} and use it on the material."
+    },
+    {
+      "id": "Your AI helper asks to make a new face shadow map from {0}."
+    },
+    {
+      "id": "Your AI helper asks to make a new normal map from {0} and use it on the material."
+    },
+    {
+      "id": "Your AI helper asks to make a new normal map from {0}."
+    },
+    {
+      "id": "Your AI helper asks to make Avistry's own files for {0}: working copies, new switches and its notes. Your originals stay as they are."
+    },
+    {
+      "id": "Your AI helper asks to open {0} for {1}."
+    },
+    {
+      "id": "Your AI helper asks to open {0}."
+    },
+    {
+      "id": "Your AI helper asks to save a new PNG and material copy of {0}. Your original stays as it is."
+    },
+    {
+      "id": "Your AI helper asks to save a new PNG of {0}. Your original stays as it is."
+    },
+    {
+      "id": "Your AI helper asks to see a numbered map of the pieces. It will be sent to your AI service."
+    },
+    {
+      "id": "Your AI helper asks to see a picture of your texture. It will be sent to your AI service."
+    },
+    {
+      "id": "Your AI helper asks to set up {0} as an outfit on {1} with Modular Avatar."
+    },
+    {
+      "id": "Your AI helper asks to set up {0} for Android (Quest) uploads with VRCQuestTools."
+    },
+    {
+      "id": "Your AI helper suggests {0}: {1}. Untick any step you don't want, then Run."
+    },
+    {
+      "id": "Your AI helper tried {0} so you can see it: {1}. Apply keeps it. Skip takes it back."
+    },
+    {
       "id": "Your animations disagree about one setting (Write Defaults)"
+    },
+    {
+      "id": "your avatar"
     },
     {
       "id": "Your avatar already uses Avistry copies of its files. Your original files stay as they are."
@@ -17904,7 +18807,13 @@
       "id": "Your original files are not changed. Ctrl+Z removes them all again."
     },
     {
+      "id": "Your Quest version is made from these materials when you build for Android, so this edit carries over."
+    },
+    {
       "id": "Your saved brush"
+    },
+    {
+      "id": "Your texture files and import settings are not changed, so other avatars that use them are not affected."
     },
     {
       "id": "Yours"

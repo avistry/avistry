@@ -13,65 +13,71 @@ namespace Avistry.Textures
 
         static AgentResult Done(string action, object data, string changed) => AgentResult.Ok(action, data, null, null, changed);
 
-        static AgentResult EditAction(string action, AgentArgs a)
+        // Plain words for the activity strip and the journal: "6 pieces on Jacket", "Made ... 20% darker".
+        static string PiecesWords(AvatarTextureWindow w, ICollection<int> ids)
         {
-            switch (action)
+            int n = ids?.Count ?? 0;
+            string count = n == 1 ? "1 piece" : $"{n} pieces";
+            var uv = w != null ? w.AutoMeshUV : null;
+            if (uv == null || n == 0) return count;
+            var want = new HashSet<int>(ids);
+            var names = new List<string>();
+            foreach (var part in uv.parts)
             {
-                case "open_window": case "set_target": case "set_tab": case "select": case "add_layer": case "set_layer":
-                case "move_layer": case "duplicate_layer": case "delete_layer": case "select_layer": case "recolour":
-                case "recolour_to": case "tint": case "brush": case "stroke": case "gradient": case "pick_colour":
-                case "history_go_to": case "undo_last":
-                    break;
-                default:
-                    return null;
+                if (part.renderer == null || names.Contains(part.renderer.name)) continue;
+                for (int t = part.triStart; t < part.triStart + part.triCount && t < uv.triIsland.Length; t++)
+                    if (want.Contains(uv.triIsland[t])) { names.Add(part.renderer.name); break; }
+                if (names.Count > 3) break;
             }
-            if (action == "open_window")
-            {
-                using (Learn.Suppress())
-                {
-                    AvatarTextureWindow.Open(false);
-                    var opened = Window();
-                    if (opened == null) return NoWindow(action);
-                    Undo.IncrementCurrentGroup();
-                    int group = Undo.GetCurrentGroup();
-                    Undo.SetCurrentGroupName("AI: Open window");
-                    opened.PickSelectionIfEmpty();
-                    Undo.FlushUndoRecordObjects();
-                    Undo.SetCurrentGroupName("AI: Open window");
-                    Undo.CollapseUndoOperations(group);
-                    Undo.IncrementCurrentGroup();
-                }
-                return Done(action, D(), "Opened the window");
-            }
-            var w = Window();
-            if (w == null) return NoWindow(action);
-            var busy = BusyCheck(action, w);
-            if (busy != null) return busy;
-            if (!TakeWriteSlot())
-                return Fail(action, AgentResult.Codes.Busy, $"More than {AgentArgs.MaxWritesPerWindow} edits came in within {AgentArgs.WriteWindowSeconds:0} seconds.", "Wait a few seconds, then go on.");
-            switch (action)
-            {
-                case "set_target": return EditSetTarget(w, a);
-                case "set_tab": return EditSetTab(w, a);
-                case "select": return EditSelect(w, a);
-                case "add_layer": return EditAddLayer(w, a);
-                case "set_layer": return EditSetLayer(w, a);
-                case "move_layer": return EditMoveLayer(w, a);
-                case "duplicate_layer": return EditDuplicateLayer(w, a);
-                case "delete_layer": return EditDeleteLayer(w, a);
-                case "select_layer": return EditSelectLayer(w, a);
-                case "recolour": return EditRecolour(w, a, false);
-                case "recolour_to": return EditRecolour(w, a, true);
-                case "tint": return EditTint(w, a);
-                case "brush": return EditBrush(w, a);
-                case "stroke": return EditStroke(w, a);
-                case "gradient": return EditGradient(w, a);
-                case "pick_colour": return EditPickColour(w, a);
-                case "history_go_to": return EditHistoryGoTo(w, a);
-                default: return UndoLast(w, a.action);
-            }
+            if (names.Count == 0) return count;
+            string where = names.Count > 3 ? string.Join(", ", names.Take(3)) + " and more" : names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[names.Count - 1];
+            return $"{count} on {where}";
         }
 
+        static string ShiftWords(AgentArgs a)
+        {
+            var bits = new List<string>();
+            if (a.brightness.HasValue && Mathf.Abs(a.brightness.Value) >= 0.005f)
+                bits.Add($"{Mathf.RoundToInt(Mathf.Abs(a.brightness.Value) * 100)}% {(a.brightness.Value < 0 ? "darker" : "brighter")}");
+            if (a.saturation.HasValue && Mathf.Abs(a.saturation.Value) >= 0.005f)
+                bits.Add($"{Mathf.RoundToInt(Mathf.Abs(a.saturation.Value) * 100)}% {(a.saturation.Value < 0 ? "less" : "more")} colourful");
+            if (a.hue.HasValue && Mathf.Abs(a.hue.Value) >= 0.5f) bits.Add($"hue {(a.hue.Value > 0 ? "+" : "")}{Mathf.RoundToInt(a.hue.Value)}°");
+            return bits.Count == 0 ? "Recoloured" : "Made " + string.Join(", ", bits) + ":";
+        }
+
+        static string LayerChangeWords(Layer layer, AgentArgs a, int fieldCount)
+        {
+            var bits = new List<string>();
+            if (a.enabled.HasValue) bits.Add(a.enabled.Value ? "showed it" : "hid it");
+            if (a.opacity.HasValue) bits.Add($"opacity {Mathf.RoundToInt(a.opacity.Value * 100)}%");
+            if (a.blend != null) bits.Add("blend " + layer.blend);
+            if (a.ids != null) bits.Add(a.ids.Length == 1 ? "1 piece" : $"{a.ids.Length} pieces");
+            if (fieldCount > 0) bits.Add(fieldCount == 1 ? "1 setting" : $"{fieldCount} settings");
+            if (a.name != null) bits.Add("renamed");
+            return bits.Count == 0 ? $"Changed layer “{layer.name}”" : $"Changed layer “{layer.name}”: {string.Join(", ", bits)}";
+        }
+
+        static AgentResult EditOpenWindow(string action)
+        {
+            using (Learn.Suppress())
+            {
+                AvatarTextureWindow.Open(false);
+                var opened = Window();
+                if (opened == null) return NoWindow(action);
+                Undo.IncrementCurrentGroup();
+                int group = Undo.GetCurrentGroup();
+                Undo.SetCurrentGroupName("AI: Open window");
+                opened.PickSelectionIfEmpty();
+                Undo.FlushUndoRecordObjects();
+                Undo.SetCurrentGroupName("AI: Open window");
+                Undo.CollapseUndoOperations(group);
+                Undo.IncrementCurrentGroup();
+            }
+            return Done(action, D(), "Opened the window");
+        }
+
+        // Fixed English like every other message on the wire; the window's own reason (in the person's language) is the hint.
+        const string PlacedGradientRefusal = "This change would make the placed gradient cover pixels another part shares.";
         static AgentResult Invalid(string action, string message, string hint = null) => Fail(action, AgentResult.Codes.InvalidParam, message, hint);
 
         static string Clip(string s) => s.Length <= MaxNameChars ? s : s.Substring(0, MaxNameChars);
@@ -177,7 +183,7 @@ namespace Avistry.Textures
                     }
                     return fail;
                 }
-                return Done(a.action, D(("target", TargetData(w))), $"Changed target to {r.name}");
+                return Done(a.action, D(("target", TargetData(w)), ("shared_with", SharedWith(w))), $"Changed target to {r.name}");
             });
         }
 
@@ -221,7 +227,7 @@ namespace Avistry.Textures
             {
                 w.AutoSelectIslands(list, mode == "add", mode == "remove");
                 int n = w.AutoSelection.Count;
-                return Done(a.action, D(("selection_count", n)), n == 1 ? "Selected 1 piece" : $"Selected {n} pieces");
+                return Done(a.action, D(("selection_count", n)), n == 0 ? "Cleared the selection" : "Selected " + PiecesWords(w, w.AutoSelection));
             });
         }
 
@@ -265,24 +271,32 @@ namespace Avistry.Textures
             if (a.name == null && !a.enabled.HasValue && !a.opacity.HasValue && a.blend == null && a.maskMode == null && !a.clip.HasValue && ids == null && changes.Count == 0)
                 return Invalid(a.action, "Nothing to change. Give name, enabled, opacity, blend, mask_mode, clip, ids or fields.");
 
+            // The same gradient-on-model rules the panel applies.
+            string ruleProblem = a.opacity.HasValue ? w.AutoLayerOpacityProblem(layer, a.opacity.Value) : null;
+            if (ruleProblem == null && (ids != null || a.maskMode != null))
+                ruleProblem = w.AutoLayerLimitProblem(layer, a.maskMode != null ? mask : MaskMode.SelectedIslands,
+                    layer.invertMask, ids ?? layer.islands, layer.faces, layer.faceLayout);
+            if (ruleProblem != null) return Invalid(a.action, PlacedGradientRefusal, ruleProblem);
+
             return InScope(w, "Edit layer", EditAnswers(null), () =>
             {
-                Undo.RecordObject(w.AutoRecipe, "AI: Edit layer");
-                if (a.name != null) layer.name = Clip(a.name);
-                if (a.enabled.HasValue) layer.enabled = a.enabled.Value;
-                if (a.opacity.HasValue) layer.opacity = a.opacity.Value;
-                if (a.blend != null) layer.blend = blend;
-                if (ids != null) { layer.islands = ids; layer.maskMode = MaskMode.SelectedIslands; }
-                if (a.maskMode != null) layer.maskMode = mask;
-                if (a.clip.HasValue) layer.clipToBelow = a.clip.Value;
-                foreach (var (spec, value) in changes)
+                w.AutoCommit("AI: Edit layer", () =>
                 {
-                    object stored = spec.type == FieldType.Enum ? Enum.ToObject(spec.Info.FieldType, (int)value) : value;
-                    if (spec.type == FieldType.Colour) { var c = (Color)value; c.a = ((Color)spec.Info.GetValue(layer)).a; stored = c; }
-                    spec.Info.SetValue(layer, stored);
-                }
-                w.AutoEdited(true, false);
-                return Done(a.action, D(("layer", LayerData(layer, index))), $"Changed layer “{layer.name}”");
+                    if (a.name != null) layer.name = Clip(a.name);
+                    if (a.enabled.HasValue) layer.enabled = a.enabled.Value;
+                    if (a.opacity.HasValue) layer.opacity = a.opacity.Value;
+                    if (a.blend != null) layer.blend = blend;
+                    if (ids != null) { layer.islands = ids; layer.maskMode = MaskMode.SelectedIslands; }
+                    if (a.maskMode != null) layer.maskMode = mask;
+                    if (a.clip.HasValue) layer.clipToBelow = a.clip.Value;
+                    foreach (var (spec, value) in changes)
+                    {
+                        object stored = spec.type == FieldType.Enum ? Enum.ToObject(spec.Info.FieldType, (int)value) : value;
+                        if (spec.type == FieldType.Colour) { var c = (Color)value; c.a = ((Color)spec.Info.GetValue(layer)).a; stored = c; }
+                        spec.Info.SetValue(layer, stored);
+                    }
+                }, a.maskMode != null || ids != null ? layer : null);
+                return Done(a.action, D(("layer", LayerData(layer, index))), LayerChangeWords(layer, a, changes.Count));
             });
         }
 
@@ -375,7 +389,7 @@ namespace Avistry.Textures
                 if (problem != null) return Fail(a.action, AgentResult.Codes.Unsupported, problem);
                 var data = D(("layer_id", part.id));
                 if (toColour) data["mode"] = part.IsTint ? "tint" : "shift";
-                return Done(a.action, data, ids.Count == 1 ? "Recoloured 1 piece" : $"Recoloured {ids.Count} pieces");
+                return Done(a.action, data, toColour ? $"Recoloured {PiecesWords(w, ids)} to {Hex(target)}" : $"{ShiftWords(a)} {PiecesWords(w, ids)}");
             });
         }
 
@@ -441,7 +455,7 @@ namespace Avistry.Textures
                 int before = w.AutoStrokeTotal();
                 string problem = w.AutoStrokeUV(a.points, pressure);
                 if (problem != null) return Fail(a.action, AgentResult.Codes.Unsupported, problem, "Pick a texture and a paint layer first.");
-                return Done(a.action, D(("strokes", w.AutoStrokeTotal() - before)), "Painted a stroke");
+                return Done(a.action, D(("strokes", w.AutoStrokeTotal() - before), ("layer_id", w.AutoActiveLayer?.id)), "Painted a stroke");
             });
         }
 
@@ -550,12 +564,13 @@ namespace Avistry.Textures
             s_checkUndoAfter = 0;
         }
 
-        static bool IsLatestHelperUndo(AvatarTextureWindow w) => w != null && w == s_helperUndoWindow &&
+        // Module edits are tracked with no window (a true null, not a closed one) and can be undone from any window.
+        static bool IsLatestHelperUndo(AvatarTextureWindow w) => (ReferenceEquals(s_helperUndoWindow, null) || w == s_helperUndoWindow) &&
             s_helperUndoSnapshot != null && ReadUndoTimeline() && s_appliedUndo.SequenceEqual(s_helperUndoSnapshot);
 
         internal static bool CanUndoLast(AvatarTextureWindow w)
         {
-            if (w == null || w != s_helperUndoWindow) return false;
+            if (s_helperUndoName == null || (!ReferenceEquals(s_helperUndoWindow, null) && (w == null || w != s_helperUndoWindow))) return false;
             double now = EditorApplication.timeSinceStartup;
             if (now >= s_checkUndoAfter)
             {
@@ -579,8 +594,10 @@ namespace Avistry.Textures
             using (Learn.Suppress())
             {
                 Undo.PerformUndo();
-                w.AutoSettle();
+                if (w != null) w.AutoSettle();
+                FeatureScanner.Invalidate();
             }
+            Journal("Took back " + name);
             return Done(action, D(("undone", name)), "Undid " + name);
         }
     }

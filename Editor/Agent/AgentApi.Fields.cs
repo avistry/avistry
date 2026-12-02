@@ -172,6 +172,7 @@ namespace Avistry.Textures
         static bool TryColour(string hex, out Color c)
         {
             c = default;
+            if (hex != null && !s_hex.IsMatch(hex)) hex = PaletteColour(hex.Trim()) ?? hex;
             return hex != null && s_hex.IsMatch(hex) && ColorUtility.TryParseHtmlString(hex, out c);
         }
 

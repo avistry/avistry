@@ -195,10 +195,10 @@ namespace Avistry.Textures
         }
 
         static string FootShort(ModuleFootprint f) =>
-            f == ModuleFootprint.AddsToAvatar ? Loc.T("Edits copies") : f == ModuleFootprint.ReadOnly ? Loc.T("Only reads") : Loc.T("Adds nothing");
+            f == ModuleFootprint.AddsToAvatar ? Loc.T("Changes on your click") : f == ModuleFootprint.ReadOnly ? Loc.T("Only reads") : Loc.T("Adds nothing");
 
         static string FootPrefix(ModuleFootprint f) =>
-            f == ModuleFootprint.AddsToAvatar ? Loc.T("Edits copies, never your originals") : f == ModuleFootprint.ReadOnly ? Loc.T("Safe: only reads") : Loc.T("Safe: adds nothing");
+            f == ModuleFootprint.AddsToAvatar ? Loc.T("Changes your avatar only when you press a button") : f == ModuleFootprint.ReadOnly ? Loc.T("Safe: only reads") : Loc.T("Safe: adds nothing");
 
         static Color FootColour(ModuleFootprint f) =>
             f == ModuleFootprint.AddsToAvatar ? StudioGUI.Accent : f == ModuleFootprint.ReadOnly ? StudioGUI.InfoBlue : StudioGUI.CardGood;
@@ -206,12 +206,18 @@ namespace Avistry.Textures
         void DrawModulesAndTools()
         {
             var tools = CommunityTools.All;
-            int found = 0;
-            foreach (var t in tools) if (t.Found) found++;
+            var usage = Usage();
+            int found = 0, used = 0;
+            foreach (var t in tools)
+            {
+                if (t.Found) found++;
+                if (OnAvatar(usage, t.Id)) used++;
+            }
             var all = ModuleRegistry.All;
             int on = 0;
             foreach (var m in all) if (ModuleRegistry.IsEnabled(m.Id)) on++;
-            string summary = _section == 1 ? Loc.F("{0} of {1} found", found, tools.Count) : Loc.F("{0} of {1} on", on, all.Count);
+            string summary = _section != 1 ? Loc.F("{0} of {1} on", on, all.Count)
+                : used > 0 ? Loc.F("{0} of {1} found, {2} on this avatar", found, tools.Count, used) : Loc.F("{0} of {1} found", found, tools.Count);
             bool open = StudioGUI.Card(ref _toolsOpen, Loc.T("Modules and tools"), summary, null, FillCardMenu);
             if (open)
             {
@@ -219,16 +225,28 @@ namespace Avistry.Textures
                 GUILayout.Space(2);
                 if (_section == 0)
                     for (int i = 0; i < all.Count; i++) DrawModuleRow(all[i]);
-                else DrawTools(tools);
+                else DrawTools(tools, usage);
             }
             StudioGUI.EndCard();
         }
+
+        // Which tools the avatar uses is extra detail for More options; the simple view stays as it was.
+        static ToolUsage Usage() => StudioMode.Advanced ? ToolUsage.Of(AvistryContext.CurrentAvatar) : null;
+
+        // NDMF has no components of its own; it counts as used when a tool it runs is on the avatar.
+        static bool OnAvatar(ToolUsage usage, string id) =>
+            usage != null && (CommunityTools.Find(id)?.OnAvatar(usage) ?? usage.Has(id));
+
+        // The play-mode testers live on their own scene object, never inside the avatar; ToolUsage answers which one is on.
+        static bool InScene(ToolUsage usage, string id) => usage != null && usage.HasPlayTester(id);
 
         void FillCardMenu(GenericMenu menu)
         {
             menu.AddItem(new GUIContent(Loc.T("Check tools again"), Loc.T("Looks for the tools in this project again.")), false, CommunityTools.Invalidate);
             menu.AddSeparator("");
-            var names = new[] { Loc.T("All"), Loc.T("Installed"), Loc.T("Missing") };
+            var names = StudioMode.Advanced
+                ? new[] { Loc.T("All"), Loc.T("Installed"), Loc.T("Missing"), Loc.T("On this avatar") }
+                : new[] { Loc.T("All"), Loc.T("Installed"), Loc.T("Missing") };
             for (int i = 0; i < names.Length; i++)
             {
                 int pick = i;
@@ -271,29 +289,41 @@ namespace Avistry.Textures
             }
         }
 
-        void DrawTools(System.Collections.Generic.IReadOnlyList<CommunityTools.Tool> tools)
+        void DrawTools(System.Collections.Generic.IReadOnlyList<CommunityTools.Tool> tools, ToolUsage usage)
         {
             // One short line; the VCC steps ride on its tooltip and in the (i) of the glossary entry.
             StudioGUI.HintLine(Loc.T("Optional tools made by other people. Avistry never installs them for you."),
                 Loc.T("To add one: open VCC or ALCOM, pick this project, press Manage Project, search for the id (Copy id in the ⋯ menu) and press +, then Apply."));
             foreach (var t in tools)
             {
+                bool onAvatar = OnAvatar(usage, t.Id);
                 if (_toolFilter == 1 && !t.Found) continue;
                 if (_toolFilter == 2 && t.Found) continue;
+                if (_toolFilter == 3 && usage != null && !onAvatar) continue;
                 var tool = t;
-                string page = PerfAdvice.PageOf(t.Id);
-                bool recommended = t.Id == "modularavatar" || t.Id == "aao";
+                string page = CommunityTools.PageOf(t.Id);
+                // A ready tool opens its own window; its download page moves to the ⋯ menu.
+                bool opens = t.Ready && CommunityTools.MenuOf(t.Id) != null;
+                bool recommended = t.Recommended;
+                int differs = t.Found ? t.VersionVsVerified : 0;
+                string version = t.Found && !string.IsNullOrEmpty(t.Version) ? Loc.F("Found {0}. Checked with {1}.", t.Version, t.Verified) : Loc.F("Checked with {0}.", t.Verified);
                 var spec = new StudioGUI.RowSpec
                 {
                     name = t.Name,
-                    tooltip = Loc.T(t.Use) + (t.Found && !string.IsNullOrEmpty(t.Version) ? "\n" + Loc.F("Found {0}", t.Version) : ""),
-                    chip = t.Found ? Loc.T("Installed") : Loc.T("Missing"),
-                    chipTint = t.Found ? StudioGUI.Good : StudioGUI.TextDim,
-                    rightText = recommended ? Loc.T("Recommended") : null,
-                    primary = page != null ? new GUIContent(Loc.T("Open page"), Loc.T("Opens the download page in your browser.")) : null,
-                    primaryEnabled = page != null,
+                    tooltip = Loc.T(t.Effect) + "\n" + Loc.T(t.Use) + "\n" + version + (CommunityTools.Problem(t) is { } problem ? "\n" + problem : ""),
+                    chip = !t.Found ? Loc.T("Missing") : t.Compiled ? Loc.T("Installed") : Loc.T("Not working"),
+                    chipTint = !t.Found ? StudioGUI.TextDim : t.Compiled ? StudioGUI.Good : StudioGUI.Accent,
+                    rightText = onAvatar ? Loc.T("On this avatar")
+                        : InScene(usage, t.Id) ? Loc.T("In this scene")
+                        : differs > 0 ? Loc.T("Newer than checked")
+                        : differs < 0 ? Loc.T("Older than checked")
+                        : recommended ? Loc.T("Recommended") : null,
+                    primary = opens ? new GUIContent(Loc.T("Open"), Loc.F("Opens {0}'s own window. Avistry presses nothing.", t.Name))
+                        : page != null ? new GUIContent(Loc.T("Open page"), Loc.T("Opens the download page in your browser.")) : null,
+                    primaryEnabled = opens || page != null,
                     menu = menu =>
                     {
+                        if (opens && page != null) menu.AddItem(new GUIContent(Loc.T("Open download page")), false, () => Application.OpenURL(page));
                         StudioGUI.AddItem(menu, Loc.T("Copy id"), !tool.Found, Loc.T("Already installed."), () =>
                         {
                             EditorGUIUtility.systemCopyBuffer = tool.PackageId;
@@ -303,8 +333,34 @@ namespace Avistry.Textures
                     },
                 };
                 var hit = StudioGUI.ListRow(spec);
-                if (hit == StudioGUI.RowHit.Primary && page != null) Application.OpenURL(page);
+                if (hit == StudioGUI.RowHit.Primary && opens) OpenTool(tool);
+                else if (hit == StudioGUI.RowHit.Primary && page != null) Application.OpenURL(page);
             }
+            DrawConflict(usage);
+        }
+
+        void OpenTool(CommunityTools.Tool tool)
+        {
+            var root = AvistryContext.CurrentAvatar;
+            CommunityTools.OpenLater(tool.Id, root != null ? root.gameObject : null, ok =>
+            {
+                if (!ok) _host?.NavShell?.Toast(Loc.F("{0} is installed, but its menu has a different name in your version. Look under Tools or Thry in the menu bar.", tool.Name), MessageType.Warning);
+            });
+        }
+
+        // The worst tool clash on the avatar, as one line; Before you upload has the details and the fix.
+        void DrawConflict(ToolUsage usage)
+        {
+            if (usage == null) return;
+            ToolUsage.Conflict worst = null;
+            foreach (var c in usage.conflicts)
+                if (c.severity >= 2 && (worst == null || c.severity > worst.severity)) worst = c;
+            if (worst == null) return;
+            GUILayout.BeginHorizontal();
+            StudioGUI.HintLine(worst.message);
+            if (StudioGUI.Link(Loc.T("Before you upload"), () => _host?.Navigate(AvistryContext.UploadCheck), Loc.T("Opens the checklist with the details and the fix."), null, GUILayout.ExpandWidth(false)))
+                GUIUtility.ExitGUI();
+            GUILayout.EndHorizontal();
         }
     }
 }

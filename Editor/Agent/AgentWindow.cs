@@ -17,6 +17,12 @@ namespace Avistry.Textures
         [NonSerialized] bool _menuMissing, _copied;
         [NonSerialized] string[] _recent;
         [NonSerialized] int _recentKey = -1;
+        [NonSerialized] bool[] _revert;
+        [NonSerialized] double _revertAt;
+        [NonSerialized] AvistryHelperNotes _notes;
+        [NonSerialized] string _notesAvatar;
+        [NonSerialized] double _notesAt = -100;
+        [NonSerialized] bool _canUndo;
 
         static GUIStyle s_title, s_body, s_dim, s_step, s_box;
         static string[] s_levels => new[] { Loc.T("Off"), Loc.T("Look only"), Loc.T("Look and edit") };
@@ -24,6 +30,7 @@ namespace Avistry.Textures
         static GUIContent s_pkgMgr => new GUIContent(Loc.T("Package Manager"), Loc.T("Opens Unity's Package Manager"));
         static GUIContent s_page => new GUIContent(Loc.T("Its page"), Loc.T("Opens MCP for Unity's page in your browser"));
         static GUIContent s_openMcp => new GUIContent(Loc.T("Open MCP for Unity"));
+        static GUIContent s_goBack => new GUIContent(Loc.T("Go back to here"), Loc.T("Takes back this step and every helper step after it"));
         static GUIContent s_stop => new GUIContent(Loc.T("Stop"), Loc.T("Switch the AI helper off now"));
         static GUIContent s_undo => new GUIContent(Loc.T("Undo"), Loc.T("Undo the helper's last step"));
         static GUIContent s_saves => new GUIContent(Loc.T("Allow saves until Unity closes"), Loc.T("Skips the Allow question when the helper saves a new PNG or map. Resets when you close Unity"));
@@ -111,6 +118,7 @@ namespace Avistry.Textures
             GUILayout.Label(Loc.T("Try asking: \"Make the hoodie sleeves pastel pink.\""), s_step);
             GUILayout.Space(6);
             Divider();
+            DrawFollow();
             DrawSafety();
             DrawRecent();
 
@@ -184,12 +192,40 @@ namespace Avistry.Textures
                 : Loc.T("The choices turn on once MCP for Unity 10.x is installed."), s_dim);
         }
 
+        void DrawFollow()
+        {
+            GUILayout.Space(4);
+            bool follow = AgentLive.Follow;
+            bool now = EditorGUILayout.ToggleLeft(new GUIContent(Loc.T("Follow the helper"), Loc.T("Show the tab or list the helper is working in and flash what it changed.")), follow);
+            if (now != follow) AgentLive.Follow = now;
+
+            // FindAssets is slow, so the notes file is looked up again only every few seconds.
+            double t = EditorApplication.timeSinceStartup;
+            if (t - _notesAt > 3)
+            {
+                _notesAt = t;
+                _notes = AgentApi.CurrentNotes(out _notesAvatar);
+            }
+            if (_notesAvatar == null) return;
+            GUILayout.BeginHorizontal();
+            int count = _notes != null ? _notes.notes.Count : 0;
+            GUILayout.Label(Loc.F("Notes for {0}: {1}", _notesAvatar, count), s_dim);
+            using (new EditorGUI.DisabledScope(_notes == null))
+                if (GUILayout.Button(Loc.T("Show notes"), EditorStyles.miniButton, GUILayout.ExpandWidth(false)))
+                {
+                    Selection.activeObject = _notes;
+                    EditorGUIUtility.PingObject(_notes);
+                }
+            GUILayout.EndHorizontal();
+        }
+
         void DrawSafety()
         {
             if (!StudioGUI.Section(ref _safetyOpen, Loc.T("Safe by design"))) return;
-            GUILayout.Label(Loc.T("Without asking: look, select pieces, recolour, add and change layers (each one Ctrl+Z step)."), s_body);
-            GUILayout.Label(Loc.T("Asks you first: save a new PNG, make maps, see a picture of your texture."), s_body);
-            GUILayout.Label(Loc.T("Never: overwrite your originals, delete files or run code."), s_body);
+            GUILayout.Label(Loc.T("Without asking: look, select pieces, recolour, add and change layers, draw patterns and shapes (each one Ctrl+Z step)."), s_body);
+            GUILayout.Label(Loc.T("Asks you first: save a new PNG, make maps, see a picture of your texture, and change the avatar's own menu, switches and helper notes (once per avatar until Unity closes)."), s_body);
+            GUILayout.Label(Loc.T("Never: overwrite your originals, delete files, run code or install updates."), s_body);
+            GUILayout.Label(Loc.T("While it works, Avistry shows a cover with what it is doing. Click Let me edit to pause it."), s_body);
             Note(Loc.T("MCP for Unity has its own tools, and one of them can run any code in Unity. Keep your AI app's approval prompts on and connect only apps you trust. MCP for Unity collects usage data by default; its documentation explains how to turn that off."), StudioGUI.CardDanger);
             GUILayout.Label(Loc.T("Names of parts, materials and textures go to the AI service you use. Pictures go only if you allow them. Your skill progress is never sent."), s_dim);
         }
@@ -213,14 +249,27 @@ namespace Avistry.Textures
                 }
             }
             var w = AvatarTextureWindow.AutoFind(false);
-            bool canUndo = AgentApi.CanUndoLast(w);
+            // Both only on Layout, so the buttons are the same in every event of one OnGUI.
+            if (Event.current.type == EventType.Layout && (_revert == null || _revert.Length != log.Count || now - _revertAt > 0.5))
+            {
+                _revert = AgentApi.RevertMask(log);
+                _revertAt = now;
+            }
+            if (Event.current.type == EventType.Layout) _canUndo = AgentApi.CanUndoLast(w);
+            bool canUndo = _canUndo;
             for (int i = 0; i < _recent.Length; i++)
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(_recent[i], s_dim);
+                int at = log.Count - 1 - i;
+                if (i > 0 && _revert != null && at < _revert.Length && _revert[at] && GUILayout.Button(s_goBack, EditorStyles.miniButton, GUILayout.MinWidth(96)))
+                {
+                    string undoName = log[at].undo, label = log[at].text;
+                    EditorApplication.delayCall += () => { AgentApi.GoBack(undoName, label); Repaint(); };
+                }
                 if (i == 0 && canUndo && GUILayout.Button(s_undo, EditorStyles.miniButton, GUILayout.MinWidth(48)))
                 {
-                    EditorApplication.delayCall += () => { if (w != null) { w.UndoHelperEdit(); Repaint(); } };
+                    EditorApplication.delayCall += () => { if (w != null) w.UndoHelperEdit(); else AgentApi.UndoLast(null, "undo_last"); Repaint(); };
                 }
                 GUILayout.EndHorizontal();
             }

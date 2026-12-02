@@ -17,6 +17,9 @@ namespace Avistry.Textures
         internal string actLabel;
         // The repair Checks offers for this finding. The row only shows where it is; the repair asks first in Checks.
         internal string fixLabel;
+        // An extra item in the row's menu, such as opening another tool's setup.
+        internal string menuLabel;
+        internal Action<IModuleHost> menuAct;
     }
 
     [InitializeOnLoad]
@@ -50,7 +53,11 @@ namespace Avistry.Textures
         [NonSerialized] bool _queued, _noAvatar;
         [NonSerialized] string _checkedName;
         [NonSerialized] Transform _selected;
-
+        // What the community tools do at upload, built with the check, never while drawing; null when no tool acts.
+        [NonSerialized] List<string> _atUpload;
+        [NonSerialized] bool _atUploadNdmf;
+        [NonSerialized] GameObject _atUploadAvatar;
+        [SerializeField] bool _atUploadOpen;
 
         public string Page => null;
         public string Focus => null;
@@ -104,6 +111,9 @@ namespace Avistry.Textures
             _noAvatar = root == null;
             _checkedName = root == null ? null : root.name;
             _items = root == null ? new List<UploadItem>() : Check(root);
+            _atUploadNdmf = false;
+            _atUpload = root == null ? null : UploadCheckTools.AtUpload(root, out _atUploadNdmf);
+            _atUploadAvatar = root == null ? null : root.gameObject;
             _fix = null;
             _fixAll = false;
             ResultState = root == null ? 0 : _items.Exists(i => i.group == StudioGUI.Priority.FixFirst) ? 1 : 2;
@@ -125,6 +135,7 @@ namespace Avistry.Textures
                 });
 
             var descriptor = Vrc.DescriptorOn(root);
+            FeatureGraph graph = null;
             if (!Vrc.Available)
             {
                 items.Add(new UploadItem
@@ -143,20 +154,17 @@ namespace Avistry.Textures
             }
             else if (ModuleRegistry.IsEnabled(AvistryContext.Features))
             {
-                var graph = FeatureScanner.Get(descriptor);
+                graph = FeatureScanner.Get(descriptor);
                 int problems = 0, warnings = 0;
-                var perCode = new Dictionary<string, int>();
                 foreach (var f in graph.findings)
                 {
-                    perCode.TryGetValue(f.code, out int nth);
-                    perCode[f.code] = nth + 1;
                     bool problem = f.severity == FindingSeverity.Problem;
                     if (!problem && f.severity != FindingSeverity.Warning) continue;
                     if ((problem ? ++problems : ++warnings) > MaxFindingRows) continue;
                     items.Add(new UploadItem
                     {
                         code = "features." + f.code, group = problem ? StudioGUI.Priority.FixFirst : StudioGUI.Priority.WorthFixing,
-                        text = f.text, module = AvistryContext.Features, page = "Checks", focus = "check:" + f.code + "#" + nth,
+                        text = f.text, module = AvistryContext.Features, page = "Checks", focus = "check:" + f.Address,
                         // The button only goes there; the repair itself runs in Checks, after its own confirmation.
                         goLabel = Loc.T("Show"), fixLabel = f.fix != null ? f.fixLabel : null,
                     });
@@ -180,8 +188,8 @@ namespace Avistry.Textures
 
             if (ModuleRegistry.IsEnabled(AvistryContext.Performance)) try
             {
-                var rep = PerfScan.Run(root);
-                PerfScan.Apply(rep, true, false);
+                // Swapped-in textures count and no Android advice, whatever the Performance window's switches say.
+                var rep = PerfMeasure.Measure(root, new PerfSettings(true, false));
                 // A PC-only avatar is not stopped by its Android rank, so that row only blocks an Android project.
                 bool androidProject = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android;
                 if (rep.pcWorst == PerfRank.VeryPoor)
@@ -192,8 +200,8 @@ namespace Avistry.Textures
                         PerfLimits.RankReasons(rep, true), androidProject ? StudioGUI.Priority.FixFirst : StudioGUI.Priority.GoodToKnow));
                 int quest = rep.android.materialsNeedingQuestShader;
                 if (androidProject && quest > 0)
-                    items.Add(Rank("perf.quest", quest == 1 ? Loc.T("1 material needs a Quest shader") : Loc.F("{0} materials need a Quest shader", quest),
-                        null, StudioGUI.Priority.FixFirst));
+                    items.Add(UploadCheckTools.Quest(Rank("perf.quest", quest == 1 ? Loc.T("1 material needs a Quest shader") : Loc.F("{0} materials need a Quest shader", quest),
+                        null, StudioGUI.Priority.FixFirst), root, quest));
             }
             catch (Exception e)
             {
@@ -207,17 +215,25 @@ namespace Avistry.Textures
             }
             else items.Add(Off("perf.off", Loc.T("Performance is switched off, so the rank was not checked.")));
 
+            UploadCheckTools.Add(items, root, graph, EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android);
+
             var missing = ObjectsWithMissingScripts(root);
+            var broken = UploadCheckTools.NotLoading();
             if (missing.Count > 0)
+            {
+                string text = missing.Count == 1
+                    ? Loc.F("{0} object on the avatar has a script that is missing. The VRChat SDK refuses to upload an avatar like this. Reinstall the package the script came from, or remove the empty script.", missing.Count)
+                    : Loc.F("{0} objects on the avatar have a script that is missing. The VRChat SDK refuses to upload an avatar like this. Reinstall the package the script came from, or remove the empty script.", missing.Count);
+                string cause = UploadCheckTools.MissingScriptsCause(broken);
                 items.Add(new UploadItem
                 {
                     code = "scripts.missing", group = StudioGUI.Priority.FixFirst,
-                    text = missing.Count == 1
-                        ? Loc.F("{0} object on the avatar has a script that is missing. The VRChat SDK refuses to upload an avatar like this. Reinstall the package the script came from, or remove the empty script.", missing.Count)
-                        : Loc.F("{0} objects on the avatar have a script that is missing. The VRChat SDK refuses to upload an avatar like this. Reinstall the package the script came from, or remove the empty script.", missing.Count),
+                    text = cause == null ? text : text + " " + cause,
                     actLabel = Loc.T("Select"),
                     act = () => Selection.objects = missing.ToArray(),
                 });
+            }
+            else UploadCheckTools.AddNotLoading(items, broken);
 
             return items;
         }
@@ -346,6 +362,28 @@ namespace Avistry.Textures
             DrawGroup(_fix, ref _fixOpen, Loc.T("Fix first"), "console.erroricon.sml", 3, false);
             DrawGroup(_worth, ref _worthOpen, Loc.T("Worth fixing"), "console.warnicon.sml", 0);
             DrawGroup(_know, ref _knowOpen, Loc.T("Good to know"), "console.infoicon.sml", 0);
+            if (StudioMode.Advanced && _atUpload != null) DrawAtUpload();
+        }
+
+        void DrawAtUpload()
+        {
+            StudioGUI.Card(ref _atUploadOpen, Loc.T("At upload"), _atUpload.Count.ToString());
+            if (_atUploadOpen)
+            {
+                foreach (var line in _atUpload) GUILayout.Label(line, EditorStyles.wordWrappedLabel);
+                GUILayout.Label(Loc.T("Read from your avatar before the build, in the order the tools run. The real result is known only after a build."), StudioGUI.Hint);
+                if (_atUploadNdmf && _atUploadAvatar != null
+                    && GUILayout.Button(new GUIContent(Loc.T("Open NDMF Console"), Loc.T("Opens NDMF's own window on this avatar. Avistry builds nothing.")),
+                        EditorStyles.miniButton, GUILayout.ExpandWidth(false)))
+                {
+                    var host = _host;
+                    CommunityTools.OpenLater(CommunityTools.Ndmf, _atUploadAvatar, ok =>
+                    {
+                        if (!ok) host?.NavShell?.Toast(Loc.T("NDMF Console did not open. Use Tools > NDM Framework > Show NDMF Console."), MessageType.Warning);
+                    });
+                }
+            }
+            StudioGUI.EndCard();
         }
 
         // maxRows 0 means all of them; otherwise the first rows show and the rest sit behind Show more.
@@ -384,11 +422,16 @@ namespace Avistry.Textures
                 icon = icon,
                 primary = nav ? new GUIContent(i.goLabel) : i.act != null ? new GUIContent(i.actLabel) : null,
                 primaryEnabled = true,
-                menu = !hasMore ? null : (System.Action<GenericMenu>)(menu => menu.AddItem(new GUIContent(Loc.T("Show details")), details, () =>
+                menu = !hasMore && i.menuAct == null ? null : (System.Action<GenericMenu>)(menu =>
                 {
-                    if (!_detailOpen.Remove(key)) _detailOpen.Add(key);
-                    _host?.Repaint();
-                })),
+                    if (hasMore)
+                        menu.AddItem(new GUIContent(Loc.T("Show details")), details, () =>
+                        {
+                            if (!_detailOpen.Remove(key)) _detailOpen.Add(key);
+                            _host?.Repaint();
+                        });
+                    if (i.menuAct != null) menu.AddItem(new GUIContent(i.menuLabel), false, () => i.menuAct(_host));
+                }),
             };
             if (StudioGUI.ListRow(spec) == StudioGUI.RowHit.Primary)
             {

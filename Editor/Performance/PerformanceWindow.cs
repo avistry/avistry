@@ -13,8 +13,8 @@ namespace Avistry.Textures
         public string Id => "performance";
         public string Name => Loc.T("Performance");
         public string Summary => Loc.T("See your avatar's PC and Android rank, what blocks a better one, and which tool fixes it.");
-        public string FootprintNote => Loc.T("Only reads your avatar. Changes nothing and adds nothing to your upload.");
-        public ModuleFootprint Footprint => ModuleFootprint.ReadOnly;
+        public string FootprintNote => Loc.T("Reads your avatar and changes nothing on its own. Add on a fix puts a community tool's component on the avatar root when you confirm; it works at upload, is not uploaded itself, and Ctrl+Z removes it.");
+        public ModuleFootprint Footprint => ModuleFootprint.AddsToAvatar;
         public bool AlwaysOn => false;
         public bool Available => true;
 
@@ -59,7 +59,7 @@ namespace Avistry.Textures
         // The first part using each texture, for Edit in Textures. Cleared with each new measurement.
         [NonSerialized] Dictionary<Texture, KeyValuePair<Renderer, Material>> _editParts;
 
-        const string PrefAndroid = "Avistry.Perf.Android", PrefSwaps = "Avistry.Perf.Swaps", PrefIntro = "Avistry.Intro.Performance";
+        const string PrefAndroid = PerfSettings.AndroidKey, PrefSwaps = PerfSettings.SwapsKey, PrefIntro = "Avistry.Intro.Performance";
         static bool s_pro;
         static GUIStyle s_chip, s_cell;
 
@@ -180,8 +180,7 @@ namespace Avistry.Textures
             if (_root == null) { _report = null; return; }
             try
             {
-                _report = PerfScan.Run(_root.transform);
-                PerfScan.Apply(_report, _includeSwaps, _androidAdvice);
+                _report = PerfMeasure.Measure(_root.transform, Settings);
                 KeepBaseline();
                 Learn.Did(LearnEvents.PerfMeasured);
             }
@@ -196,9 +195,11 @@ namespace Avistry.Textures
         // The same click as the Open Modules button; tests call it.
         internal void OpenModules() => _host?.Navigate(AvistryContext.Modules);
 
+        PerfSettings Settings => new PerfSettings(_includeSwaps, _androidAdvice);
+
         void Reapply()
         {
-            if (_report != null) PerfScan.Apply(_report, _includeSwaps, _androidAdvice);
+            if (_report != null) PerfMeasure.Reapply(_report, Settings);
         }
 
         // The first measurement of an avatar is the starting point; later ones are compared to it until Reset.
@@ -217,12 +218,11 @@ namespace Avistry.Textures
         List<string> SinceChanges(PerfSnapshot b)
         {
             var lines = new List<string>();
-            for (int i = 0; i < PerfLimits.MetricCount; i++)
+            foreach (var c in PerfMeasure.Compare(b, _report).changes)
             {
-                var m = (PerfMetric)i;
-                float d = b.Delta(_report, m, false);
-                if (Mathf.Abs(d) < 0.05f) continue;
-                lines.Add(PerfLimits.Name(m) + " " + Signed(m, d));
+                float d = c.after - c.before;
+                if (c.mobile || Mathf.Abs(d) < 0.05f) continue;
+                lines.Add(PerfLimits.Name(c.metric) + " " + Signed(c.metric, d));
             }
             return lines;
         }
@@ -290,7 +290,7 @@ namespace Avistry.Textures
             }
             if (!ModuleRegistry.IsEnabled("performance"))
             {
-                if (StudioGUI.EmptyState(Loc.T("Performance is switched off"), Loc.T("Switch it on to measure your avatar. It only reads your avatar and changes nothing."), Loc.T("Switch it on")))
+                if (StudioGUI.EmptyState(Loc.T("Performance is switched off"), Loc.T("Switch it on to measure your avatar. It only reads your avatar unless you press Add on a fix."), Loc.T("Switch it on")))
                     ModuleRegistry.SetEnabled("performance", true);
                 return;
             }
@@ -336,7 +336,7 @@ namespace Avistry.Textures
             var label = new GUIContent(Loc.T("Got it"));
             float bw = Mathf.Ceil(EditorStyles.miniButton.CalcSize(label).x) + 8f;
             var br = new Rect(r.xMax - bw, r.y + 1f, bw, r.height - 2f);
-            string text = Loc.T("Start with the first fix below. This window only reads your avatar.");
+            string text = Loc.T("Start with the first fix below. This window only reads your avatar unless you press Add.");
             if (Event.current.type == EventType.Repaint)
             {
                 float room = Mathf.Max(0f, br.x - 12f - r.x);
@@ -503,9 +503,6 @@ namespace Avistry.Textures
         const int FixesShown = 2;
         const float FixButtonW = 110f;
 
-        static StudioGUI.Priority PriorityOf(PerfAdviceItem item) =>
-            item.severity >= 3 ? StudioGUI.Priority.FixFirst : item.severity == 2 ? StudioGUI.Priority.WorthFixing : item.severity == 1 ? StudioGUI.Priority.NiceToHave : StudioGUI.Priority.GoodToKnow;
-
         void DrawFixCard()
         {
             // Cards at or under the goal are only good to know, so the simple view leaves them out.
@@ -526,7 +523,7 @@ namespace Avistry.Textures
                     if (StudioMode.Advanced && _adviceAll && item.severity != group)
                     {
                         group = item.severity;
-                        StudioGUI.SubHead(StudioGUI.PriorityLabel(PriorityOf(item)));
+                        StudioGUI.SubHead(StudioGUI.PriorityLabel(item.Priority));
                     }
                     DrawFix(item, i, ref toolShown);
                 }
@@ -540,8 +537,11 @@ namespace Avistry.Textures
         {
             if (item.metric < 0) return item.title;
             var m = (PerfMetric)item.metric;
-            string name = item.mobile ? Loc.F("{0} on Android", PerfLimits.Name(m)) : PerfLimits.Name(m);
+            string name = item.afterQuestTools ? Loc.F("{0} on Android after VRCQuestTools", PerfLimits.Name(m))
+                : item.mobile ? Loc.F("{0} on Android", PerfLimits.Name(m)) : PerfLimits.Name(m);
             string from = PerfLimits.Format(m, item.value), to = PerfLimits.Format(m, item.target);
+            if (item.uploadCap > 0)
+                return Loc.F("{0}: {1} → about {2} at upload ({3} cap {4})", name, from, PerfLimits.Format(m, item.atUpload), CommunityTools.NameOf(CommunityTools.Aao), item.uploadCap);
             if (PerfLimits.IsFlag(m) || m == PerfMetric.BoundsSize || item.value <= item.target) return Loc.F("{0}: {1} → {2}", name, from, to);
             return Loc.F("{0}: {1} → {2} (cut {3})", name, from, to, PerfLimits.Format(m, item.value - item.target));
         }
@@ -566,52 +566,66 @@ namespace Avistry.Textures
             string primaryLabel = null, primaryTip = null;
             Action primary = null;
             bool primaryIsTool = false, primaryIsSelect = false, primaryIsShow = false, primaryIsModels = false;
-            if (toolId != null && toolShown == null)
+            // Add goes on the first card it fits, even when an earlier card already shows a tool button.
+            // The renderer scan only runs when no earlier button would win, so a repaint stays cheap.
+            Renderer[] found = null;
+            var act = PerfAdvice.MainAction(item, item == PerfAdvice.AddCard(rep, StudioMode.Advanced), toolShown == null, selectable > 0);
+            if ((act == PerfCardAction.SelectModels || act == PerfCardAction.Link || act == PerfCardAction.None) && item.metric >= 0 && selectable == 0 && !isTextures)
             {
-                var c = ToolContent(toolId);
-                // The tool's name is too long for the button; it goes in the tooltip and the menu.
-                primaryLabel = ToolInstalled(toolId) ? Loc.T("Open") : Loc.T("Get"); primaryTip = c.text + "\n" + c.tooltip;
-                string id = toolId;
-                primary = () => RunTool(id);
-                primaryIsTool = true;
-                toolShown = toolId;
+                found = rep.RenderersFor(m);
+                if (found != null && found.Length > 0) act = PerfCardAction.Select;
             }
-            else if (isTextures)
+            switch (act)
             {
-                primaryLabel = Loc.T("Show"); primaryTip = Loc.T("Opens the texture list in Details.");
-                primary = ShowTextures;
-                primaryIsShow = true;
-            }
-            else if (selectable > 0)
-            {
-                primaryLabel = Loc.F("Select ({0})", selectable); primaryTip = Loc.T("Selects these in the Hierarchy so you can find them. Nothing is changed.");
-                primary = () => rep.SelectComponents(m);
-                primaryIsSelect = true;
-            }
-            else if (item.metric >= 0 && RenderersFor(m) is { Length: > 0 } found)
-            {
-                // Mesh counts keep no component list, so the renderers under the avatar are the thing to find.
-                primaryLabel = Loc.F("Select ({0})", found.Length); primaryTip = Loc.T("Selects these in the Hierarchy so you can find them. Nothing is changed.");
-                primary = () => Selection.objects = Array.ConvertAll(found, r => (UnityEngine.Object)r.gameObject);
-                primaryIsSelect = true;
-            }
-            else if (item.selectModels)
-            {
-                primaryLabel = Loc.T("Select model files"); primaryTip = Loc.T("Selects the model files in the Project window. Nothing is changed.");
-                primary = () => PerfAdvice.SelectModelFiles(rep);
-                primaryIsModels = true;
-            }
-            else if (!string.IsNullOrEmpty(item.linkModule))
-            {
-                primaryLabel = item.linkLabel;
-                var li = item;
-                primary = () => _host?.Navigate(li.linkModule, li.linkPage, li.linkFocus);
+                case PerfCardAction.AddOptimiser:
+                    primaryLabel = Loc.T("Add");
+                    primaryTip = Loc.F("Adds {0} to the avatar root, after you confirm. It does this work when you upload; the component itself is not uploaded.", CommunityTools.NameOf(item.setupTool));
+                    primary = AddOptimiser;
+                    toolShown ??= item.setupTool;
+                    break;
+                case PerfCardAction.OpenTool:
+                {
+                    var c = ToolContent(toolId);
+                    bool ready = ToolInstalled(toolId);
+                    // The tool's name is too long for the button; it goes in the tooltip and the menu.
+                    primaryLabel = !ready ? Loc.T("Get") : item.toolLabel ?? Loc.T("Open");
+                    primaryTip = ready && item.toolTip != null ? item.toolTip : c.text + "\n" + c.tooltip;
+                    string id = toolId;
+                    primary = () => RunTool(id);
+                    primaryIsTool = true;
+                    toolShown ??= toolId;
+                    break;
+                }
+                case PerfCardAction.ShowTextures:
+                    primaryLabel = Loc.T("Show"); primaryTip = Loc.T("Opens the texture list in Details.");
+                    primary = ShowTextures;
+                    primaryIsShow = true;
+                    break;
+                case PerfCardAction.Select:
+                    primaryLabel = Loc.F("Select ({0})", selectable > 0 ? selectable : found.Length); primaryTip = Loc.T("Selects these in the Hierarchy so you can find them. Nothing is changed.");
+                    // Mesh counts keep no component list, so the renderers under the avatar are the thing to find.
+                    if (selectable > 0) primary = () => rep.SelectComponents(m);
+                    else primary = () => Selection.objects = Array.ConvertAll(found, r => (UnityEngine.Object)r.gameObject);
+                    primaryIsSelect = true;
+                    break;
+                case PerfCardAction.SelectModels:
+                    primaryLabel = Loc.T("Select model files"); primaryTip = Loc.T("Selects the model files in the Project window. Nothing is changed.");
+                    primary = () => PerfAdvice.SelectModelFiles(rep);
+                    primaryIsModels = true;
+                    break;
+                case PerfCardAction.Link:
+                {
+                    primaryLabel = item.linkLabel;
+                    var li = item;
+                    primary = () => _host?.Navigate(li.linkModule, li.linkPage, li.linkFocus);
+                    break;
+                }
             }
 
             // The explanation lives in the tooltip, so an opened card shows only what it has to show.
             string tip = string.IsNullOrEmpty(item.detail) ? item.title : item.title + "\n" + item.detail;
             if (toolId != null && !primaryIsTool && toolShown == toolId)
-                tip += "\n" + Loc.F("Also fixed by {0}", ToolName(toolId));
+                tip += "\n" + Loc.F("Also fixed by {0}", CommunityTools.NameOf(toolId));
 
             var row = GUILayoutUtility.GetRect(0, 22, GUILayout.ExpandWidth(true));
             float right = row.xMax;
@@ -680,19 +694,6 @@ namespace Avistry.Textures
             GUILayout.EndHorizontal();
         }
 
-        Renderer[] RenderersFor(PerfMetric m)
-        {
-            if (_root == null) return null;
-            switch (m)
-            {
-                case PerfMetric.SkinnedMeshes: return _root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-                case PerfMetric.Meshes:
-                case PerfMetric.MaterialSlots:
-                case PerfMetric.Bones: return m == PerfMetric.Bones ? null : _root.GetComponentsInChildren<Renderer>(true);
-                default: return null;
-            }
-        }
-
         // Tools beyond the one on the card header: they go in the menu, with the way to add one.
         static bool ExtraTools(PerfAdviceItem item, string toolId, bool primaryIsTool) =>
             item.tools != null && item.tools.Length > (primaryIsTool ? 1 : 0);
@@ -721,34 +722,54 @@ namespace Avistry.Textures
             }
         }
 
-        static string ToolName(string id) => CommunityTools.Find(id)?.Name ?? id;
-
-        static bool ToolInstalled(string id) => CommunityTools.Find(id) is { Found: true };
+        static bool ToolInstalled(string id) => CommunityTools.IsReady(id);
 
         // Open for a tool that is here, Get for one that is not.
         static GUIContent ToolContent(string id)
         {
             var tool = CommunityTools.Find(id);
             string name = tool != null ? tool.Name : id;
-            bool installed = tool != null && tool.Found;
-            if (installed)
-                return new GUIContent(Loc.F("Open {0}", name), PerfAdvice.MenuOf(id) != null ? Loc.T("Opens the tool's own window; Avistry changes nothing") : Loc.T("Installed in this project. Opens its page."));
+            if (tool != null && tool.Ready)
+                return new GUIContent(Loc.F("Open {0}", name), CommunityTools.MenuOf(id) != null ? Loc.T("Opens the tool's own window; Avistry changes nothing") : Loc.T("Installed in this project. Opens its page."));
+            if (CommunityTools.Problem(tool) is { } problem)
+                return new GUIContent(Loc.F("Fix {0}", name), problem + " " + Loc.T("Opens its page."));
             return new GUIContent(Loc.F("Get {0}", name), Loc.T("Opens the download page in your browser. Avistry never installs anything for you."));
         }
 
         void RunTool(string id)
         {
-            var tool = CommunityTools.Find(id);
-            bool installed = tool != null && tool.Found;
-            string menu = installed ? PerfAdvice.MenuOf(id) : null;
-            if (menu != null)
+            if (CommunityTools.IsReady(id) && CommunityTools.MenuOf(id) != null)
             {
-                if (!EditorApplication.ExecuteMenuItem(menu))
-                    _host?.NavShell?.Toast(Loc.F("{0} is installed, but its menu has a different name in your version. Look under Tools or Thry in the menu bar.", ToolName(id)), MessageType.Warning);
+                CommunityTools.OpenLater(id, _root, ok =>
+                {
+                    if (!ok) _host?.NavShell?.Toast(Loc.F("{0} is installed, but its menu has a different name in your version. Look under Tools or Thry in the menu bar.", CommunityTools.NameOf(id)), MessageType.Warning);
+                });
                 return;
             }
-            string page = PerfAdvice.PageOf(id);
+            string page = CommunityTools.PageOf(id);
             if (page != null) Application.OpenURL(page);
+        }
+
+        void AddOptimiser()
+        {
+            var c = PerfAdvice.AddOptimiser(_root, out string code, out string message);
+            AfterSetup(c, code, message);
+        }
+
+        void CapAtUpload(GameObject root, int cap)
+        {
+            var c = PerfAdvice.CapTexturesAtUpload(root, cap, out string code, out string message);
+            AfterSetup(c, code, message);
+        }
+
+        // Counts again at once, so the card shows what the tool now handles.
+        void AfterSetup(Component added, string code, string message)
+        {
+            if (code == PerfAdvice.Cancelled) return;
+            if (!string.IsNullOrEmpty(message)) _host?.NavShell?.Toast(message, added != null ? MessageType.Info : MessageType.Warning);
+            _stale = true;
+            _staleAt = 0;
+            Repaint();
         }
     }
 }

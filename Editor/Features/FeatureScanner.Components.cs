@@ -12,12 +12,21 @@ namespace Avistry.Textures
         const string MaNamespace = "nadena.dev.modular_avatar.";
         const string MaMenuItem = "nadena.dev.modular_avatar.core.ModularAvatarMenuItem";
         const string MaObjectToggle = "nadena.dev.modular_avatar.core.ModularAvatarObjectToggle";
+        const string MaShapeChanger = "nadena.dev.modular_avatar.core.ModularAvatarShapeChanger";
+        const string MaAvatarRoot = "$$$AVATAR_ROOT$$$"; // AvatarObjectReference's path for the avatar root
         const string VrcFury = "VF.Model.VRCFury";
 
         readonly List<Feature> _compFeatures = new List<Feature>();
         readonly List<string> _physicsParams = new List<string>(); // PhysBone and contact parameter prefixes
+        readonly List<string> _componentPrefixes = new List<string>(); // MA Parameters entries marked as a prefix
+        // Shape keys a Shape Changer set to Delete, keyed by the part's object; the value is the Shape Changer.
+        readonly Dictionary<(GameObject, string), Component> _deletedShapes = new Dictionary<(GameObject, string), Component>();
+        // Kept for the upload estimate and the Merge Animator note, which run after the features are built.
+        readonly List<Component> _maItems = new List<Component>(), _maParams = new List<Component>(), _furies = new List<Component>();
+        readonly List<Component> _mergeAnimators = new List<Component>();
+        int _furyOther; // VRCFury components that are not VF.Model.VRCFury, such as SPS sockets
 
-        enum CompKind { None, MaItem, MaToggle, MaOther, Fury, Physics }
+        enum CompKind { None, MaItem, MaToggle, MaOther, Fury, Physics, MaShape, FuryOther }
 
         static readonly Dictionary<Type, CompKind> s_compKinds = new Dictionary<Type, CompKind>();
 
@@ -27,8 +36,10 @@ namespace Avistry.Textures
             string n = t.FullName ?? "";
             if (n == MaMenuItem) k = CompKind.MaItem;
             else if (n == MaObjectToggle) k = CompKind.MaToggle;
+            else if (n == MaShapeChanger) k = CompKind.MaShape;
             else if (n.StartsWith(MaNamespace, StringComparison.Ordinal)) k = CompKind.MaOther;
             else if (n == VrcFury) k = CompKind.Fury;
+            else if (t.Assembly.GetName().Name == "VRCFury" && n != "VF.Model.VRCFuryTest") k = CompKind.FuryOther;
             else if (n.EndsWith(".VRCPhysBone", StringComparison.Ordinal) || n.EndsWith(".VRCContactReceiver", StringComparison.Ordinal)) k = CompKind.Physics;
             else k = CompKind.None;
             s_compKinds[t] = k;
@@ -38,9 +49,10 @@ namespace Avistry.Textures
         void ReadComponents()
         {
             var toggles = new Dictionary<GameObject, Component>();
-            var items = new List<Component>();
-            var furies = new List<Component>();
-            var maParams = new List<Component>();
+            var shapes = new Dictionary<GameObject, List<Component>>();
+            var items = _maItems;
+            var furies = _furies;
+            var maParams = _maParams;
             bool maOther = false;
             foreach (var c in _root.GetComponentsInChildren<Component>(true))
             {
@@ -49,11 +61,17 @@ namespace Avistry.Textures
                 {
                     case CompKind.MaItem: items.Add(c); break;
                     case CompKind.MaToggle: toggles[c.gameObject] = c; break;
+                    case CompKind.MaShape:
+                        if (!shapes.TryGetValue(c.gameObject, out var onObject)) shapes[c.gameObject] = onObject = new List<Component>();
+                        onObject.Add(c);
+                        break;
                     case CompKind.MaOther:
                         maOther = true;
                         if (c.GetType().FullName == MaNamespace + "core.ModularAvatarParameters") maParams.Add(c);
+                        else if (c.GetType().FullName == MaNamespace + "core.ModularAvatarMergeAnimator") _mergeAnimators.Add(c);
                         break;
                     case CompKind.Fury: furies.Add(c); break;
+                    case CompKind.FuryOther: _furyOther++; break;
                     case CompKind.Physics:
                         using (var so = new SerializedObject(c))
                         {
@@ -63,10 +81,11 @@ namespace Avistry.Textures
                         break;
                 }
             }
-            _g.hasComponents = items.Count > 0 || furies.Count > 0 || maOther || toggles.Count > 0;
+            _g.hasComponents = items.Count > 0 || furies.Count > 0 || maOther || toggles.Count > 0 || shapes.Count > 0;
             if (!_g.hasComponents) return;
 
-            foreach (var c in items) { var f = FromMaItem(c, toggles); if (f != null) _compFeatures.Add(f); }
+            foreach (var list in shapes.Values) foreach (var c in list) NoteDeletedShapes(c);
+            foreach (var c in items) { var f = FromMaItem(c, toggles, shapes); if (f != null) _compFeatures.Add(f); }
             foreach (var c in furies) { var f = FromFury(c); if (f != null) _compFeatures.Add(f); }
             // Remove completely must not delete a value that a component still names.
             foreach (var f in _compFeatures)
@@ -79,6 +98,11 @@ namespace Avistry.Textures
                     for (int i = 0; i < list.arraySize; i++)
                     {
                         var e = list.GetArrayElementAtIndex(i);
+                        var isPrefix = e.FindPropertyRelative("isPrefix");
+                        var nameOrPrefix = e.FindPropertyRelative("nameOrPrefix");
+                        if (isPrefix != null && isPrefix.propertyType == SerializedPropertyType.Boolean && isPrefix.boolValue && nameOrPrefix != null &&
+                            nameOrPrefix.propertyType == SerializedPropertyType.String && !string.IsNullOrEmpty(nameOrPrefix.stringValue))
+                            _componentPrefixes.Add(nameOrPrefix.stringValue);
                         foreach (var field in new[] { "nameOrPrefix", "remapTo" })
                         {
                             var p = e.FindPropertyRelative(field);
@@ -115,7 +139,64 @@ namespace Avistry.Textures
             return fallback;
         }
 
-        Feature FromMaItem(Component c, Dictionary<GameObject, Component> toggles)
+        // A value MA or VRCFury creates at upload, so it does not need to be in the value list.
+        bool MadeByComponent(string param)
+        {
+            if (_g.paramByName.TryGetValue(param, out var node) && node.usedByComponent) return true;
+            foreach (var prefix in _componentPrefixes) if (param.StartsWith(prefix, StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        // The shape list is m_shapes in current MA; older versions stored it as Shapes.
+        static SerializedProperty ShapeList(SerializedObject so)
+        {
+            foreach (var path in new[] { "m_shapes", "m_Shapes", "Shapes" })
+            {
+                var p = so.FindProperty(path);
+                if (p != null && p.isArray) return p;
+            }
+            return null;
+        }
+
+        void NoteDeletedShapes(Component changer)
+        {
+            using (var so = new SerializedObject(changer))
+            {
+                var list = ShapeList(so);
+                if (list == null) return;
+                for (int i = 0; i < list.arraySize; i++)
+                {
+                    var e = list.GetArrayElementAtIndex(i);
+                    var type = e.FindPropertyRelative("ChangeType");
+                    var shape = e.FindPropertyRelative("ShapeName");
+                    if (type == null || shape == null || shape.propertyType != SerializedPropertyType.String || string.IsNullOrEmpty(shape.stringValue)) continue;
+                    bool delete = type.propertyType == SerializedPropertyType.Enum
+                        ? type.enumValueIndex >= 0 && type.enumValueIndex < type.enumNames.Length && type.enumNames[type.enumValueIndex] == "Delete"
+                        : type.propertyType == SerializedPropertyType.Integer && type.intValue == 0;
+                    if (!delete) continue;
+                    var target = ResolveMaReference(e.FindPropertyRelative("Object"));
+                    if (target == null) continue;
+                    var key = (target, shape.stringValue);
+                    if (!_deletedShapes.ContainsKey(key)) _deletedShapes[key] = changer;
+                }
+            }
+        }
+
+        // The same order MA uses: the stored object while it is still inside this avatar, else the path from the root.
+        // A reference that finds nothing (often after a rename) gives null and is skipped.
+        GameObject ResolveMaReference(SerializedProperty reference)
+        {
+            if (reference == null) return null;
+            var obj = reference.FindPropertyRelative("targetObject");
+            if (obj != null && obj.propertyType == SerializedPropertyType.ObjectReference && obj.objectReferenceValue is GameObject go && go.transform.IsChildOf(_root))
+                return go;
+            var path = reference.FindPropertyRelative("referencePath");
+            if (path == null || path.propertyType != SerializedPropertyType.String || string.IsNullOrEmpty(path.stringValue)) return null;
+            if (path.stringValue == MaAvatarRoot) return _root.gameObject;
+            return _root.Find(path.stringValue)?.gameObject;
+        }
+
+        Feature FromMaItem(Component c, Dictionary<GameObject, Component> toggles, Dictionary<GameObject, List<Component>> shapes)
         {
             string name; int type; string param;
             using (var so = new SerializedObject(c))
@@ -141,11 +222,22 @@ namespace Avistry.Textures
                 f.components.Add(toggle);
                 using (var so = new SerializedObject(toggle))
                 {
-                    var objects = so.FindProperty("Objects");
+                    // m_objects is the stored list; Objects is only MA's C# wrapper, kept as a fallback for older versions.
+                    var objects = so.FindProperty("m_objects") ?? so.FindProperty("Objects");
                     if (objects != null && objects.isArray) f.changes.gameObjects = objects.arraySize;
                 }
                 f.touchesVisibility = f.changes.gameObjects > 0;
             }
+            if (shapes.TryGetValue(c.gameObject, out var changers))
+                foreach (var sc in changers)
+                {
+                    f.components.Add(sc);
+                    using (var so = new SerializedObject(sc))
+                    {
+                        var list = ShapeList(so);
+                        if (list != null) f.changes.blendshapes += list.arraySize;
+                    }
+                }
             f.id = "ma" + Hash(Hierarchy(_root, c.transform) + "|" + name);
             return f;
         }
@@ -172,7 +264,7 @@ namespace Avistry.Textures
 
         Feature FromFury(Component c)
         {
-            string typeName, name = null; bool slider = false;
+            string typeName, name = null, globalParam = null; bool slider = false;
             using (var so = new SerializedObject(c))
             {
                 var content = so.FindProperty("content");
@@ -184,6 +276,9 @@ namespace Avistry.Textures
                     name = FirstString(so, "content.name");
                     var s = so.FindProperty("content.slider");
                     slider = s != null && s.propertyType == SerializedPropertyType.Boolean && s.boolValue;
+                    var useGlobal = so.FindProperty("content.useGlobalParam");
+                    if (useGlobal != null && useGlobal.propertyType == SerializedPropertyType.Boolean && useGlobal.boolValue)
+                        globalParam = FirstString(so, "content.globalParam");
                 }
             }
             string where = Hierarchy(_root, c.transform);
@@ -198,6 +293,7 @@ namespace Avistry.Textures
                     label = (cut >= 0 ? name.Substring(cut + 1) : name).Trim(), pathOverride = name.Trim()
                 };
                 f.components.Add(c);
+                if (!string.IsNullOrWhiteSpace(globalParam)) f.paramNames.Add(globalParam.Trim());
                 f.id = "vf" + Hash(where + "|" + name);
                 return f;
             }

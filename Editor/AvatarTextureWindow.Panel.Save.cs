@@ -231,6 +231,8 @@ namespace Avistry.Textures
                 if (files.edit != null) names += "\n" + AssetDatabase.GetAssetPath(files.edit);
                 StudioGUI.HintLine(missingMaterial ? Loc.F("Saved {0}.png.", pngName) : Msg.M1Saved(pngName, !_lastBakeClearedLayers),
                     names + (_lastBakeClearedLayers && !v.hasLayers ? "\n" + Loc.T("Your layers are now part of that texture, so the list starts empty. Ctrl+Z brings them back.") : ""));
+                string quest = QuestSavedNote(files.material, files.edit != null ? files.edit.sourceMaterial : null, out bool questWarning);
+                if (quest != null && (questWarning || Advanced)) GUILayout.Label(quest, StudioGUI.Hint);
                 var savedEdit = files.edit;
                 using (new EditorGUILayout.HorizontalScope())
                 {
@@ -254,6 +256,23 @@ namespace Avistry.Textures
                 if (!Advanced) DrawColourVersions();
             }
             StudioGUI.EndCard();
+        }
+
+        [System.NonSerialized] (ToolUsage usage, Material saved, Material original) _questNoteKey;
+        [System.NonSerialized] string _questNote;
+        [System.NonSerialized] bool _questNoteWarning;
+
+        // ToolUsage hands back a new object whenever the avatar or a tool's settings change, so it is part of the key.
+        string QuestSavedNote(Material saved, Material original, out bool warning)
+        {
+            var key = (ToolUsage.Of(TargetResolver.AvatarRoot(_renderer)), saved, original);
+            if (key != _questNoteKey)
+            {
+                _questNoteKey = key;
+                _questNote = MaterialWriter.QuestConversionNote(key.Item1, saved, original, out _questNoteWarning);
+            }
+            warning = _questNoteWarning;
+            return _questNote;
         }
 
         void FillKeepEditingMenu(GenericMenu m, TextureRecipe savedEdit, bool hasLayers)

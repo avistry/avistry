@@ -65,6 +65,16 @@ namespace Avistry.Textures
         [HideInInspector] public List<int> faces = new List<int>();
         [HideInInspector] public string faceLayout;
 
+        // The five fields that say which pieces or faces a layer reaches; the Layers panel, the scene bar and the AI helper all write them together.
+        internal void SetLimit(MaskMode mode, bool invert, List<int> pieces, List<int> faceIds, string layout)
+        {
+            maskMode = mode;
+            invertMask = invert;
+            islands = pieces;
+            faces = faceIds;
+            faceLayout = layout;
+        }
+
         [Tooltip("Clip to layer below: this layer only shows where the nearest unclipped layer below it shows")]
         public bool clipToBelow;
         [Tooltip("Which channels of the texture this layer writes (for masks that pack several things into R, G, B and A)")]

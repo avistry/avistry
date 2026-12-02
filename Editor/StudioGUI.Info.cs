@@ -55,6 +55,7 @@ namespace Avistry.Textures
             set
             {
                 s_pulse = value;
+                s_pulseByHelper = false;
                 s_pulseStart = EditorApplication.timeSinceStartup;
                 if (value == null) return;
                 EditorApplication.update -= PulseTick;
@@ -79,6 +80,32 @@ namespace Avistry.Textures
             var c = CardAccent;
             c.a = left < PulseFade ? (float)(left / PulseFade) : 1f;
             DrawRoundedBorder(new Rect(rect.x - 3f, rect.y - 3f, rect.width + 6f, rect.height + 6f), c, 4f, 2f);
+            if (s_pulseByHelper) AiChip(new Rect(rect.xMax - 18f, rect.y - 9f, 20f, 12f), c.a);
+        }
+
+        static bool s_pulseByHelper;
+
+        // The Show me outline, labelled "AI", on the control the helper just used.
+        internal static void PulseFromHelper(string controlId)
+        {
+            Pulse = controlId;
+            s_pulseByHelper = controlId != null;
+        }
+
+        static GUIStyle s_aiChip;
+
+        // A small "AI" chip that marks something the helper used or changed.
+        internal static void AiChip(Rect r, float alpha = 1f)
+        {
+            if (Event.current == null || Event.current.type != EventType.Repaint) return;
+            var fill = CardAccent;
+            fill.a = alpha;
+            EditorGUI.DrawRect(r, fill);
+            s_aiChip ??= new GUIStyle(EditorStyles.miniBoldLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 8, padding = new RectOffset() };
+            var text = EditorGUIUtility.isProSkin ? Color.black : Color.white;
+            text.a = alpha;
+            s_aiChip.normal.textColor = text;
+            GUI.Label(r, Loc.T("AI"), s_aiChip);
         }
 
         internal static bool TryGetRect(string controlId, out Rect rect)

@@ -130,6 +130,54 @@ namespace Avistry.Textures
                         ? Loc.T("Without a glow map, the whole part glows. Open Glow colour to change its brightness.")
                         : Loc.T("This glow has no map, so it covers the whole part. Pick a glow colour and lower the strength if it is too bright."), StudioGUI.Hint);
             }
+            if (Advanced && editable && family == ShaderFamily.LilToon)
+                StudioGUI.MenuButton(new GUIContent(Loc.T("lilToon style"),
+                        Loc.T("Puts one of lilToon's own presets on this copy. Your texture and the shader stay as they are. Ctrl+Z undoes it.")),
+                    FillLilToonStyleMenu, null, GUILayout.ExpandWidth(false));
+        }
+
+        void FillLilToonStyleMenu(GenericMenu menu)
+        {
+            var presets = MaterialWriter.LilToonPresets();
+            if (presets.Count == 0) menu.AddDisabledItem(new GUIContent(Loc.T("No lilToon presets found")));
+            foreach (var (preset, whyNot) in presets.OrderBy(p => p.preset.name, System.StringComparer.OrdinalIgnoreCase))
+            {
+                var chosen = preset;
+                // lilToon names its presets "Group-Name", which reads well as a submenu.
+                StudioGUI.AddItem(menu, preset.name.Replace('-', '/'), whyNot == null, whyNot,
+                    () => EditorApplication.delayCall += OnCurrentQuickTarget(() => ApplyLilToonStyle(chosen)));
+            }
+        }
+
+        string ApplyLilToonStyle(ScriptableObject preset)
+        {
+            var m = _material;
+            if (preset == null) return Loc.T("This lilToon preset is gone.");
+            if (!QuickEditable(out string why)) return why;
+            var part = _renderer;
+            int index = _materialIndex;
+            var shader = m.shader;
+            if (ShaderProfiles.Detect(shader) != ShaderFamily.LilToon) return Loc.T("This copy no longer uses lilToon.");
+            string name = preset.name;
+            string body = Loc.F("Put lilToon's ‘{0}’ style on {1}? It changes colours and effect settings. Your texture and the shader stay as they are.", name, m.name) +
+                "\n\n" + Loc.T("lilToon can rebuild its shaders to add an effect. It can take a minute.") +
+                "\n\n" + Loc.T("Ctrl+Z undoes the style.");
+            if (!StudioDialog.Ask(Loc.T("lilToon style"), body, Loc.T("Apply"), Msg.BtnCancel)) return QuickCancelled;
+            if (!QuickTargetStillMatches(part, index, m, shader)) return QuickTargetChanged();
+            if (!QuickEditable(out why)) return why;
+
+            if (MaterialWriter.ApplyLilToonPreset(m, preset, CurrentSlot?.properties) < 0) return Loc.T("This preset can't be used on the copy.");
+            int ri = _rcEntries.FindIndex(e => e.material == m);
+            if (ri >= 0)
+            {
+                var fresh = Recolour.Capture(m);
+                fresh.unlockedByUs = _rcEntries[ri].unlockedByUs;
+                _rcEntries[ri] = fresh;
+            }
+            SceneView.RepaintAll();
+            Repaint();
+            Toast(Loc.F("‘{0}’ style applied. Ctrl+Z undoes it.", name), MessageType.Info);
+            return null;
         }
 
         void DrawPoiyomiAnimatedSettings(Material material, bool locked)

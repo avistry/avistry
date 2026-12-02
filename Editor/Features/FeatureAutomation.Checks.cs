@@ -23,27 +23,24 @@ namespace Avistry.Textures
             return r.cancelled ? "Cancelled." : string.IsNullOrEmpty(r.message) ? "Failed." : r.message;
         }
 
-        // One entry per finding, in the order the Checks tab lists them within a severity: the code, repeated per finding.
+        // One entry per finding, in scan order: the code, repeated per finding.
         internal static string[] AutoFindingCodes(Component d)
         {
             var g = Fresh(d);
             return g == null ? new string[0] : g.findings.Select(f => f.code).ToArray();
         }
 
-        // The label of the fix button for the index-th finding with this code, "" when it has none, null when there is no such finding.
+        // The label of the fix button for the finding at this address (its code and which one), "" when it has none, null when there is no such finding.
         internal static string AutoFixLabel(Component d, string code, int index)
         {
-            var g = Fresh(d);
-            var list = g?.findings.Where(f => f.code == code).ToList();
-            return list == null || index >= list.Count ? null : list[index].fixLabel ?? "";
+            return Fresh(d)?.FindFinding(code, index)?.fixLabel;
         }
 
         internal static string AutoFixFinding(Component d, string code, int index)
         {
             var g = Fresh(d);
-            var list = g?.findings.Where(f => f.code == code && f.fix != null).ToList();
-            if (list == null || index < 0 || index >= list.Count) return "No such finding with a fix.";
-            return Done(list[index].fix(g));
+            var fix = g?.FindFinding(code, index)?.fix;
+            return fix == null ? "No such finding with a fix." : Done(fix(g));
         }
 
         static Vrc.MenuControl ItemAt(FeatureGraph g, string pagePath, int index, out string error)

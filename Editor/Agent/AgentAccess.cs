@@ -23,12 +23,16 @@ namespace Avistry.Textures
         {
             public string text;
             public double time;
+            // The Undo step this entry made, when it made one; revert_to and "Go back to here" use it.
+            public string undo;
         }
 
         class Mem
         {
             public Level level;
             public bool allowSaves, allowPictures;
+            public string avatarFiles = "";
+            public string toolSetup = "";
             public Request request;
             public readonly List<Activity> log = new List<Activity>();
         }
@@ -91,6 +95,43 @@ namespace Avistry.Textures
             set { if (s_sandbox != null) s_sandbox.allowPictures = value; else SessionState.SetBool(PicturesKey, value); Changed?.Invoke(); }
         }
 
+        const string AvatarFilesKey = "Avistry.Agent.AvatarFiles";
+
+        // Avatars whose own Avistry files (working copies, new switches, notes) the person allowed until Unity closes.
+        internal static bool AvatarFilesAllowed(string avatarKey)
+        {
+            if (string.IsNullOrEmpty(avatarKey)) return false;
+            string list = s_sandbox != null ? s_sandbox.avatarFiles : SessionState.GetString(AvatarFilesKey, "");
+            return Array.IndexOf(list.Split('\n'), avatarKey) >= 0;
+        }
+
+        internal static void AllowAvatarFiles(string avatarKey)
+        {
+            if (string.IsNullOrEmpty(avatarKey) || AvatarFilesAllowed(avatarKey)) return;
+            if (s_sandbox != null) s_sandbox.avatarFiles += avatarKey + "\n";
+            else SessionState.SetString(AvatarFilesKey, SessionState.GetString(AvatarFilesKey, "") + avatarKey + "\n");
+            Changed?.Invoke();
+        }
+
+        const string ToolSetupKey = "Avistry.Agent.ToolSetup";
+
+        // Avatar and tool pairs whose tool components the person let the helper add and change until Unity closes.
+        internal static bool ToolSetupAllowed(string avatarKey, string tool)
+        {
+            if (string.IsNullOrEmpty(avatarKey) || string.IsNullOrEmpty(tool)) return false;
+            string list = s_sandbox != null ? s_sandbox.toolSetup : SessionState.GetString(ToolSetupKey, "");
+            return Array.IndexOf(list.Split('\n'), avatarKey + "|" + tool) >= 0;
+        }
+
+        internal static void AllowToolSetup(string avatarKey, string tool)
+        {
+            if (string.IsNullOrEmpty(avatarKey) || string.IsNullOrEmpty(tool) || ToolSetupAllowed(avatarKey, tool)) return;
+            string entry = avatarKey + "|" + tool + "\n";
+            if (s_sandbox != null) s_sandbox.toolSetup += entry;
+            else SessionState.SetString(ToolSetupKey, SessionState.GetString(ToolSetupKey, "") + entry);
+            Changed?.Invoke();
+        }
+
         internal static AgentResult Gate(string action, bool edits)
         {
             var level = Current;
@@ -146,7 +187,7 @@ namespace Avistry.Textures
         internal static void Log(string text)
         {
             var log = M.log;
-            log.Add(new Activity { text = text, time = EditorApplication.timeSinceStartup });
+            log.Add(new Activity { text = text, time = EditorApplication.timeSinceStartup, undo = AgentApi.TakeLoggedUndo() });
             if (log.Count > ActivityMax) log.RemoveAt(0);
             Changed?.Invoke();
         }

@@ -286,9 +286,13 @@ namespace Avistry.Textures
             StudioGUI.Count("features.memory", r);
             bool click = StudioGUI.KeyboardButton(r, 61710, out _, out _);
             if (click)
-                StudioGUI.Popover(r, new Vector2(330f, 130f), rr => GUI.Label(rr, StudioGUI.MenuMemoryTip + "\n\n" + Loc.T("This page lists every switch and slider in your VRChat menu. Your original files are never changed."), EditorStyles.wordWrappedLabel));
+            {
+                string text = StudioGUI.MenuMemoryTip + UploadLines(_graph) + "\n\n" + Loc.T("This page lists every switch and slider in your VRChat menu. Your original files are never changed.");
+                float h = EditorStyles.wordWrappedLabel.CalcHeight(new GUIContent(text), 314f) + 16f;
+                StudioGUI.Popover(r, new Vector2(330f, Mathf.Max(130f, h)), rr => GUI.Label(rr, text, EditorStyles.wordWrappedLabel));
+            }
             if (Event.current.type != EventType.Repaint) return;
-            var content = new GUIContent(Loc.F("Menu memory {0}/{1}", _graph.syncedBits, Vrc.MaxSyncedBits), StudioGUI.MenuMemoryTip);
+            var content = new GUIContent(Loc.F("Menu memory {0}/{1}", _graph.syncedBits, Vrc.MaxSyncedBits) + UploadTail(_graph), StudioGUI.MenuMemoryTip);
             float w = Mathf.Ceil(s_oneLine.CalcSize(content).x) + 6f;
             GUI.Label(new Rect(r.x, r.y, w, r.height), content, s_oneLine);
             var infoR = new Rect(r.x + w, r.y, 22f, r.height);
@@ -299,6 +303,23 @@ namespace Avistry.Textures
             float used = Mathf.Clamp01(_graph.syncedBits / (float)Vrc.MaxSyncedBits);
             bar.width *= used;
             EditorGUI.DrawRect(bar, used >= 1f ? StudioGUI.Danger : used >= 0.8f ? StudioGUI.Accent : StudioGUI.Good);
+        }
+
+        // Shown only when MA or VRCFury add values at upload. An estimate, so it says so, and "about" when part of it
+        // could not be counted.
+        static string UploadTail(FeatureGraph g)
+        {
+            if (g.uploadAdds.Count == 0) return "";
+            return g.uploadUnsure.Count > 0 ? Loc.F("  ·  about {0} at upload", g.uploadBits) : Loc.F("  ·  {0} at upload (estimate)", g.uploadBits);
+        }
+
+        static string UploadLines(FeatureGraph g)
+        {
+            if (g.uploadAdds.Count == 0) return "";
+            var lines = new List<string>();
+            foreach (var kv in g.uploadAdds) lines.Add(Loc.F("{0} adds about {1} at upload.", kv.Key, kv.Value));
+            lines.AddRange(g.uploadUnsure);
+            return "\n\n" + string.Join("\n", lines);
         }
 
         // [search][filter][⋯]: everything the list can be narrowed or managed by, in one row.
@@ -375,6 +396,8 @@ namespace Avistry.Textures
             };
             if (broken) { spec.chip = Loc.T("Broken"); spec.chipTint = StudioGUI.Danger; }
             else if (f.hidden) { spec.chip = Loc.T("Hidden"); spec.chipTint = StudioGUI.InfoBlue; }
+            else if (SwitchHandsOff(f)) { spec.chip = Loc.T("Locked"); spec.chipTint = StudioGUI.Danger; spec.tooltip = Loc.T("Hands off: the AI helper cannot change this."); }
+            else if (AgentLive.Marked("switch", f.id)) { spec.chip = Loc.T("AI"); spec.chipTint = StudioGUI.CardAccent; }
             if (_filter == 2) spec.rightText = Cost(f);
             if (tryable)
             {
@@ -435,9 +458,8 @@ namespace Avistry.Textures
 
         void ShowBrokenFinding(Feature f)
         {
-            var all = _graph.findings.Where(x => x.code == "anim.missingpart").ToList();
-            int index = all.FindIndex(x => x.feature == f);
-            Apply("Checks", "check:anim.missingpart#" + Mathf.Max(0, index));
+            var finding = _graph.findings.FirstOrDefault(x => x.code == "anim.missingpart" && x.feature == f);
+            Apply("Checks", "check:" + (finding?.Address ?? FindingAddress.Make("anim.missingpart", 0)));
         }
 
         string RowTip(Feature f, bool broken, string cannotTry)
@@ -514,6 +536,10 @@ namespace Avistry.Textures
 
         // ---- the row's ⋯ menu ---------------------------------------------------------------------------------
 
+        Transform HandsOffRoot => _descriptor != null ? _descriptor.transform : AvistryContext.CurrentAvatar;
+
+        bool SwitchHandsOff(Feature f) => f != null && AgentApi.IsHandsOff(HandsOffRoot, AgentApi.HandsOffSwitch, f.id);
+
         void FillRowMenu(GenericMenu m, Feature f)
         {
             string why;
@@ -531,14 +557,26 @@ namespace Avistry.Textures
             bool hasFinding = _findingOf.TryGetValue(f, out var finding);
             StudioGUI.AddItem(m, Loc.T("Show in Checks"), hasFinding, Loc.T("Nothing to check here."), () =>
             {
-                int index = _graph.findings.Where(x => x.code == finding.code).ToList().IndexOf(finding);
-                Apply("Checks", "check:" + finding.code + "#" + Mathf.Max(0, index));
+                Apply("Checks", "check:" + finding.Address);
+            });
+            bool locked = SwitchHandsOff(f);
+            m.AddItem(new GUIContent(locked ? Loc.T("Let the AI helper change this") : Loc.T("Hands off for the AI helper"), Loc.T("The AI helper can still see this switch, but cannot change it.")), false, () =>
+            {
+                AgentApi.SetHandsOff(HandsOffRoot, AgentApi.HandsOffSwitch, new[] { f.id }, Vrc.Plain(f.label) ?? f.label, null, !locked);
+                Repaint();
             });
             m.AddSeparator("");
             bool canRemove = FeatureActions.CanRemove(f, out why);
             StudioGUI.AddItem(m, Loc.T("Remove..."), canRemove, why, () => RunAction(g => FeatureActions.Remove(g, f)));
             if (!_advanced) return;
             m.AddSeparator("");
+            if (FeaturePlayTest.Applies(f))
+            {
+                if (FeaturePlayTest.IsMa(f))
+                    StudioGUI.AddItem(m, Loc.T("Try in Modular Avatar"), FeaturePlayTest.CanOpenReactionDebugger(f, out why), why,
+                        () => FeaturePlayTest.OpenReactionDebuggerLater(f, ok => { if (!ok) Notify(Loc.T("Could not open Modular Avatar's Reaction Debugger. Look for it in the GameObject > Modular Avatar menu."), MessageType.Warning); }));
+                StudioGUI.AddItem(m, Loc.T("Test in Play mode..."), FeaturePlayTest.CanPlayTest(_graph.root, out why), why, () => RunAction(g => FeaturePlayTest.Run(g, f, true)));
+            }
             bool open = _expanded.Contains(f.id);
             m.AddItem(new GUIContent(Loc.T("Show details")), open, () => { if (open) _expanded.Remove(f.id); else _expanded.Add(f.id); Repaint(); });
             var fix = MaterialsToMark(f);

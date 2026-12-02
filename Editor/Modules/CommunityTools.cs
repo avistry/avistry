@@ -1,53 +1,106 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using UnityEditor;
+using UnityEngine;
 using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 
 namespace Avistry.Textures
 {
     // Third-party tools Avistry works with. Detection is by type name and package name only (no assembly references,
-    // no network); a tool counts as found when either matches, so a wrong type name still resolves through the package.
+    // no network). A package with none of its types loaded is installed but not compiling, usually because a package
+    // it needs is missing; nothing may offer that tool's actions then.
     [InitializeOnLoad]
-    internal static class CommunityTools
+    internal static partial class CommunityTools
     {
-        internal sealed class Tool
+        // The id strings are the stable external key (MCP results, saved settings, tests); code names them through these.
+        internal const string ModularAvatar = "modularavatar", Ndmf = "ndmf", VrcFury = "vrcfury", Poiyomi = "poiyomi", LilToon = "liltoon",
+            Aao = "aao", D4rk = "d4rk", LilAvatarUtils = "lilavatarutils", GestureManager = "gesturemanager", Av3Emulator = "av3emulator",
+            QuestTools = "questtools", ThryPerf = "thryperf", Aac = "aac";
+
+        /// <summary>
+        /// One community tool: its facts and the rules that are its own. Callers ask the tool instead of switching on its
+        /// id. The adapters are in CommunityTools.Adapters.cs.
+        /// </summary>
+        internal abstract class Tool
         {
-            internal string Id, Name, Use, PackageId;
+            internal string Id, Name, Use, PackageId, Verified;
+            // What the tool does to an avatar at upload, in one plain sentence; true for the Verified version.
+            internal string Effect;
             internal string[] TypeNames, PackageNames;
-            internal bool Found;
+            internal bool Found, Compiled;
             internal string Version;
+            // Packages it needs that are not in the project; only filled in when it does not compile.
+            internal string[] Missing = Array.Empty<string>();
+            // Installed and its code loaded: only then may anything open, add or run it.
+            internal bool Ready => Found && Compiled;
+
+            // Download page, menu item (null: nothing to open), and the static method that opens its window already
+            // showing an avatar. The menu is checked in the tool's source.
+            internal string Page { get; private protected set; }
+            internal string Menu { get; private protected set; }
+            internal string DirectOpenType { get; private protected set; }
+            internal string DirectOpenMethod { get; private protected set; }
+            // The menu item is greyed out unless the avatar root is selected.
+            internal bool NeedsSelection { get; private protected set; }
+            // Plain English search words, and four sentences for the AI helper: what it is, what it does at upload, what of
+            // it stays in the upload, and Avistry's part.
+            internal string SearchWords { get; private protected set; }
+            internal string[] AgentWords { get; private protected set; } = Array.Empty<string>();
+            // The base type every component of the tool derives from, so one lookup finds all of them; null: none.
+            internal string ComponentBase { get; private protected set; }
+            // Play-mode tester component type; null for every other tool.
+            internal string TesterType { get; private protected set; }
+            // A shader with this name part counts the tool as installed (an Assets import has no package).
+            internal string ShaderName { get; private protected set; }
+            // Type name prefixes of the components Avistry may add or change for this tool.
+            internal string[] OwnerPrefixes { get; private protected set; } = Array.Empty<string>();
+            internal bool AtUpload { get; private protected set; }
+            internal bool Recommended { get; private protected set; }
+            internal bool AddsOptimiser { get; private protected set; }
+            internal bool ReadsAvatar { get; private protected set; }
+            // Where its step sits among steps that share a build callback order.
+            internal int BuildRank { get; private protected set; } = 3;
+
+            // NDMF runs this tool at upload, so NDMF's Apply on Build switch gates it.
+            internal virtual bool RunsUnderNdmf => false;
+            internal virtual bool GatedByNdmf => RunsUnderNdmf;
+
+            // Whether it counts as used on the avatar; NDMF has no components, so it counts when a tool it runs is there.
+            internal virtual bool OnAvatar(ToolUsage u) => u.Has(Id);
+
+            /// <summary>Whether the tool will change this avatar at upload.</summary>
+            internal virtual bool Acts(ToolUsage u) => u.Has(Id);
+
+            /// <summary>Fills in this tool's upload step: build order and any sentence that depends on the avatar.</summary>
+            internal virtual void Shape(ToolEffects.Step s, ToolUsage u, IReadOnlyList<Component> on) { }
+
+            internal virtual bool OwnsType(string typeName)
+            {
+                foreach (var prefix in OwnerPrefixes) if (typeName.StartsWith(prefix, StringComparison.Ordinal)) return true;
+                return false;
+            }
+
+            // Major.minor against the version the facts were read from: 1 newer, -1 older, 0 same or unknown.
+            internal int VersionVsVerified => VersionDiffers(Version, Verified);
+
+            // Ready and the version Avistry's facts were read from: the facts hold as written.
+            internal bool VerifiedHere => Ready && VersionVsVerified == 0;
+
+            protected Tool(string id, string name, string use, string effect, string package, string verified, params string[] types)
+            {
+                Id = id; Name = name; Use = use; Effect = effect; PackageId = package; Verified = verified;
+                PackageNames = new[] { package }; TypeNames = types;
+            }
         }
 
+        // Package ids and type names were checked against each tool's source; Verified is the version that was read.
         static readonly List<Tool> s_tools = new List<Tool>
         {
-            // Entries marked (?) are from memory or secondary sources and unverified; the package name is the safety net.
-            Make("modularavatar", "Modular Avatar", "Avistry adds new toggles as Modular Avatar components, so they merge cleanly at upload.",
-                "nadena.dev.modular-avatar", "nadena.dev.modular_avatar.core.ModularAvatarMenuItem"),
-            Make("ndmf", "NDMF", "The base that Modular Avatar and Avatar Optimizer build on. Avistry only checks that it is there.",
-                "nadena.dev.ndmf", "nadena.dev.ndmf.BuildContext"),
-            Make("vrcfury", "VRCFury", "Its toggles are shown read-only: they are built at upload, so you edit them in VRCFury.",
-                "com.vrcfury.vrcfury", "VF.Model.VRCFury"), // (?) type name
-            Make("poiyomi", "Poiyomi and Thry editor", "Avistry unlocks and re-locks Poiyomi materials around its edits.",
-                "com.poiyomi.toon", "Thry.ThryEditor.ShaderOptimizer", "Thry.ShaderOptimizer"), // (?) VCC package id; Poiyomi Pro (com.poiyomi.pro) and the Thry editor package ids are unverified
-            Make("liltoon", "lilToon", "Avistry reads and writes lilToon texture and colour properties.",
-                "jp.lilxyzw.liltoon", "lilToon.lilToonInspector"),
-            Make("aao", "Avatar Optimizer (AAO)", "Merges and trims meshes and animator layers at upload. Avistry only measures and suggests.",
-                "com.anatawa12.avatar-optimizer", "Anatawa12.AvatarOptimizer.TraceAndOptimize"), // (?) type name
-            Make("d4rk", "d4rk Avatar Optimizer", "Merges toggle layers and meshes at upload. Avistry only reports what it would change.",
-                "com.d4rkpl4y3r.d4rkavataroptimizer", "d4rkpl4y3r.AvatarOptimizer.d4rkAvatarOptimizer"), // (?) package id and type name
-            Make("lilavatarutils", "lilAvatarUtils", "A texture, material and animator clean-up tool. Use it for clean-up; Avistry does not repeat it.",
-                "jp.lilxyzw.avatarutils", "lilAvatarUtils.AvatarUtils"), // (?) package id and type name
-            Make("gesturemanager", "Gesture Manager", "Try your menu and toggles in Play mode before you upload.",
-                "vrchat.blackstartx.gesture-manager", "BlackStartX.GestureManager.GestureManager"), // (?) type name
-            Make("av3emulator", "Av3Emulator", "Try your menu, parameters and animator in Play mode before you upload.",
-                "lyuma.av3emulator", "Lyuma.Av3Emulator.Runtime.LyumaAv3Emulator"), // (?) type name
-            Make("questtools", "VRCQuestTools", "Converts an avatar for Quest. Use it after you finish editing.",
-                "com.github.kurotu.vrc-quest-tools", "KRT.VRCQuestTools.VRCQuestTools"), // (?) package id and type name
-            Make("thryperf", "Thry Avatar Performance Tools", "A second opinion on texture memory and animator cost.",
-                "de.thryrallo.vrc.avatar-performance-tools", "Thry.AvatarEvaluator"), // (?) type name
-            Make("aac", "Animator As Code", "A code library some avatars were built with. Avistry only notes that it is installed.",
-                "dev.hai-vr.animator-as-code.v1", "AnimatorAsCode.V1.AacFlBase"), // (?) type name
+            new ModularAvatarTool(), new NdmfTool(), new VrcFuryTool(), new PoiyomiTool(), new LilToonTool(), new AaoTool(), new D4rkTool(),
+            new LilAvatarUtilsTool(), new GestureManagerTool(), new Av3EmulatorTool(), new QuestToolsTool(), new ThryPerfTool(), new AacTool(),
         };
 
         static bool s_dirty = true;
@@ -61,11 +114,6 @@ namespace Avistry.Textures
         {
             EditorApplication.projectChanged += Invalidate;
         }
-
-        static Tool Make(string id, string name, string use, string package, params string[] types) => new Tool
-        {
-            Id = id, Name = name, Use = use, PackageId = package, PackageNames = new[] { package }, TypeNames = types,
-        };
 
         internal static IReadOnlyList<Tool> All
         {
@@ -86,7 +134,100 @@ namespace Avistry.Textures
 
         internal static bool IsInstalled(string id) => Find(id)?.Found == true;
 
+        internal static bool IsReady(string id) => Find(id)?.Ready == true;
+
+        // A package id as people know it: the tool's name when it is one of ours.
+        internal static string NameOfPackage(string package)
+        {
+            foreach (var t in s_tools) if (t.PackageId == package) return t.Name;
+            return package == "com.vrchat.avatars" ? "VRChat Avatars SDK" : package == "com.vrchat.base" ? "VRChat Base SDK" : package;
+        }
+
+        // "Installed but not working: needs NDMF, Modular Avatar" or null when the tool is fine or missing.
+        internal static string Problem(Tool t)
+        {
+            if (t == null || !t.Found || t.Compiled) return null;
+            if (t.Missing.Length == 0) return Loc.T("Installed, but its code did not load. Check the Console for errors.");
+            var names = new string[t.Missing.Length];
+            for (int i = 0; i < names.Length; i++) names[i] = NameOfPackage(t.Missing[i]);
+            return Loc.F("Installed, but not working: it needs {0}.", string.Join(", ", names));
+        }
+
         internal static string VersionOf(string id) => Find(id)?.Version;
+
+        // Major.minor only: 1 when the found version is newer than the one the facts were read from, -1 when older,
+        // 0 when the same or when either cannot be read (an Assets import has no version).
+        internal static int VersionDiffers(string found, string verified)
+        {
+            if (!MajorMinor(found, out int fa, out int fb) || !MajorMinor(verified, out int va, out int vb)) return 0;
+            return fa != va ? Math.Sign(fa - va) : Math.Sign(fb - vb);
+        }
+
+        // "1.10.2-beta.1" -> 1, 10.
+        static bool MajorMinor(string v, out int major, out int minor)
+        {
+            major = minor = 0;
+            var m = string.IsNullOrEmpty(v) ? null : Regex.Match(v, @"^\s*v?(\d+)\.(\d+)");
+            return m != null && m.Success && int.TryParse(m.Groups[1].Value, out major) && int.TryParse(m.Groups[2].Value, out minor);
+        }
+
+        // Menu items of tools that have one, each checked in the tool's source. Menus that change the scene without
+        // Undo (Av3Emulator Enable, VRCQuestTools clean-up) and the play-mode and bug-report tools are left out on purpose.
+        internal static string MenuOf(string id) => Find(id)?.Menu;
+
+        // A tool's name, or the id itself when the tool is not one of ours.
+        internal static string NameOf(string id) => Find(id)?.Name ?? id;
+
+        internal static string PageOf(string id) => Find(id)?.Page;
+
+        // The tools NDMF runs at upload, in list order.
+        internal static IEnumerable<Tool> UnderNdmf
+        {
+            get { foreach (var t in All) if (t.RunsUnderNdmf) yield return t; }
+        }
+
+        // Which tool owns a component type, so only components of our tools may be added or changed.
+        internal static Tool OwnerOf(string typeName)
+        {
+            if (string.IsNullOrEmpty(typeName)) return null;
+            foreach (var t in s_tools) if (t.OwnsType(typeName)) return t;
+            return null;
+        }
+
+        // Opens a tool's own window, pointed at the avatar where the tool allows it. Opening changes nothing in the
+        // project; selecting the avatar first is only a selection. False when the tool is not ready or its menu moved.
+        // Some tools end the GUI pass (ExitGUI) while opening, so from OnGUI use OpenLater.
+        internal static bool Open(string id, GameObject avatar)
+        {
+            var tool = Find(id);
+            if (tool == null || !tool.Ready) return false;
+            if (avatar != null && tool.DirectOpenType != null)
+            {
+                var direct = Static(tool.DirectOpenType, tool.DirectOpenMethod);
+                if (direct != null)
+                    try { direct.Invoke(null, new object[] { avatar }); return true; } catch (Exception) { }
+            }
+            string menu = tool.Menu;
+            if (menu == null) return false;
+            if (avatar != null && (tool.NeedsSelection || Selection.activeGameObject == null)) Selection.activeGameObject = avatar;
+            try { return EditorApplication.ExecuteMenuItem(menu); } catch (Exception) { return false; }
+        }
+
+        // Open after the current GUI pass; done gets the result (false: tell the person to look in the menu bar).
+        internal static void OpenLater(string id, GameObject avatar, Action<bool> done = null)
+        {
+            EditorApplication.delayCall += () =>
+            {
+                bool ok = Open(id, avatar);
+                done?.Invoke(ok);
+            };
+        }
+
+        static MethodInfo Static(string typeName, string method)
+        {
+            try { return TypeOf(typeName)?.GetMethod(method, BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(GameObject) }, null); }
+            catch (Exception) { return null; }
+        }
 
         internal static void Invalidate()
         {
@@ -117,10 +258,10 @@ namespace Avistry.Textures
         static void Scan()
         {
             s_dirty = false;
-            var packages = new Dictionary<string, string>();
+            var packages = new Dictionary<string, PackageInfo>();
             try
             {
-                foreach (var p in PackageInfo.GetAllRegisteredPackages()) packages[p.name] = p.version;
+                foreach (var p in PackageInfo.GetAllRegisteredPackages()) packages[p.name] = p;
             }
             catch (Exception) { }
 
@@ -130,26 +271,68 @@ namespace Avistry.Textures
             bool changed = false;
             foreach (var tool in s_tools)
             {
-                bool found = false;
-                string version = null;
+                PackageInfo package = null;
                 foreach (var name in tool.PackageNames)
-                    if (packages.TryGetValue(name, out var v)) { found = true; version = v; break; }
+                    if (packages.TryGetValue(name, out package)) break;
+                string version = package?.version;
+                var type = FindType(assemblies, tool.TypeNames);
+                if (type != null && version == null)
+                    try { version = PackageInfo.FindForAssembly(type.Assembly)?.version; } catch (Exception) { }
+                bool compiled = type != null;
+                // A shader-only match counts as installed and working: the shaders need no assembly to load.
+                bool shaderOnly = package == null && type == null && tool.ShaderName != null && HasShaderNamed(tool.ShaderName);
+                bool found = package != null || type != null || shaderOnly;
+                if (shaderOnly) compiled = true;
+                var missing = found && !compiled ? MissingDependencies(package, packages) : Array.Empty<string>();
 
-                if (!found)
-                {
-                    var type = FindType(assemblies, tool.TypeNames);
-                    if (type != null)
-                    {
-                        found = true;
-                        try { version = PackageInfo.FindForAssembly(type.Assembly)?.version; } catch (Exception) { }
-                    }
-                }
-
-                if (tool.Found != found || tool.Version != version) changed = true;
+                if (tool.Found != found || tool.Compiled != compiled || tool.Version != version || tool.Missing.Length != missing.Length) changed = true;
                 tool.Found = found;
+                tool.Compiled = compiled;
                 tool.Version = version;
+                tool.Missing = missing;
             }
             if (changed) VersionCounter++;
+        }
+
+        // Poiyomi ships as an Assets import, so its shaders (".poiyomi/" names) also show it is installed.
+        static bool HasShaderNamed(string part)
+        {
+            try
+            {
+                foreach (var info in UnityEditor.ShaderUtil.GetAllShaderInfo())
+                    if (info.name.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            }
+            catch (Exception) { }
+            return false;
+        }
+
+        // The packages a tool lists that are not installed: Unity dependencies plus the VCC ones in its package.json.
+        // Read only for a tool that does not compile, which is rare.
+        static string[] MissingDependencies(PackageInfo package, Dictionary<string, PackageInfo> installed)
+        {
+            if (package == null) return Array.Empty<string>();
+            var names = new List<string>();
+            try { foreach (var d in package.dependencies) names.Add(d.name); } catch (Exception) { }
+            try
+            {
+                string json = File.ReadAllText(Path.Combine(package.resolvedPath, "package.json"));
+                int at = json.IndexOf("\"vpmDependencies\"", StringComparison.Ordinal);
+                int open = at < 0 ? -1 : json.IndexOf('{', at), close = open < 0 ? -1 : json.IndexOf('}', open);
+                if (close > open)
+                    foreach (Match m in Regex.Matches(json.Substring(open, close - open), "\"([^\"]+)\"\\s*:")) names.Add(m.Groups[1].Value);
+            }
+            catch (Exception) { }
+            var missing = new List<string>();
+            foreach (var n in names) if (!installed.ContainsKey(n) && !missing.Contains(n)) missing.Add(n);
+            return missing.ToArray();
+        }
+
+        // A type of an optional tool by its full name, or null; for reflection calls into a tool that is ready.
+        internal static Type TypeOf(string fullName)
+        {
+            var assemblies = new List<Assembly>();
+            foreach (var a in AppDomain.CurrentDomain.GetAssemblies()) if (!a.IsDynamic) assemblies.Add(a);
+            return FindType(assemblies, new[] { fullName });
         }
 
         static Type FindType(List<Assembly> assemblies, string[] names)

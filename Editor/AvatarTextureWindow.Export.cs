@@ -119,6 +119,8 @@ namespace Avistry.Textures
             string body = plain ? Msg.M3BakeConfirm(System.IO.Path.GetFileNameWithoutExtension(Exporter.PredictPaths(slot, _material, _outputMode).pngPath)) : BakeSummary(slot);
             string memoryNote = SaveMemoryNote(out _, out _);
             if (memoryNote != null) body += "\n\n" + memoryNote;
+            string lockNote = Exporter.LockedCopyNote(_material, _alsoUsers.Select(u => u.material), _outputMode);
+            if (lockNote != null) body += "\n\n" + lockNote;
             if (!StudioDialog.Ask(Loc.T("Save your edit"), body, Msg.BtnSave, Msg.BtnCancel)) return;
             if (!SaveContextStillMatches()) { ShowChangedSaveContext(); return; }
             if (!CaptureIncludedLayout(out var includedLayout))

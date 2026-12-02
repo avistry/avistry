@@ -36,15 +36,23 @@ namespace Avistry.Textures
             SupportSession.Close(this);
         }
 
+        [NonSerialized] AgentBar _agentBar;
+
         void OnGUI()
         {
             var shell = Shell;
+            var agent = _agentBar ??= new AgentBar();
+            float agentH = agent.Height(position.width);
+            var content = new Rect(0, ModuleBar.Height + agentH, position.width, position.height - ModuleBar.Height - agentH);
+            agent.BlockInput(content, null);
             shell.HandleNavInput(Event.current);
             var bar = new Rect(0, 0, position.width, ModuleBar.Height);
             if (Event.current.type == EventType.Repaint) EditorStyles.toolbar.Draw(bar, false, false, false, false);
             shell.DrawBar(new Rect(0, 0, Mathf.Min(bar.width, shell.BarWidth(position.width)), ModuleBar.Height));
             ModuleBar.DrawRight(bar, shell);
-            shell.DrawBody(new Rect(0, ModuleBar.Height, position.width, position.height - ModuleBar.Height));
+            agent.Draw(new Rect(0, ModuleBar.Height, position.width, agentH), AvatarTextureWindow.AutoFind(false), null);
+            shell.DrawBody(content);
+            AgentBar.DrawCover(content);
         }
 
         void RefreshTitle()

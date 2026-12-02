@@ -23,7 +23,7 @@ namespace Avistry.Textures
             foreach (var f in g.features)
             {
                 if (f.syncedBits <= 0) continue;
-                sum += f.syncedBits;
+                sum += f.syncedBits - f.uploadBits; // the estimated upload part is not in the value list
                 rows.Add(new Row { label = f.label, bits = f.syncedBits, hidden = f.hidden, feature = f, owner = f.ownerName.Length > 0 ? f.ownerName : Loc.T("Yours") });
             }
             // Values that no switch row owns still take their slots: unused ones, and ones a hidden switch keeps.
