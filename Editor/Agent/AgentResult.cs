@@ -16,6 +16,10 @@ namespace Avistry.Textures
             internal const string Expired = "expired";
             internal const string TooLarge = "too_large";
             internal const string Unsupported = "unsupported";
+            internal const string NeedsApproval = "needs_approval";
+            internal const string NotReady = "not_ready";
+            internal const string UnsupportedVersion = "unsupported_version";
+            internal const string AlreadyPresent = "already_present";
         }
 
         internal const string AccessOffHint = "Ask the person to open Settings › Connect an AI helper… in Avistry.";
@@ -32,6 +36,12 @@ namespace Avistry.Textures
         public bool pending;
         public object data;
         internal bool partial;
+        public string[] nearest;
+        public double? retryAfter;
+        public System.Collections.Generic.Dictionary<string, object> tryCall;
+        public string warning;
+        public object check;
+        public string rev;
 
         internal static AgentResult Ok(string action, object data = null, string undo = null, string toast = null, params string[] changed)
             => new AgentResult { ok = true, action = action, data = data, undo = undo, toast = toast, changed = changed ?? new string[0] };

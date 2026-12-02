@@ -39,8 +39,7 @@ namespace Avistry.Textures
 
         Finding Add(FindingSeverity severity, string code, string text, Feature feature = null, UnityEngine.Object ping = null)
         {
-            AddFinding(severity, code, text, feature, ping);
-            return _g.findings[_g.findings.Count - 1];
+            return AddFinding(severity, code, text, feature, ping);
         }
 
         // Switches built by another tool at upload or hidden by Avistry are not judged here.
@@ -50,6 +49,7 @@ namespace Avistry.Textures
         {
             CheckMissingParts();
             CheckMissingShapes();
+            CheckDeletedShapes();
             CheckMissingInController();
             CheckWeightZero();
             CheckEmptyStates();
@@ -85,8 +85,8 @@ namespace Avistry.Textures
                 if (pairs.Count == 0) continue;
                 var fixClips = clips.Select(c => c.clip).Where(c => c != null).ToList();
                 string label = f.label;
-                finding.fix = g => FeatureActions.FixMissingParts(g, label, pairs, fixClips);
-                finding.fixLabel = pairs.Count == 1 ? Loc.F("Point it at '{0}'", LeafOf(pairs[0].Value)) : Loc.T("Point them at the closest parts");
+                finding.AddRepair(pairs.Count == 1 ? Loc.F("Point it at '{0}'", LeafOf(pairs[0].Value)) : Loc.T("Point them at the closest parts"),
+                    g => FeatureActions.FixMissingParts(g, label, pairs, fixClips));
             }
         }
 
@@ -108,6 +108,27 @@ namespace Avistry.Textures
                 Add(FindingSeverity.Warning, "anim.missingshape", gone.Count == 1
                     ? Loc.F("'{0}' animates the shape key '{1}', which that part no longer has.", f.label, gone[0])
                     : Loc.F("'{0}' animates {1} shape keys that their parts no longer have, for example '{2}'.", f.label, gone.Count, gone[0]), f);
+            }
+        }
+
+        // A Warning, not a Problem: a Shape Changer under a switched object only acts while that object is on, and MA's
+        // reactive rules are not fully read here.
+        void CheckDeletedShapes()
+        {
+            if (_deletedShapes.Count == 0) return;
+            foreach (var f in _g.features)
+            {
+                if (!Judged(f)) continue;
+                var seen = new HashSet<(GameObject, string)>();
+                foreach (var b in f.bindings)
+                {
+                    if (b.kind != BindingKind.Blendshape || b.renderer == null || !b.property.StartsWith("blendShape.", StringComparison.Ordinal)) continue;
+                    var key = (b.renderer.gameObject, b.property.Substring("blendShape.".Length));
+                    if (!_deletedShapes.TryGetValue(key, out var changer) || !seen.Add(key)) continue;
+                    Add(FindingSeverity.Warning, "anim.deletedshape",
+                        Loc.F("'{0}' moves the shape key '{1}', which Modular Avatar deletes at upload, so it will do nothing in VRChat.", f.label, key.Item2),
+                        f, changer != null ? changer.gameObject : null);
+                }
             }
         }
 
@@ -134,11 +155,11 @@ namespace Avistry.Textures
                         if (!seen.Add(cn.label + "|" + p)) continue;
                         var finding = Add(FindingSeverity.Problem, "param.notincontroller",
                             Loc.F("The {0} animations use '{1}', but the {0} controller has no value with that name.", cn.label, p), ln.feature);
+                        finding.param = p;
                         if (entry == null) continue;
                         int type = cn.playable.type, valueType = entry.valueType;
                         string name = p;
-                        finding.fix = g => FeatureActions.FixAddControllerParameter(g, type, name, valueType);
-                        finding.fixLabel = Loc.T("Add it to the controller");
+                        finding.AddRepair(Loc.T("Add it to the controller"), g => FeatureActions.FixAddControllerParameter(g, type, name, valueType));
                     }
                 }
         }
@@ -159,8 +180,7 @@ namespace Avistry.Textures
                         Loc.F("The layer '{0}' starts at weight 0, so '{1}' never does anything.", ln.name, f.label), f);
                     int type = cn.playable.type, index = ln.index;
                     string name = ln.name;
-                    finding.fix = g => FeatureActions.FixLayerWeight(g, type, index, name);
-                    finding.fixLabel = Loc.T("Set the weight to 1");
+                    finding.AddRepair(Loc.T("Set the weight to 1"), g => FeatureActions.FixLayerWeight(g, type, index, name));
                 }
             }
         }
@@ -215,8 +235,7 @@ namespace Avistry.Textures
             {
                 if (f.code != "param.duplicate" || k >= repeats.Count) continue;
                 string name = repeats[k++];
-                f.fix = g => FeatureActions.FixDuplicateParameter(g, name);
-                f.fixLabel = Loc.T("Remove the repeat");
+                f.AddRepair(Loc.T("Remove the repeat"), g => FeatureActions.FixDuplicateParameter(g, name));
             }
         }
 

@@ -12,28 +12,6 @@ namespace Avistry.Textures
         const int PieceSampleSize = 128;
         const int MaxGlossaryHits = 8;
 
-        static AgentResult ReadAction(string action, AgentArgs a)
-        {
-            switch (action)
-            {
-                case "status": return ReadStatus(a);
-                case "glossary": return ReadGlossary(a);
-                case "parts": case "textures": case "layers": case "pieces": case "history": case "last_save": break;
-                default: return null;
-            }
-            var w = Window();
-            if (w == null) return NoWindow(action);
-            switch (action)
-            {
-                case "parts": return ReadParts(w, a);
-                case "textures": return ReadTextures(w, a);
-                case "layers": return ReadLayers(w, a);
-                case "pieces": return ReadPieces(w, a);
-                case "history": return ReadHistory(w, a);
-                default: return ReadLastSave(w, a);
-            }
-        }
-
         static Dictionary<string, object> TargetData(AvatarTextureWindow w)
         {
             var r = w.AutoRenderer;
@@ -152,6 +130,8 @@ namespace Avistry.Textures
             var slot = w.AutoCurrentSlot;
             var pixels = slot != null && slot.texture != null ? Recolour.SampleTexture(slot.texture, PieceSampleSize, Color.white) : null;
             var info = uv.PieceStats(pixels, PieceSampleSize);
+            var bones = uv.IslandMainBones();
+            var heights = uv.IslandHeights();
             var list = new List<object>();
             int seen = 0;
             foreach (var p in info)
@@ -163,7 +143,9 @@ namespace Avistry.Textures
                 list.Add(D(
                     ("id", p.id), ("part", r != null ? r.name : null),
                     ("uv_bounds", new List<object> { p.bounds.x, p.bounds.y, p.bounds.width, p.bounds.height }),
-                    ("area", p.area), ("mean_colour", Hex(p.meanColour))));
+                    ("area", p.area), ("mean_colour", Hex(p.meanColour)),
+                    ("bone", bones[p.id]), ("side", SideOfBone(bones[p.id])),
+                    ("height", heights != null ? (object)(Mathf.Round(heights[p.id] * 100f) / 100f) : null)));
             }
             return AgentResult.Ok(a.action, list);
         }

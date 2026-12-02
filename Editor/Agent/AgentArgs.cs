@@ -50,5 +50,84 @@ namespace Avistry.Textures
         public int? offset, max;
         public string concept, query;
         public bool? use;
+
+        internal const int MaxBatchSteps = 50;
+        internal const int MaxLassoPoints = 64;
+        internal const int MaxNameList = 64;
+
+        // Avatar and batch.
+        public string avatar, avatarId;
+        public AgentArgs[] steps;
+        public bool? dryRun;
+
+        // Selection, layer menu, pictures.
+        public string how;
+        public float? tolerance;
+        public bool? contiguous;
+        public string item;
+        public string view;
+
+        // Animations & Toggles.
+        public string featureId;
+        public string[] featureIds;
+        public bool? planOnly;
+        public float? defaultValue;
+        public bool? saved;
+        public string menuName;
+        public string page, toPage;
+        public string code;
+        public string[] objects;
+        public bool? synced;
+        public float? value;
+        public int? option;
+
+        // Performance.
+        public int? cap;
+
+        // Notes.
+        public string topic, text, about, noteId;
+        public bool? pinned;
+
+        // Dreaming and colour help.
+        public string pattern, shape, scheme;
+        public string[] colours;
+        public float? scale, angle, softness, rotation;
+        public int? seed, onPiece;
+        public Vector2? position, sizeUv;
+        public bool? tiled;
+
+        // Batch step names and references ("$name.key"), and the raw steps for saved macros.
+        public string stepAs, idsFrom;
+        internal string stepsJson;
+        internal static System.Func<string, AgentArgs[]> StepsParser;
+
+        // Reads: several at once, and "unchanged since".
+        public string[] reads;
+        public string since;
+
+        // Regions, masks, snapshots and images.
+        public string bone, snapshot, compare, op, image;
+        public float? amount, margin;
+        public bool? mirror;
+
+        // Looks and macros.
+        public string recipe, style, like, macro;
+        public string[] parts;
+
+        // Notes and memory.
+        public string why, noteKind, refKind, refId, scope, word, done, next;
+        public int? maxChars;
+
+        // Avatar health.
+        public string platform, goal;
+        public string[] planned;
+
+        // Community tools.
+        public string tool, component, objectPath;
+        public Dictionary<string, object> settings;
+        public string[] shapeKeys;
+        public string into, step;
+        public Dictionary<string, object> swaps;
+        public List<Dictionary<string, object>> maParameters;
     }
 }

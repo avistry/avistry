@@ -7,8 +7,9 @@ using UnityEngine;
 
 namespace Avistry.Textures
 {
-    // Avistry in Unity Search (Ctrl+K, then "av:"): the modules and their pages, the lessons in the glossary and the
-    // current avatar's switches. It only reads and navigates; nothing here changes an asset or the scene.
+    // Avistry in Unity Search (Ctrl+K, then "av:"): the modules and their pages, the community tools, the lessons in the
+    // glossary and the current avatar's switches. It only reads and navigates; nothing here changes an asset or the scene.
+    // Opening a tool's own window may select the avatar first, which is only a selection.
     internal static class AvistrySearchProvider
     {
         internal const string ProviderId = "av";
@@ -19,6 +20,8 @@ namespace Avistry.Textures
             internal string id, label, detail, kind;
             internal int score;
             internal Action open;
+            // Only on a tool hit for a ready tool: opens the tool's own window on the current avatar.
+            internal Action openTool;
         }
 
         [MenuItem("Tools/Avistry/Search…", false, 54)]
@@ -41,6 +44,11 @@ namespace Avistry.Textures
                 return null;
             };
             p.actions.Add(new SearchAction(ProviderId, "open", null, Loc.T("Open")) { handler = (item) => (item.data as Hit)?.open?.Invoke() });
+            p.actions.Add(new SearchAction(ProviderId, "open_tool", null, Loc.T("Open the tool"))
+            {
+                enabled = (items) => items.Count == 1 && items.All(i => (i.data as Hit)?.openTool != null),
+                handler = (item) => (item.data as Hit)?.openTool?.Invoke(),
+            });
             return p;
         }
 
@@ -51,6 +59,7 @@ namespace Avistry.Textures
             var hits = new List<Hit>();
             AddPages(hits, words);
             AddSwitches(hits, words);
+            AddTools(hits, words);
             AddConcepts(hits, words);
             hits.Sort((a, b) => a.score != b.score ? a.score.CompareTo(b.score) : string.CompareOrdinal(a.label, b.label));
             if (hits.Count > MaxHits) hits.RemoveRange(MaxHits, hits.Count - MaxHits);
@@ -152,6 +161,37 @@ namespace Avistry.Textures
                     open = () => { AvistryContext.SetCurrentAvatar(root); FeaturesWindow.Open(desc, featureId); },
                 });
             }
+        }
+
+        // The community tools, with what each does at upload. The result opens the tool list in Modules; a ready tool
+        // can also be opened itself, the same as the Open button in that list.
+        static void AddTools(List<Hit> hits, string[] words)
+        {
+            if (words.Length == 0) return;
+            foreach (var t in CommunityTools.All)
+            {
+                if (!Matches(words, t.Name + " " + t.SearchWords + " tool tools community")) continue;
+                string state = !t.Found ? Loc.T("Missing") : t.Compiled ? Loc.T("Installed") : Loc.T("Not working");
+                string problem = CommunityTools.Problem(t);
+                var tool = t;
+                hits.Add(new Hit
+                {
+                    id = "tool:" + t.Id,
+                    label = t.Name + " · " + state,
+                    detail = problem != null ? problem + " " + Loc.T(t.Effect) : Loc.T(t.Effect),
+                    kind = "tool",
+                    score = Matches(words, t.Name) ? 3 : 9,
+                    open = () => Go(AvistryContext.Modules, "tools"),
+                    openTool = t.Ready && CommunityTools.MenuOf(t.Id) != null ? () => OpenTool(tool) : (Action)null,
+                });
+            }
+        }
+
+        static void OpenTool(CommunityTools.Tool tool)
+        {
+            var root = AvistryContext.CurrentAvatar;
+            // When its menu moved in this version, the tool list is the next best place: its row says what to do.
+            CommunityTools.OpenLater(tool.Id, root != null ? root.gameObject : null, ok => { if (!ok) Go(AvistryContext.Modules, "tools"); });
         }
 
         static Dictionary<string, string> s_english;

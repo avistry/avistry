@@ -59,7 +59,7 @@ namespace Avistry.Textures
             return s_records;
         }
 
-        static string AvatarKey(Component d)
+        internal static string AvatarKey(Component d)
         {
             var t = d.transform;
             string path = t.name;

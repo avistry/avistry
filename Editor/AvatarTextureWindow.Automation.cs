@@ -242,6 +242,17 @@ namespace Avistry.Textures
             AutoSettle();
         }
 
+        // The AI helper's recipe changes: the same commit the panel uses, so Undo, history and the unsaved mark behave alike.
+        internal RecipeEditReport AutoCommit(string undoName, System.Action change, Layer remask = null)
+        {
+            var report = CommitRecipe(undoName, true, change, remask);
+            AutoSettle();
+            return report;
+        }
+
+        internal RecipeEditReport AutoBeginEditReport() => BeginEditReport();
+        internal RecipeEditReport AutoEndEditReport(RecipeEditReport report) => EndEditReport(report);
+
         internal void AutoSetTab(string name)
         {
             SwitchToTexturesNow();

@@ -291,7 +291,12 @@ namespace Avistry.Textures
             string info = flags + (l is MixedMergeLayer || l.opacity >= 0.995f ? "" : $"{l.opacity * 100f:0}%");
             float infoW = info.Length == 0 ? 0f : Mathf.Min(StudioGUI.MiniRight.CalcSize(new GUIContent(info)).x + 4f, r.width * 0.5f);
             var infoRect = new Rect(overflow.x - maskW - infoW, r.y, infoW, r.height);
-            var nameRect = new Rect(chip.xMax + 6, r.y, Mathf.Max(20, infoRect.x - 4 - (chip.xMax + 6)), r.height);
+            bool byHelper = AgentLive.Marked("layer", l.id);
+            bool locked = LayerHandsOff(l);
+            float aiW = (byHelper ? 22f : 0f) + (locked ? 30f : 0f);
+            var nameRect = new Rect(chip.xMax + 6, r.y, Mathf.Max(20, infoRect.x - 4 - aiW - (chip.xMax + 6)), r.height);
+            if (byHelper) StudioGUI.AiChip(new Rect(infoRect.x - aiW, r.y + 6f, 18f, 12f));
+            if (locked) DrawHandsOffChip(new Rect(infoRect.x - (locked ? 28f : 0f), r.y + 6f, 26f, 12f));
 
             var eyeIcon = StudioGUI.Icon(l.enabled ? "scenevis_visible_hover" : "scenevis_hidden_hover", l.enabled ? "" : "–", l.enabled ? Loc.T("Hide layer") : Loc.T("Show layer"));
             eyeIcon = new GUIContent(eyeIcon) { tooltip = eyeIcon.tooltip + "\n" + Loc.T("Alt+click: show only this layer") };
@@ -322,7 +327,7 @@ namespace Avistry.Textures
             string infoTip = scope + (l.hasPaintMask ? " · " + Loc.T("has a painted layer mask") : "") + (l is RecolourPartLayer ? " · " + Loc.T("Made in Recolour › Pieces; edit it there") : "");
             if (info.Length > 0) GUI.Label(infoRect, new GUIContent(info, infoTip + clipTip + " · " + fullInfo), StudioGUI.MiniRight);
             if (l.hasPaintMask) DrawLayerMaskShortcut(l, new Rect(overflow.x - maskW + 1f, r.y + 3, 20, 18), ref pending);
-            StudioGUI.OverflowButton(overflow, menu => { _activeLayerId = layer.id; FillLayerMenu(menu, layer); });
+            StudioGUI.OverflowButton(overflow, menu => { _activeLayerId = layer.id; FillLayerMenu(menu, layer); AddLayerHandsOffItem(menu, layer); });
 
             HandleLayerDrag(l, r, ref pending);
             if (e.type == EventType.MouseDown && e.button == 0 && e.clickCount == 2 && nameRect.Contains(e.mousePosition) && !(l is MixedMergeLayer))
@@ -341,7 +346,10 @@ namespace Avistry.Textures
             {
                 _activeLayerId = l.id;
                 e.Use();
-                ShowLayerRowMenu(l);
+                var rowMenu = new GenericMenu();
+                FillLayerMenu(rowMenu, l);
+                AddLayerHandsOffItem(rowMenu, l);
+                rowMenu.ShowAsContext();
                 Repaint();
             }
         }
@@ -582,17 +590,7 @@ namespace Avistry.Textures
                 StudioGUI.TipOver(rect, layer is ColourMatchLayer ? Loc.T("Match strength: mix this match with the layers below.") : Loc.T("Layer opacity"));
             }
             if (!changed) return;
-            if (layer is DrawnGradientLayer gradient && gradient.sceneProjection && o > layer.opacity)
-            {
-                var candidate = gradient.CopyPlacement();
-                candidate.opacity = o;
-                if (!ValidatePlacedGradientAppearance(gradient, candidate)) o = layer.opacity;
-            }
-            if (Mathf.Approximately(layer.opacity, o)) return;
-            Undo.RecordObject(_recipe, "Edit layer");
-            LearnLater(LearnEvents.LayerOpacity);
-            layer.opacity = o;
-            MarkEdited();
+            if (SetLayerOpacity(layer, o, "Edit layer")) LearnLater(LearnEvents.LayerOpacity);
         }
 
         void SetLayerBlend(Layer layer, BlendMode mode)

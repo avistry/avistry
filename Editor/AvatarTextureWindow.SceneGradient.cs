@@ -570,16 +570,26 @@ namespace Avistry.Textures
 
         bool ValidatePlacedGradientAppearance(DrawnGradientLayer layer, DrawnGradientLayer candidate)
         {
+            string reason = PlacedGradientAppearanceProblem(layer, candidate);
+            if (reason == null) return true;
+            ShowPlacedGradientProblem(reason);
+            return false;
+        }
+
+        string PlacedGradientAppearanceProblem(DrawnGradientLayer layer, DrawnGradientLayer candidate)
+        {
             bool changesProjection = candidate.gradient != layer.gradient || candidate.shape != layer.shape ||
                 candidate.edge != layer.edge || candidate.flatness != layer.flatness;
             if (!candidate.sceneProjection || _uv == null || _comp == null || (!changesProjection && candidate.opacity <= layer.opacity))
-                return true;
+                return null;
             if (_uv.PoseChanged()) _uv.RefreshPose();
-            string reason = SceneGradientOverlapProblem(candidate, _uv.AvatarRoot());
-            if (reason == null) return true;
+            return SceneGradientOverlapProblem(candidate, _uv.AvatarRoot());
+        }
+
+        void ShowPlacedGradientProblem(string reason)
+        {
             Toast(reason, MessageType.Info, 5f);
             if (SceneGradientActive) ReportSceneGradientOverlap(SceneView.lastActiveSceneView, reason);
-            return false;
         }
 
         readonly struct SceneGradientUvTriangle

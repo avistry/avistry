@@ -528,7 +528,8 @@ namespace Avistry.Textures
             if (!TabAvailable(Tab.Paint, out var blocked)) return blocked;
             var layer = ActiveLayer;
             if (layer == null) return Loc.T("Pick or add a layer first.");
-            if (layer is MixedMergeLayer) return Loc.T("Separate the merged layer to change its original settings.");
+            string settingsProblem = LayerSettingsProblem(layer);
+            if (settingsProblem != null) return settingsProblem;
             if (uv.x < 0f || uv.y < 0f || uv.x > 1f || uv.y > 1f) return Loc.T("Click inside the texture to use the Wand.");
             int w = _comp.Width, h = _comp.Height;
             int x = Mathf.Clamp(Mathf.FloorToInt(uv.x * w), 0, w - 1), y = Mathf.Clamp(Mathf.FloorToInt(uv.y * h), 0, h - 1);

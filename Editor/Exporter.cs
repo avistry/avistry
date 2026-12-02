@@ -235,6 +235,9 @@ namespace Avistry.Textures
                     .Concat(copies.SelectMany(entry => entry.users.Select(user => (user, entry.copy))));
                 AssignMaterials(assignments, "Assign edited material");
                 foreach (var entry in copies) RememberIncludedCopy(entry.original, entry.copy);
+                // A copy of a locked original shares its locked shader, which Thry deletes when the original is unlocked.
+                MaterialWriter.UnlockCopyLater(copy, material);
+                foreach (var entry in copies) MaterialWriter.UnlockCopyLater(entry.copy, entry.original);
             }
             else if (mode == OutputMode.UpdateOriginalMaterial)
             {
@@ -376,6 +379,16 @@ namespace Avistry.Textures
         internal static bool IsVerifiedPoiyomiCopy(Material material) => material != null &&
             AssetDatabase.IsMainAsset(material) && AssetDatabase.GetAssetPath(material).StartsWith("Assets/", System.StringComparison.Ordinal) &&
             AssetDatabase.GetLabels(material).Contains(PoiyomiCopyLabel);
+
+        // The Save dialog line for a copy of a locked Poiyomi material: it is unlocked after saving, or the person is told how.
+        internal static string LockedCopyNote(Material material, IEnumerable<Material> also, OutputMode mode)
+        {
+            if (mode != OutputMode.DuplicateMaterial) return null;
+            if (!MaterialWriter.IsPoiyomiLocked(material) && (also == null || !also.Any(MaterialWriter.IsPoiyomiLocked))) return null;
+            return MaterialWriter.CanUnlockPoiyomi
+                ? Loc.T("The copy is saved unlocked so it keeps working on its own; Poiyomi locks it again when you upload.")
+                : Loc.T("The original is locked. Unlock the copy in the Poiyomi inspector before you edit it further.");
+        }
 
         internal static bool IsToolCopy(Material m)
         {

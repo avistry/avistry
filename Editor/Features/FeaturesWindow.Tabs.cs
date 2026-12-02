@@ -47,31 +47,6 @@ namespace Avistry.Textures
         // The first part on this avatar that uses each material, for Edit in Textures. Filled once per scan.
         [NonSerialized] Dictionary<Material, Renderer> _editParts = new Dictionary<Material, Renderer>();
 
-        // Plain meaning under each finding, keyed by finding code. A switch keeps every Loc.T call a literal.
-        static string MeaningFor(string code)
-        {
-            switch (code)
-            {
-                case "wd.mixed": return Loc.T("Mixed settings can make a part keep its last look after you turn a switch off. VRChat advises one setting for all layers.");
-                case "poi.inactive": return Loc.T("Harmless unless a switch is meant to change these settings.");
-                case "bits.over": return Loc.T("Your menu memory is full. Remove or hide a switch before adding more.");
-                case "bits.near": return Loc.T("Your menu memory is almost full.");
-                case "menu.full": return Loc.T("A menu page has more than 8 items; VRChat will not show the extra ones.");
-                case "menu.empty": return Loc.T("This folder is empty in VRChat.");
-                case "menu.cycle": return Loc.T("This folder points back to a page above it.");
-                case "param.unused": return Loc.T("A saved value no switch uses. Safe to ignore.");
-                case "menu.missing": return Loc.T("The menu item has no value to change, so it does nothing in VRChat.");
-                case "menu.duplicate": return Loc.T("Two items with the same name are hard to tell apart in VRChat.");
-                case "anim.missingpart": return Loc.T("The animation points at a part this avatar does not have, so it does nothing in VRChat. Point it at the right part.");
-                case "anim.missingshape": return Loc.T("The part has no shape key with that name, so the animation changes nothing.");
-                case "param.notincontroller": return Loc.T("The animations use a value the controller does not have, so VRChat skips it.");
-                case "layer.weightzero": return Loc.T("VRChat never plays a layer that starts at weight 0 unless something turns it on.");
-                case "state.empty": return Loc.T("Flipping this switch changes nothing because its states have no animation.");
-                default: return null;
-            }
-        }
-
-
         // ---- Menu ---------------------------------------------------------------------------------------------
 
         void DrawMenuTab()
@@ -315,7 +290,6 @@ namespace Avistry.Textures
             StudioGUI.AddItem(m, Loc.T("Show swaps"), v.swaps.Count > 0, Loc.T("No switch swaps this material."), () => { if (on) _swapsOpen.Remove(v.material); else _swapsOpen.Add(v.material); Repaint(); }, on);
         }
 
-        static string MarkAnimatedTip => Loc.T("Marks these settings as Animated on this material so they keep working after locking. You can undo with Ctrl+Z.");
 
         void DrawSwap(SwapRow s)
         {
@@ -381,7 +355,6 @@ namespace Avistry.Textures
         {
             if (!_learnedChecks && _graph.findings.Count > 0) { _learnedChecks = true; Learn.Did("features.checks"); }
             bool anyIssue = _graph.findings.Any(f => f.severity != FindingSeverity.Note);
-            int focusSeen = 0;
             if (!anyIssue)
             {
                 if (StudioGUI.EmptyState(Loc.T("All clear"), Loc.T("Avistry found nothing wrong with your switches, menu or materials."), Loc.T("Make a new switch"))) _tab = (int)Tab.Create;
@@ -407,10 +380,9 @@ namespace Avistry.Textures
                 var groups = list.GroupBy(x => x.code + "|" + x.text).Select(g => g.ToList()).ToList();
                 bool all = _checksAll.Contains(sev) || (_checkFocus != null && _checkScroll);
                 int cap = all ? groups.Count : Mathf.Min(groups.Count, CheckRowCap);
-                for (int i = 0; i < cap; i++) DrawFindingRow(groups[i][0], ref focusSeen, groups[i]);
+                for (int i = 0; i < cap; i++) DrawFindingRow(groups[i][0], groups[i]);
                 if (cap < groups.Count)
                 {
-                    foreach (var g in groups.Skip(cap)) focusSeen += g.Count;
                     var sv = sev;
                     StudioGUI.Link(Loc.F("Show {0} more", groups.Count - cap), () => _checksAll.Add(sv), null, EditorStyles.miniLabel, GUILayout.ExpandWidth(false));
                 }
@@ -425,7 +397,7 @@ namespace Avistry.Textures
                     _goodOpen = StudioGUI.Card(ref open, Loc.F("Good to know ({0})", n), null, "upload-check");
                     if (_goodOpen)
                     {
-                        foreach (var f in notes) DrawFindingRow(f, ref focusSeen);
+                        foreach (var f in notes) DrawFindingRow(f);
                         foreach (var c in _graph.coverage) StudioGUI.CheckRow(StudioGUI.Check.Note, c);
                     }
                     StudioGUI.EndCard();
@@ -439,29 +411,22 @@ namespace Avistry.Textures
         const int CheckRowCap = 5;
         [NonSerialized] HashSet<FindingSeverity> _checksAll = new HashSet<FindingSeverity>();
 
-        void DrawFindingRow(Finding f, ref int focusSeen, List<Finding> same = null)
+        void DrawFindingRow(Finding f, List<Finding> same = null)
         {
             int n = same == null ? 1 : same.Count;
-            // The row a link from another module named (its code, and which one with that code) gets the highlight and the scroll.
-            bool isFocus = _checkFocus != null && f.code == _checkFocus && _checkIndex >= focusSeen && _checkIndex < focusSeen + n;
-            if (_checkFocus != null && f.code == _checkFocus) focusSeen += n;
-            bool isSlots = f.code == "bits.near" || f.code == "bits.over";
-            bool markFix = f.fix == null && f.material != null && f.code == "poi.breaks";
+            // The row a link from another module named by address gets the highlight and the scroll; a grouped row answers for each finding in it.
+            bool isFocus = _checkFocus != null && (same ?? new List<Finding> { f }).Any(x => x.code == _checkFocus && x.nth == _checkIndex);
+            bool isSlots = f.code == "bits.near" || f.code == "bits.over" || f.code == "bits.upload";
             string primaryLabel = null, primaryTip = null;
             Action primary = null;
-            if (f.fix != null)
+            var repair = f.Primary;
+            if (repair != null)
             {
-                var fix = f.fix;
+                var run = repair.run;
                 primaryLabel = Loc.T("Fix");
-                primaryTip = string.IsNullOrEmpty(f.fixLabel) ? Loc.T("Asks first, works on Avistry copies, and you can undo it with Ctrl+Z.") : f.fixLabel + "\n" + Loc.T("Asks first, works on Avistry copies, and you can undo it with Ctrl+Z.");
-                primary = () => RunAction(g => fix(g));
-            }
-            else if (markFix)
-            {
-                var mat = f.material;
-                primaryLabel = Loc.T("Fix");
-                primaryTip = MarkAnimatedTip;
-                primary = () => RunAction(g => FeatureActions.FixSliders(g, mat));
+                string asks = Loc.T("Asks first, works on Avistry copies, and you can undo it with Ctrl+Z.");
+                primaryTip = repair.tip ?? (string.IsNullOrEmpty(repair.label) ? asks : repair.label + "\n" + asks);
+                primary = () => RunAction(g => run(g));
             }
             else
             {
@@ -472,7 +437,7 @@ namespace Avistry.Textures
                 else if (f.code.StartsWith("menu.", StringComparison.Ordinal)) { primaryLabel = Loc.T("Show"); primary = () => _tab = (int)Tab.Menu; }
                 else if (f.ping != null) { var ping = f.ping; primaryLabel = Loc.T("Show"); primary = () => StudioGUI.Reveal(ping); }
             }
-            string meaning = MeaningFor(f.code);
+            string meaning = f.meaning;
             var spec = new StudioGUI.RowSpec
             {
                 name = n > 1 ? f.text + Loc.F(" (×{0})", n) : f.text,
@@ -504,8 +469,7 @@ namespace Avistry.Textures
                 var to = x;
                 string who = x.material != null ? x.material.name : x.feature != null ? x.feature.label : x.ping != null ? x.ping.name : "";
                 if (who.Length == 0) continue;
-                if (x.fix != null) m.AddItem(new GUIContent(Loc.F("Fix {0}", who)), false, () => RunAction(g => to.fix(g)));
-                else if (x.material != null && x.code == "poi.breaks") m.AddItem(new GUIContent(Loc.F("Fix {0}", who)), false, () => RunAction(g => FeatureActions.FixSliders(g, to.material)));
+                if (x.Primary != null) m.AddItem(new GUIContent(Loc.F("Fix {0}", who)), false, () => RunAction(g => to.Primary.run(g)));
                 if (x.material != null) m.AddItem(new GUIContent(Loc.F("Show {0}", who)), false, () => { if (MaterialsTabShown) ShowMaterial(to.material); else StudioGUI.Reveal(to.material); });
                 else if (x.feature != null) m.AddItem(new GUIContent(Loc.F("Show {0}", who)), false, () => JumpToFeature(to.feature));
                 else if (x.ping != null) m.AddItem(new GUIContent(Loc.F("Show {0}", who)), false, () => StudioGUI.Reveal(to.ping));
@@ -519,8 +483,8 @@ namespace Avistry.Textures
             {
                 var mat = f.material;
                 if (MaterialsTabShown) m.AddItem(new GUIContent(Loc.T("Show in Materials")), false, () => ShowMaterial(mat));
-                if (f.code.StartsWith("poi.", StringComparison.Ordinal))
-                    m.AddItem(new GUIContent(Loc.T("Mark as animated")), false, () => RunAction(g => FeatureActions.FixSliders(g, mat)));
+                foreach (var r in f.repairs)
+                    if (r.inMenu) { var run = r.run; m.AddItem(new GUIContent(r.label), false, () => RunAction(g => run(g))); }
                 var part = EditPart(mat);
                 StudioGUI.AddItem(m, Loc.T("Edit in Textures"), part != null, Loc.T("No part of this avatar uses this material."), () => EditorApplication.delayCall += () => AvistryContext.RequestEditTexture(part, mat));
             }

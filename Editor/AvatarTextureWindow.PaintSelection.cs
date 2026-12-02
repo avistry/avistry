@@ -47,39 +47,20 @@ namespace Avistry.Textures
             var pieceIds = useSelection && !faces ? _selection.Where(IsCurrentPiece).ToList() : layer.islands;
             var faceIds = useSelection && faces ? new List<int>(_selectedFaces) : layer.faces;
             var faceLayout = useSelection && faces ? _selectedFaceLayout : layer.faceLayout;
-            void UpdateLimit(Layer target)
+            var reason = LayerLimitProblem(layer, mode, invert, pieceIds, faceIds, faceLayout);
+            if (reason != null)
             {
-                target.maskMode = mode;
-                target.invertMask = invert;
-                target.islands = pieceIds;
-                target.faces = faceIds;
-                target.faceLayout = faceLayout;
+                Toast(reason, MessageType.Info, 5f);
+                if (scene != null)
+                    scene.ShowNotification(new GUIContent(Loc.T("Shared pixels prevent this limit.")), 4d);
+                return false;
             }
-
-            if (layer is DrawnGradientLayer placed && placed.sceneProjection && _uv != null && _comp != null)
-            {
-                var candidate = placed.CopyPlacement();
-                UpdateLimit(candidate);
-                if (_uv.PoseChanged()) _uv.RefreshPose();
-                var reason = SceneGradientOverlapProblem(candidate, _uv.AvatarRoot());
-                if (reason != null)
-                {
-                    Toast(reason, MessageType.Info, 5f);
-                    if (scene != null)
-                        scene.ShowNotification(new GUIContent(Loc.T("Shared pixels prevent this limit.")), 4d);
-                    return false;
-                }
-            }
-            apply = UpdateLimit;
+            apply = target => target.SetLimit(mode, invert, pieceIds, faceIds, faceLayout);
             return true;
         }
 
-        void CommitLayerLimit(Layer layer, Action<Layer> apply, string undoName)
-        {
-            Undo.RecordObject(_recipe, undoName);
-            apply(layer);
-            MarkEdited();
-        }
+        void CommitLayerLimit(Layer layer, Action<Layer> apply, string undoName) =>
+            CommitRecipe(undoName, true, () => apply(layer), layer);
 
         void ApplyPendingLayerLimit(Layer layer) => ApplyPendingLayerLimitFromView(layer, null);
 

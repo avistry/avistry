@@ -125,6 +125,61 @@ namespace Avistry.Textures
             catch (Exception e) { Debug.LogWarning("[Avistry] Couldn't sync Poiyomi keywords: " + e.Message); }
         }
 
+        /// <summary>
+        /// Lists the original in the copy's AllLockedGUIDS, so Thry keeps the original's locked shader when the copy is unlocked.
+        /// </summary>
+        internal static void ListAsLockedUser(Material copy, Material original)
+        {
+            if (copy == null || original == null) return;
+            string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(original));
+            if (string.IsNullOrEmpty(guid)) return;
+            string tag = copy.GetTag("AllLockedGUIDS", false, "");
+            if (tag.Split(',').Contains(guid)) return;
+            copy.SetOverrideTag("AllLockedGUIDS", tag.Length == 0 ? guid : tag + "," + guid);
+            EditorUtility.SetDirty(copy);
+            AssetDatabase.SaveAssetIfDirty(copy);
+        }
+
+        static readonly List<(Material copy, Material original)> s_pendingUnlock = new List<(Material, Material)>();
+
+        /// <summary>
+        /// Queues a tool-made copy of a locked Poiyomi material to be unlocked on the next editor tick; the original is
+        /// never touched. Returns false when the copy is locked and Thry's optimizer is missing, so it stays locked.
+        /// </summary>
+        internal static bool UnlockCopyLater(Material copy, Material original)
+        {
+            if (copy == null || copy == original || !IsPoiyomiLocked(copy)) return true;
+            if (!CanUnlockPoiyomi) return false;
+            s_pendingUnlock.Add((copy, original));
+            // Thry can end the GUI pass (ExitGUI) while it unlocks, and a save may finish inside OnGUI.
+            EditorApplication.delayCall -= RunPendingUnlocks;
+            EditorApplication.delayCall += RunPendingUnlocks;
+            return true;
+        }
+
+        static void RunPendingUnlocks() => UnlockPendingCopies();
+
+        /// <summary>Unlocks the copies queued by <see cref="UnlockCopyLater"/> now. Returns how many are unlocked.</summary>
+        internal static int UnlockPendingCopies()
+        {
+            if (s_pendingUnlock.Count == 0) return 0;
+            var pending = s_pendingUnlock.ToArray();
+            s_pendingUnlock.Clear();
+            var copies = new List<Material>();
+            foreach (var (copy, original) in pending)
+            {
+                if (copy == null || copies.Contains(copy) || !IsPoiyomiLocked(copy)) continue;
+                ListAsLockedUser(copy, original);
+                copies.Add(copy);
+            }
+            if (copies.Count == 0) return 0;
+            UnlockPoiyomi(copies);
+            int unlocked = copies.Count(c => c != null && !IsPoiyomiLocked(c));
+            if (unlocked < copies.Count)
+                Debug.LogWarning("[Avistry] A saved material copy is still locked. Unlock it in the Poiyomi inspector so it keeps working on its own.");
+            return unlocked;
+        }
+
 
         public static void AfterLilToonEdit(IEnumerable<Material> materials)
         {
@@ -188,6 +243,113 @@ namespace Avistry.Textures
             }
         }
 
+        const BindingFlags AnyInstance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+
+        // The main texture always holds the edit, so its tiling, scroll and colour adjustment stay as they are.
+        static readonly string[] LilToonMainTexture = { "_MainTex", "_BaseMap", "_BaseColorMap" };
+
+        // These belong to the rendering mode, which lilToon sets together with the shader variant.
+        static readonly HashSet<string> LilToonModeSettings = new HashSet<string>
+        {
+            "_TransparentMode", "_SrcBlend", "_DstBlend", "_SrcBlendAlpha", "_DstBlendAlpha", "_BlendOp", "_BlendOpAlpha",
+            "_ZWrite", "_ZTest", "_AlphaToMask",
+        };
+
+        static object FieldOf(object o, string name)
+        {
+            try { return o?.GetType().GetField(name, AnyInstance)?.GetValue(o); }
+            catch { return null; }
+        }
+
+        static IEnumerable<object> Entries(object preset, string field) =>
+            FieldOf(preset, field) is Array a ? a.Cast<object>().Where(e => e != null) : Enumerable.Empty<object>();
+
+        /// <summary>
+        /// lilToon's style presets in the project, or an empty list when lilToon is missing. Each comes with the reason it
+        /// cannot be used on a copy, or null.
+        /// </summary>
+        internal static List<(ScriptableObject preset, string whyNot)> LilToonPresets()
+        {
+            var list = new List<(ScriptableObject, string)>();
+            var load = FindMethod("lilToonPreset", "LoadPresets", p => p.Length == 0);
+            try
+            {
+                if (load?.Invoke(null, null) is Array presets)
+                    foreach (var p in presets.OfType<ScriptableObject>()) list.Add((p, LilToonPresetProblem(p)));
+            }
+            catch (Exception e) { Debug.LogWarning("[Avistry] Couldn't read lilToon's presets: " + e.Message); }
+            return list;
+        }
+
+        // Presets that switch the shader or bring their own main texture only make sense with those, so they are not offered.
+        internal static string LilToonPresetProblem(ScriptableObject preset)
+        {
+            if (FieldOf(preset, "shader") is Shader shader && shader != null) return Loc.T("needs another lilToon shader");
+            if (Entries(preset, "textures").Any(e => LilToonMainTexture.Contains(FieldOf(e, "name") as string)))
+                return Loc.T("would replace your texture");
+            return null;
+        }
+
+        /// <summary>
+        /// Puts a lilToon preset's colours, numbers and textures on an Avistry copy as one Undo step. It leaves out the
+        /// shader, the rendering mode, the main texture and the given texture properties (the edited texture and its
+        /// settings). Returns how many settings it wrote, or -1 when it refuses (not a lilToon copy, or a preset it cannot use).
+        /// </summary>
+        internal static int ApplyLilToonPreset(Material m, ScriptableObject preset, IEnumerable<string> keep)
+        {
+            if (m == null || preset == null || !Exporter.IsToolCopy(m) || ShaderProfiles.Detect(m.shader) != ShaderFamily.LilToon ||
+                LilToonPresetProblem(preset) != null) return -1;
+            var kept = LilToonMainTexture.Concat(keep ?? Enumerable.Empty<string>()).Where(k => !string.IsNullOrEmpty(k)).ToList();
+            var shader = m.shader;
+            bool Writable(string name) => !string.IsNullOrEmpty(name) && m.HasProperty(name) && !LilToonModeSettings.Contains(name) &&
+                !kept.Any(k => name.StartsWith(k, StringComparison.Ordinal));
+
+            const string action = "Apply lilToon style";
+            Undo.IncrementCurrentGroup();
+            Undo.SetCurrentGroupName(action);
+            int group = Undo.GetCurrentGroup();
+            Undo.RecordObject(m, action);
+            int written = 0;
+            foreach (var e in Entries(preset, "colors"))
+                if (Writable(FieldOf(e, "name") as string) && FieldOf(e, "value") is Color c) { m.SetColor((string)FieldOf(e, "name"), c); written++; }
+            foreach (var e in Entries(preset, "vectors"))
+                if (Writable(FieldOf(e, "name") as string) && FieldOf(e, "value") is Vector4 v) { m.SetVector((string)FieldOf(e, "name"), v); written++; }
+            foreach (var e in Entries(preset, "floats"))
+                if (Writable(FieldOf(e, "name") as string) && FieldOf(e, "value") is float f) { m.SetFloat((string)FieldOf(e, "name"), f); written++; }
+            // The edited texture can sit in more than one slot; none of them is replaced.
+            var keptTextures = kept.Where(k => m.HasProperty(k)).Select(k => m.GetTexture(k)).Where(t => t != null).ToList();
+            foreach (var e in Entries(preset, "textures"))
+            {
+                string name = FieldOf(e, "name") as string;
+                if (!Writable(name) || keptTextures.Contains(m.GetTexture(name))) continue;
+                m.SetTexture(name, FieldOf(e, "value") as Texture);
+                if (FieldOf(e, "offset") is Vector2 offset) m.SetTextureOffset(name, offset);
+                if (FieldOf(e, "scale") is Vector2 scale) m.SetTextureScale(name, scale);
+                written++;
+            }
+            // A Multi shader switches its features with keywords; nothing above may have changed the shader itself.
+            if (m.shader == shader) AfterLilToonEdit(new[] { m });
+            EditorUtility.SetDirty(m);
+            Undo.CollapseUndoOperations(group);
+            return written;
+        }
+
+        /// <summary>
+        /// The Saved card's line for an avatar whose Quest version VRCQuestTools makes at an Android build, or null.
+        /// It warns when the converter has its own settings for the original material but not for the saved copy.
+        /// </summary>
+        internal static string QuestConversionNote(ToolUsage usage, Material saved, Material original, out bool warning)
+        {
+            warning = false;
+            if (usage == null || saved == null || usage.Quest != ToolUsage.QuestState.Converts)
+                return null;
+            string note = Loc.T("Your Quest version is made from these materials when you build for Android, so this edit carries over.");
+            if (original == null || original == saved) return note;
+            var targets = usage.QuestMaterialTargets();
+            if (!targets.Contains(original) || targets.Contains(saved)) return note;
+            warning = true;
+            return note + " " + Loc.T("VRCQuestTools has its own settings for the original material; add the new copy there too, or it uses the default ones.");
+        }
 
         public struct ImportIssue
         {

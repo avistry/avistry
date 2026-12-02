@@ -17,6 +17,8 @@ namespace Avistry.Textures
     {
         internal Component component;
         internal int transforms, colliders;
+        // The colliders counted in colliders, so a count after a tool removes some can be made.
+        internal readonly List<UnityEngine.Object> colliderRefs = new List<UnityEngine.Object>();
         internal long Checks => (long)transforms * colliders;
     }
 
@@ -35,13 +37,18 @@ namespace Avistry.Textures
         internal float[] pc, mobile;
         internal DateTime when;
         internal bool includeSwaps;
+        internal PerfRank pcWorst, mobileWorst;
+        internal int animatorLayers;
 
         internal static PerfSnapshot Of(PerfReport rep, bool includeSwaps) => new PerfSnapshot
         {
             pc = (float[])rep.pc.Clone(), mobile = (float[])rep.mobile.Clone(), when = DateTime.Now, includeSwaps = includeSwaps,
+            pcWorst = rep.pcWorst, mobileWorst = rep.mobileWorst, animatorLayers = rep.animator.layers,
         };
 
-        internal float Delta(PerfReport rep, PerfMetric m, bool isMobile) => rep.Value(m, isMobile) - (isMobile ? mobile : pc)[(int)m];
+        internal float Value(PerfMetric m, bool isMobile) => (isMobile ? mobile : pc)[(int)m];
+
+        internal float Delta(PerfReport rep, PerfMetric m, bool isMobile) => rep.Value(m, isMobile) - Value(m, isMobile);
     }
 
     internal sealed class PerfReport
@@ -54,6 +61,7 @@ namespace Avistry.Textures
         internal readonly PerfRank[] mobileRank = new PerfRank[PerfLimits.MetricCount];
         internal PerfRank pcWorst, mobileWorst;
         internal PerfRank adviceGoal;
+        internal bool includeSwaps; // as last applied, so advice can total the textures the same way
         internal readonly List<Mesh> noReadWrite = new List<Mesh>();
         internal List<PerfTexture> textures = new List<PerfTexture>();
         internal PerfAnimatorReport animator = new PerfAnimatorReport();
@@ -70,6 +78,19 @@ namespace Avistry.Textures
         // References to the counted components, dropped with the report on the next rescan.
         readonly Dictionary<PerfMetric, List<Component>> _components = new Dictionary<PerfMetric, List<Component>>();
         static readonly List<Component> s_none = new List<Component>();
+
+        // Renderers under the avatar to find for a mesh count, which keeps no component list; null for other counts.
+        internal Renderer[] RenderersFor(PerfMetric m)
+        {
+            if (root == null) return null;
+            switch (m)
+            {
+                case PerfMetric.SkinnedMeshes: return root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                case PerfMetric.Meshes:
+                case PerfMetric.MaterialSlots: return root.GetComponentsInChildren<Renderer>(true);
+                default: return null;
+            }
+        }
         internal readonly List<PerfEstimatePart> estimate = new List<PerfEstimatePart>();
         internal float estimateMs;
         internal List<PerfAdviceItem> advice = new List<PerfAdviceItem>();
@@ -95,6 +116,45 @@ namespace Avistry.Textures
 
         internal float Value(PerfMetric m, bool isMobile) => (isMobile ? mobile : pc)[(int)m];
         internal PerfRank RankOf(PerfMetric m, bool isMobile) => (isMobile ? mobileRank : pcRank)[(int)m];
+
+        // One count's rank. Bounds Size ranks by the avatar's box, and counts removed on Android never rank there.
+        internal PerfRank RankFor(PerfMetric m, float value, bool isMobile)
+        {
+            if (isMobile && PerfLimits.RemovedOnAndroid(m)) return PerfRank.Excellent;
+            return m == PerfMetric.BoundsSize ? PerfLimits.BoundsRank(boundsSize) : PerfLimits.RankOf(m, value, isMobile);
+        }
+
+        // The rank if these were the counts, one per metric. Read/Write off on any part is Very Poor unless the what-if fixes it.
+        internal PerfRank RankIf(bool isMobile, float[] counts, bool readWriteOff = true)
+        {
+            var worst = PerfRank.Excellent;
+            for (int i = 0; i < PerfLimits.MetricCount; i++)
+            {
+                var r = RankFor((PerfMetric)i, counts[i], isMobile);
+                if (r > worst) worst = r;
+            }
+            return readWriteOff && noReadWrite.Count > 0 ? PerfRank.VeryPoor : worst;
+        }
+
+        // The biggest Max Size that brings texture memory to the given rank, or the smallest one tried when none does.
+        // Reads import settings only; nothing is changed.
+        internal bool MaxSizeReaching(bool isMobile, PerfRank rank, out int cap, out float before, out float after)
+        {
+            float limit = PerfLimits.Of(PerfMetric.TextureMemory, isMobile)[(int)rank];
+            cap = MaxSizeSteps[MaxSizeSteps.Length - 1];
+            before = after = Value(PerfMetric.TextureMemory, isMobile);
+            foreach (int c in MaxSizeSteps)
+            {
+                var w = PerfTextures.Simulate(textures, includeSwaps, c);
+                cap = c;
+                before = isMobile ? w.mobileBefore : w.pcBefore;
+                after = isMobile ? w.mobileAfter : w.pcAfter;
+                if (after <= limit) return true;
+            }
+            return false;
+        }
+
+        internal static readonly int[] MaxSizeSteps = { 4096, 2048, 1024, 512, 256 };
     }
 
     // Counts what the official VRChat rank counts: every component under the avatar root, switched on or off.
@@ -162,12 +222,6 @@ namespace Avistry.Textures
             "VRC.Dynamics.VRCConstraintBase",
         };
 
-        static bool HasAny(Transform root, string typeName)
-        {
-            var t = TypeNamed(typeName);
-            return t != null && root.GetComponentInChildren(t, true) != null;
-        }
-
         static bool AnyResolved(string[] names)
         {
             foreach (var n in names) if (TypeNamed(n) != null) return true;
@@ -231,18 +285,22 @@ namespace Avistry.Textures
             }
 
             rep.parts.Sort((a, b) => b.triangles.CompareTo(a.triangles));
-            if (HasAny(root, "Anatawa12.AvatarOptimizer.TraceAndOptimize")) rep.optimisers.Add("aao");
-            if (HasAny(root, "d4rkpl4y3r.AvatarOptimizer.d4rkAvatarOptimizer")) rep.optimisers.Add("d4rk");
-            if (HasAny(root, "nadena.dev.modular_avatar.core.ModularAvatarMergeArmature")) rep.optimisers.Add("modularavatar");
+            // Only the tools that will really act at upload: a switched-off component or upload switch trims nothing.
+            var usage = ToolUsage.Of(root);
+            rep.optimisers.AddRange(usage.UploadOptimisers);
 
             float pbTransforms = 0, pbChecks = 0;
             var physBones = All(root, "VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBone");
             foreach (var pb in physBones)
             {
-                PhysBoneCost(pb, out int n, out int colliders);
+                var cost = new PerfPhysBone { component = pb };
+                PhysBoneCost(pb, out int n, cost.colliderRefs);
+                int colliders = cost.colliderRefs.Count;
                 pbTransforms += n;
                 pbChecks += n * colliders;
-                rep.physBones.Add(new PerfPhysBone { component = pb, transforms = n, colliders = colliders });
+                cost.transforms = n;
+                cost.colliders = colliders;
+                rep.physBones.Add(cost);
             }
             rep.physBones.Sort((a, b) => b.Checks != a.Checks ? b.Checks.CompareTo(a.Checks) : b.transforms.CompareTo(a.transforms));
             var pbColliders = All(root, "VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBoneCollider");
@@ -358,6 +416,7 @@ namespace Avistry.Textures
             rep.pc[(int)PerfMetric.PhysicsColliders] = physColliders.Length;
             rep.pc[(int)PerfMetric.Rigidbodies] = bodies.Length;
             rep.android = PerfAndroid.Scan(root, renderers);
+            PerfAndroid.ReadQuestTools(rep);
 
             var swaps = new HashSet<Material>();
             rep.animator = PerfAnimator.Analyze(root, descriptor, swaps);
@@ -370,9 +429,9 @@ namespace Avistry.Textures
         }
 
         // Affected transforms and collider count of one PhysBone, read through its serialised fields.
-        static void PhysBoneCost(Component pb, out int transforms, out int colliders)
+        static void PhysBoneCost(Component pb, out int transforms, List<UnityEngine.Object> colliders)
         {
-            transforms = 0; colliders = 0;
+            transforms = 0;
             using var so = new SerializedObject(pb);
             var rt = so.FindProperty("rootTransform")?.objectReferenceValue as Transform ?? pb.transform;
             var ignore = new HashSet<Transform>();
@@ -397,12 +456,16 @@ namespace Avistry.Textures
             var cp = so.FindProperty("colliders");
             if (cp != null && cp.isArray)
                 for (int i = 0; i < cp.arraySize; i++)
-                    if (cp.GetArrayElementAtIndex(i).objectReferenceValue != null) colliders++;
+                {
+                    var o = cp.GetArrayElementAtIndex(i).objectReferenceValue;
+                    if (o != null) colliders.Add(o);
+                }
         }
 
         // Cheap second step: texture totals, ranks, runtime estimate and advice. Re-run when a switch in the window changes.
         internal static void Apply(PerfReport rep, bool includeSwaps, bool androidAdvice)
         {
+            rep.includeSwaps = includeSwaps;
             float pcMb = 0, mobMb = 0;
             foreach (var t in rep.textures)
             {
@@ -412,6 +475,15 @@ namespace Avistry.Textures
             Array.Copy(rep.pc, rep.mobile, rep.pc.Length);
             // Unity constraints are removed on Android, so only VRChat constraints count there.
             rep.mobile[(int)PerfMetric.Constraints] = rep.vrcConstraints;
+            var a = rep.android;
+            if (a.questKept)
+            {
+                rep.mobile[(int)PerfMetric.PhysBones] = a.keptPhysBones;
+                rep.mobile[(int)PerfMetric.PhysBoneTransforms] = a.keptTransforms;
+                rep.mobile[(int)PerfMetric.PhysBoneColliders] = a.keptColliders;
+                rep.mobile[(int)PerfMetric.PhysBoneChecks] = a.keptChecks;
+                rep.mobile[(int)PerfMetric.Contacts] = a.keptContacts;
+            }
             rep.pc[(int)PerfMetric.TextureMemory] = pcMb;
             rep.mobile[(int)PerfMetric.TextureMemory] = mobMb;
 
@@ -419,11 +491,9 @@ namespace Avistry.Textures
             for (int i = 0; i < PerfLimits.MetricCount; i++)
             {
                 var m = (PerfMetric)i;
-                rep.pcRank[i] = PerfLimits.RankOf(m, rep.pc[i], false);
-                rep.mobileRank[i] = PerfLimits.RankOf(m, rep.mobile[i], true);
-                if (m == PerfMetric.BoundsSize) rep.pcRank[i] = rep.mobileRank[i] = PerfLimits.BoundsRank(rep.boundsSize);
                 // Removed on Android: shown greyed in the window, never part of the Android rank.
-                if (PerfLimits.RemovedOnAndroid(m)) rep.mobileRank[i] = PerfRank.Excellent;
+                rep.pcRank[i] = rep.RankFor(m, rep.pc[i], false);
+                rep.mobileRank[i] = rep.RankFor(m, rep.mobile[i], true);
                 if (rep.pcRank[i] > rep.pcWorst) rep.pcWorst = rep.pcRank[i];
                 if (rep.mobileRank[i] > rep.mobileWorst) rep.mobileWorst = rep.mobileRank[i];
             }

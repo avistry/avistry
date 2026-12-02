@@ -389,10 +389,7 @@ namespace Avistry.Textures
             WithTargetUndo(undo, () =>
             {
                 if (_needsRebuild || _recipe != recipe || ActiveLayer != layer) return;
-                Undo.RecordObject(recipe, undo);
-                layer.colourCount = count;
-                RefreshEditedRecipe(affectsImage: false);
-                RecordHistory();
+                CommitRecipe(undo, false, () => layer.colourCount = count);
             });
         }
 

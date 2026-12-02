@@ -9,6 +9,117 @@ the release notes.
 
 ## [Unreleased]
 
+## [0.4.0-beta.2] - 2026-12-02
+
+### Highlights
+
+- **An AI helper that asks first.** If you turn it on, the AI helper can work across all of Avistry: switches, menu, pieces, layers, performance and the upload check. It asks before it saves, sees a picture, makes files for your avatar or changes a community tool, every step is one Ctrl+Z, you can preview, plan or trial its work first, and it never changes anything you mark hands off.
+- **Knows what your tools do at upload.** Avistry now says what each community tool does to your avatar at upload, in build order. Performance, Before you upload and Animations & Toggles count what Avatar Optimizer, d4rk Avatar Optimizer, VRCQuestTools, Modular Avatar and VRCFury will do, and warn when two tools clash or one is turned off.
+- **Fix it in one click.** Add Avatar Optimizer, cap a texture at upload, test a switch in Play mode or give a lilToon copy a new style. Each one asks first and is one Ctrl+Z step.
+- **Open the tool you need.** A community tool's own window opens from Avistry where it has one, already on your avatar for Thry's VRAM and the NDMF Console. A tool that is installed but does not load shows as **Not working**, with the package it needs.
+
+### Feature drops
+
+**AI helper**
+
+- It can now work across Avistry. It can pick the avatar, read and change switches and the menu, make a new switch and try one, and read the performance rank and the upload check. It can select pieces with a magic wand, lasso, box, bone or colour, draw patterns and shapes as layers, place pictures and run several steps as one batch: one Ctrl+Z takes back its edits (files a step made stay).
+- It can read several things at once, reuse one step's result in the next, and gets the nearest valid names when it makes a mistake. It can audit the whole avatar, plan fixes towards a performance rank, and check Quest readiness, menu memory and switch conflicts. It can also apply ready-made looks and keep your avatar's palette, your own names for parts, notes about your avatar and a short journal.
+- What it does without asking is shown in the AI helper window's Safe by design card: look, select pieces, recolour and change layers, each one Ctrl+Z step. Before it makes Avistry's own files for an avatar (working copies of the menu, value list and animator, new switches, notes and the pictures it makes for patterns and shapes), it asks once. **Allow until Unity closes** stops it asking again for that avatar. Your originals are never changed.
+- To see a texture, or a numbered map of the pieces, it asks with **Allow once** or **Allow until Unity closes**. No picture is sent to the AI service until you allow it.
+- When it asks you to approve something, Avistry opens its window if it is closed, so the Allow, Apply, Skip, Run or Cancel buttons are there to click. The banner and the working cover also show in Animations & Toggles, Performance and Modules.
+- While it works, a cover shows what it is doing. **Let me edit** pauses it for 30 seconds so you can work, and **Let it continue** lets it go on. Layers and switches it just changed get a small "AI" mark for 30 seconds. With **Follow the helper** on in the AI helper window, Avistry shows the tab or list it is working in.
+- You can check its work three ways:
+  - **Preview:** shows its steps already applied. **Apply** keeps them and **Skip** takes them back.
+  - **Plan:** lets you untick steps first. **Run** does the rest as one Ctrl+Z step, and **Cancel** runs nothing.
+  - **Trial:** shows a "Trial · N changes" strip with **Keep all** and **Discard**.
+- The AI helper window has **Go back to here** next to older steps. After you confirm, it takes back that step and every helper step after it. A "Notes for (avatar)" row with **Show notes** selects the notes file.
+- **Hands off.** Right-click a layer or switch, or use the Limit card's ⋯ menu for the selected pieces, and choose **Hands off for the AI helper**. **Let the AI helper change this** turns it off again. Layers show a red **Lock** mark and switches show **Locked**. The helper can read them but not change them, so it cannot rename or move them in the menu or run Checks fixes on them. Layers it adds or masks never include hands-off pieces, even after you approve a request.
+- It follows the Layers panel's rules: a gradient placed on the model can't be limited to pieces, so the helper refuses that the same way.
+- It can fix the Checks finding for animated material settings that stop working because the material was locked without them.
+- Its replies hide more of your local folder paths, including folder names with spaces and paths inside longer results. If it sends too many changes too quickly, it is asked to wait. A batch counts as one change.
+
+**AI helper and community tools**
+
+- It can list the installed tools and what they do on your avatar, explain them and read what happens at upload. It can also open their windows and add, change or remove these components:
+  - Avatar Optimizer: Trace and Optimize, Max Texture Size, Remove Mesh By BlendShape, Merge Skinned Mesh
+  - d4rk Avatar Optimizer: its component and settings
+  - VRCQuestTools: Avatar Converter Settings, Platform Target Settings, Platform GameObject Remover, Menu Icon Resizer, Mesh Flipper, Material Swap
+  - Modular Avatar: Merge Armature, Bone Proxy, Shape Changer, Parameters
+  - VRCFury: Anchor Override Fix, Bounding Box Fix, Show In First Person
+- Before it adds, changes or removes a tool's components on an avatar, it asks once with **Allow until Unity closes**, which covers that avatar and that tool. Each change is one Ctrl+Z step.
+- These ask you every time: running Modular Avatar Setup Outfit, setting up VRCQuestTools for Android, adding a Play tester and starting a Play test.
+
+**Community tools and Modules**
+
+- **Open** on a ready tool opens the tool's own window: Thry's VRAM, the NDMF Console, Modular Avatar's info, Poiyomi's materials list, d4rk Avatar Optimizer's settings, lilAvatarUtils, Av3Emulator's settings or VRCQuestTools Setup.
+  - Thry's VRAM and the NDMF Console open already showing your avatar. For other tools, Avistry selects the avatar first where the tool needs it.
+  - The download page moves to the row's menu as **Open download page**.
+  - If a tool's menu has another name, a message tells you where to look.
+- A tool that is installed but does not load shows as **Not working**, with the package it needs, in its tooltip, in Unity Search and in Before you upload. On Performance cards it shows **Fix (tool)**, which opens its page.
+- Each tool's tooltip shows the version you have, the one Avistry was checked with and what the tool does to your avatar at upload. The row shows **Newer than checked** or **Older than checked**; in More options it shows **On this avatar** or, for Play testers, **In this scene** instead.
+- In More options, the card says how many tools are found and how many are on this avatar, and a filter shows only the ones on this avatar. One line under the list names the worst tool clash and links to Before you upload.
+- Performance can now add a component to your avatar when you press **Add**, so Modules lists it as **Changes on your click** instead of read-only. Modules that act on your avatar say "Changes your avatar only when you press a button" instead of "Edits copies, never your originals", in all four languages.
+
+**Performance**
+
+- "Handled at upload" now appears only when the optimiser's own setting covers that count. Otherwise the card says which setting is off.
+- When Avatar Optimizer (or else d4rk Avatar Optimizer) is installed but not on the avatar, a fix card offers **Add**. It asks first, puts the optimiser on the avatar root and is one Ctrl+Z step. The component stays in your scene and is not uploaded. It shows only where the optimiser does that job.
+- After you pick a size under **What if every texture were**, a texture row's menu has **Cap at upload instead…**, which adds Avatar Optimizer's Max Texture Size. It asks first, is one Ctrl+Z step and leaves your files untouched. The texture estimate counts the cap and shows the size you get at upload.
+- When VRCQuestTools will convert the materials, the Quest shader card says how many it turns into Quest materials at upload and drops to the bottom of the list. When the project is not on Android yet, the card tells you to switch the build target. If VRCQuestTools is not set up yet, the card shows a **Set up** button.
+- **Android:** when VRCQuestTools converts the avatar at upload, the Android PhysBone, collider and contact counts use what it keeps. The header says "Android after VRCQuestTools".
+
+**Before you upload**
+
+- New rows, shown only when they apply:
+  - two d4rk Avatar Optimizers, which stop the upload
+  - Avatar Optimizer and d4rk Avatar Optimizer on one avatar
+  - d4rk Avatar Optimizer's Apply on upload is off
+  - NDMF's Apply on Build is off (the row names the tools that will not run and how many Modular Avatar switches go missing)
+  - VRCFury's Enable for uploads is off
+  - Gesture Manager and Av3Emulator both on in the open scenes
+- Most of these rows have a **Select** button that selects the objects involved.
+- The missing-scripts row names a tool that does not load as the likely cause. When no scripts are missing, a Good to know row says which tool is installed but not working, what it needs, and has a **Show** button.
+- The Quest shader row knows about VRCQuestTools. When VRCQuestTools will convert the materials, the row moves to Good to know. It says when Platform Target Settings keep the avatar on PC, has **Set up in VRCQuestTools** in its menu, and notes when VRCQuestTools is set up but the project is not on Android yet.
+- In More options, an **At upload** card lists what each installed tool does to your avatar when you upload, in build order. It notes where the order is not known and has an **Open NDMF Console** button.
+- A row warns about unlocked Poiyomi materials that only the Sitting, T-Pose or IK Pose animations swap in, because they show pink in VRChat.
+
+**Animations & Toggles**
+
+- Modular Avatar switches now say which objects and how many shape keys they change. A VRCFury global value now shows on its switch.
+- The menu memory meter adds an estimate of what Modular Avatar and VRCFury add at upload, and its pop-up lists those items. Checks warns when that estimate goes over 256 slots.
+- New checks:
+  - an animation that moves a shape key which a Modular Avatar Shape Changer deletes at upload
+  - a Merge Animator whose Write Defaults differ from the avatar's (it tells you to tick Match Avatar Write Defaults)
+- In More options, the menu of a switch that Modular Avatar or VRCFury builds at upload offers **Test in Play mode…**. It asks first and adds Gesture Manager or Av3Emulator as a new object at the top of the scene, outside your avatar, only if the scene has none; delete that object to remove it. It warns when NDMF or VRCFury is turned off in Play mode.
+- Modular Avatar switches also offer **Try in Modular Avatar**, which opens Modular Avatar's Reaction Debugger. It works only with the Modular Avatar version Avistry was checked with.
+
+**Textures**
+
+- Saving an edit of a locked Poiyomi material leaves the new copy unlocked, and the save question says so. Your original stays locked, and Poiyomi locks the copy again at upload. If Avistry cannot unlock your Poiyomi version, the copy stays locked and the save question tells you to unlock it in the Poiyomi inspector.
+- The Notes row in Pick says when Avatar Optimizer caps a texture at upload, and to what size.
+- In More options, an Avistry copy of a lilToon material can take a **lilToon style** from lilToon's own presets. It asks first, changes only colours and effect settings, and is one Ctrl+Z step. Presets that need another shader or would replace your texture are greyed out, with the reason.
+- The Saved card says when VRCQuestTools will build the Quest version from the saved material. When VRCQuestTools has its own settings for the original material, a warning tells you to add the new copy there too.
+
+**Unity Search**
+
+- `av:` finds the community tools, shows whether each is Installed, Missing or Not working, and what it does at upload. Opening a result goes to the tools list, and **Open the tool** opens a ready tool's own window.
+
+### Fixes
+
+- Fixed d4rk Avatar Optimizer and lilAvatarUtils not being found when installed, and Poiyomi not being found when it was imported into Assets without a package.
+- Fixed Checks reporting values that Modular Avatar Parameters (with their prefixes) or VRCFury create at upload as missing from the value list or the controller.
+- Fixed "Show in Checks" links from Before you upload, Overview and the AI helper not highlighting the right check.
+- Fixed **Add** buttons (new mask, add to the selection, templates) showing the word for the Add blend mode in Japanese, Korean and Simplified Chinese.
+
+### Compatibility
+
+- Avistry runs in the Unity 2022.3 Editor. The avatar features need the VRChat SDK.
+- All community tools are optional: Modular Avatar, NDMF, VRCFury, Poiyomi, lilToon, Avatar Optimizer, d4rk Avatar Optimizer, VRCQuestTools, lilAvatarUtils, Thry Avatar Performance Tools, Gesture Manager and Av3Emulator. Avistry finds them when they are installed and never installs them for you.
+- This pre-release is on the Dev channel. VCC shows it only with "Show pre-release packages" on, and stable users stay on 0.3.0 until the next stable version.
+- Saved edits and drafts from 0.3.0 and 0.4.0-beta.1 still open. Your original files are never changed.
+- The AI helper is optional and off until you turn it on. It needs MCP for Unity 10.x; everything else works without it.
+- Japanese, Korean and Simplified Chinese cover every new window, button, message and tooltip in this pre-release.
+
 ## [0.4.0-beta.1] - 2026-12-01
 
 ### Highlights
@@ -427,7 +538,8 @@ First public release of Avistry.
 - Changing "Only recolour existing paint" now counts as an edit, and the "Switch effect on" button acts on the right
   material.
 
-[Unreleased]: https://github.com/avistry/avistry/compare/v0.4.0-beta.1...HEAD
+[Unreleased]: https://github.com/avistry/avistry/compare/v0.4.0-beta.2...HEAD
+[0.4.0-beta.2]: https://github.com/avistry/avistry/compare/v0.4.0-beta.1...v0.4.0-beta.2
 [0.4.0-beta.1]: https://github.com/avistry/avistry/compare/v0.3.0...v0.4.0-beta.1
 [0.3.0]: https://github.com/avistry/avistry/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/avistry/avistry/releases/tag/v0.2.0

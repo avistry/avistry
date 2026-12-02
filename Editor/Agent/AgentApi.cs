@@ -13,6 +13,11 @@ namespace Avistry.Textures
 
         static readonly Queue<double> s_writes = new Queue<double>();
         static int s_undoSerial;
+        static int s_batchDepth;
+        // A dry run puts everything back, so it is not logged as a change.
+        static bool s_quiet;
+        static bool s_personRuns;
+        static int s_scopeGroup;
 
         internal static AgentResult Read(string action, AgentArgs a = null) => Run(Kind.Read, action, a);
         internal static AgentResult Edit(string action, AgentArgs a = null) => Run(Kind.Edit, action, a);
@@ -26,12 +31,15 @@ namespace Avistry.Textures
             AgentResult res;
             try
             {
-                bool edits = kind == Kind.Edit || (kind == Kind.Request && action != "status" && action != "cancel");
+                // A name the table does not know counts as an edit (except in a read), so a looking-only person hears read_only first.
+                bool edits = Find(kind, action)?.Edits ?? kind != Kind.Read;
                 res = AgentAccess.Gate(action, edits);
                 if (res == null)
                 {
-                    res = kind == Kind.Read ? ReadAction(action, a) : kind == Kind.Edit ? EditAction(action, a) : RequestAction(action, a);
+                    res = Invoke(kind, action, a);
                     res ??= Fail(action, AgentResult.Codes.Unsupported, "This tool has no action called that.", "Check the action word.");
+                    if (kind == Kind.Read) res = WithRev(res, a);
+                    Suggest(kind, a, res);
                 }
             }
             catch (Exception ex)
@@ -59,7 +67,8 @@ namespace Avistry.Textures
             return d;
         }
 
-        static readonly Regex s_path = new Regex(@"(?:[A-Za-z]:[\\/]|\\\\|/(?:Users|home)/)[^\s""'’”]*", RegexOptions.Compiled);
+        // Folder names can hold spaces (a person's name), so a path runs to a quote or the end of the line.
+        static readonly Regex s_path = new Regex(@"(?:[A-Za-z]:[\\/]|\\\\|/(?:Users|home|mnt|var|private|Volumes|tmp)/)[^""'’”\r\n]*", RegexOptions.Compiled);
 
         static string Scrub(string s) => string.IsNullOrEmpty(s) ? s : s_path.Replace(s, "<path>");
 
@@ -70,23 +79,57 @@ namespace Avistry.Textures
             r.toast = Scrub(r.toast);
             r.undo = Scrub(r.undo);
             if (r.changed != null) for (int i = 0; i < r.changed.Length; i++) r.changed[i] = Scrub(r.changed[i]);
+            r.data = ScrubData(r.data, 0);
             return r;
+        }
+
+        static object ScrubData(object o, int depth)
+        {
+            if (depth > 8) return o;
+            switch (o)
+            {
+                case string s: return Scrub(s);
+                case Dictionary<string, object> d:
+                    foreach (var k in d.Keys.ToList()) d[k] = ScrubData(d[k], depth + 1);
+                    return d;
+                case List<object> l:
+                    for (int i = 0; i < l.Count; i++) l[i] = ScrubData(l[i], depth + 1);
+                    return l;
+                case string[] a:
+                    for (int i = 0; i < a.Length; i++) a[i] = Scrub(a[i]);
+                    return a;
+                default: return o;
+            }
         }
 
         static AgentResult BusyCheck(string action, AvatarTextureWindow w)
         {
             string why = null;
+            bool paused = false;
             if (EditorApplication.isCompiling || EditorApplication.isUpdating) why = "Unity is compiling or importing.";
             else if (EditorApplication.isPlayingOrWillChangePlaymode) why = "Unity is in play mode.";
             else if (GUIUtility.hotControl != 0) why = "The person is dragging something.";
-            else if (StudioDialog.Override != null) why = "Another automatic answer to the tool's dialogs is active.";
+            else if (StudioDialog.Override != null && s_batchDepth == 0) why = "Another automatic answer to the tool's dialogs is active.";
             else if (w != null && w.AutoBusyReason() is string window) why = window;
-            if (why != null) return Fail(action, AgentResult.Codes.Busy, why, "Wait a moment and try again.");
-            return null;
+            else if (AgentLive.Paused && s_batchDepth == 0) { why = "The person is editing."; paused = true; }
+            if (why == null) return null;
+            var busy = Fail(action, AgentResult.Codes.Busy, why, "Wait a moment and try again.");
+            // The pause counts down to a known time; the other reasons clear on their own within seconds.
+            busy.retryAfter = paused ? Math.Max(0.5, Math.Round(AgentLive.PausedFor, 1)) : 3;
+            return busy;
+        }
+
+        static AgentResult TooFast(string action)
+        {
+            var f = Fail(action, AgentResult.Codes.Busy, $"More than {AgentArgs.MaxWritesPerWindow} edits came in within {AgentArgs.WriteWindowSeconds:0} seconds.", "Wait, then send it again. A batch counts as one edit.");
+            double now = EditorApplication.timeSinceStartup;
+            f.retryAfter = s_writes.Count > 0 ? Math.Max(0.5, Math.Round(AgentArgs.WriteWindowSeconds - (now - s_writes.Peek()), 1)) : 1;
+            return f;
         }
 
         static bool TakeWriteSlot()
         {
+            if (s_batchDepth > 0) return true;
             double now = EditorApplication.timeSinceStartup;
             while (s_writes.Count > 0 && now - s_writes.Peek() > AgentArgs.WriteWindowSeconds) s_writes.Dequeue();
             if (s_writes.Count >= AgentArgs.MaxWritesPerWindow) return false;
@@ -99,8 +142,13 @@ namespace Avistry.Textures
             s_writes.Clear();
             s_pending = null;
             ClearHelperUndo();
+            s_batchDepth = 0;
+            s_quiet = false;
+            AgentLive.Reset();
         }
 
+        // Module edits run without the Textures window, so w may be null. Inside a batch the steps share the batch's
+        // Undo group instead of opening their own.
         static AgentResult InScope(AvatarTextureWindow w, string label, Func<StudioDialog.Question, int> answer, Func<AgentResult> body)
         {
             using (Learn.Suppress())
@@ -109,18 +157,25 @@ namespace Avistry.Textures
                 StudioDialog.Override = answer;
                 try
                 {
-                    if (label == null) return body();
+                    if (label == null || s_batchDepth > 0)
+                    {
+                        var inner = RunKeepingOff(w, body);
+                        if (s_batchDepth > 0 && w != null) w.AutoSettle();
+                        return inner;
+                    }
                     string name = "AI: " + label + " #" + ++s_undoSerial;
                     Undo.FlushUndoRecordObjects();
                     var undoBefore = ReadUndoTimeline() ? s_appliedUndo.ToArray() : null;
                     Undo.IncrementCurrentGroup();
                     int group = Undo.GetCurrentGroup();
-                    double toast = w.AutoToastStamp;
+                    s_scopeGroup = group;
+                    double toast = w != null ? w.AutoToastStamp : 0;
+                    var stateBefore = StateSummary(w);
                     AgentResult res;
                     try
                     {
-                        res = body();
-                        w.AutoSettle();
+                        res = RunKeepingOff(w, body);
+                        if (w != null) w.AutoSettle();
                     }
                     finally
                     {
@@ -132,8 +187,10 @@ namespace Avistry.Textures
                         }
                         Undo.IncrementCurrentGroup();
                     }
-                    if (w.AutoToastStamp != toast) res.toast = w.AutoLastToast();
-                    if ((res.ok || res.partial) && !res.pending)
+                    if (w != null && w.AutoToastStamp != toast) res.toast = w.AutoLastToast();
+                    bool recorded = undoBefore == null || !ReadUndoTimeline() || !s_appliedUndo.SequenceEqual(undoBefore);
+                    if (!s_quiet) AddCheck(res, stateBefore, StateSummary(w), recorded);
+                    if ((res.ok || res.partial) && !res.pending && !s_quiet)
                     {
                         if (undoBefore != null && ReadUndoTimeline() && s_appliedUndo.Count > 0 &&
                             s_appliedUndo[s_appliedUndo.Count - 1] == name && !s_appliedUndo.SequenceEqual(undoBefore))
@@ -142,6 +199,9 @@ namespace Avistry.Textures
                             res.undo = name;
                         }
                         AgentAccess.Log(LogText(res, label));
+                        Journal(LogText(res, label));
+                        string layerId = res.data is IDictionary<string, object> d && d.TryGetValue("layer_id", out var lid) ? lid as string : null;
+                        AgentLive.Touch(layerId != null ? "layer" : null, layerId, LogText(res, label));
                     }
                     return res;
                 }

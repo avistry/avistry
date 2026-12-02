@@ -45,6 +45,7 @@ namespace Avistry.Textures
             Version++;
             s_graphs.Clear();
             s_clips.Clear();
+            FeatureBuilder.ClearWriteDefaultsCache();
         }
 
         internal static FeatureGraph Get(Component descriptor)

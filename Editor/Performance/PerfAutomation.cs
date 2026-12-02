@@ -8,9 +8,7 @@ namespace Avistry.Textures
         // Counts the avatar and fills in ranks and advice, as a refresh in the window does.
         internal static PerfReport AutoPerfReport(Transform root, bool androidAdvice = true, bool includeSwaps = true)
         {
-            var rep = PerfScan.Run(root);
-            PerfScan.Apply(rep, includeSwaps, androidAdvice);
-            return rep;
+            return PerfMeasure.Measure(root, new PerfSettings(includeSwaps, androidAdvice));
         }
 
         // Texture memory with every Max Size capped; reads import settings only, changes no file.
@@ -36,5 +34,13 @@ namespace Avistry.Textures
 
         // Select model files on the Read/Write card.
         internal static int AutoPerfSelectModels(PerfReport rep) => PerfAdvice.SelectModelFiles(rep);
+
+        // Add on a mesh, slot, bone or PhysBone card, dialog included (answer it with StudioDialog.Override).
+        internal static Component AutoPerfAddOptimiser(Transform root, out string code, out string message) =>
+            PerfAdvice.AddOptimiser(root != null ? root.gameObject : null, out code, out message);
+
+        // Cap at upload instead in a texture row's menu, dialog included.
+        internal static Component AutoPerfAddMaxTextureSize(Transform root, int cap, out string code, out string message) =>
+            PerfAdvice.CapTexturesAtUpload(root != null ? root.gameObject : null, cap, out code, out message);
     }
 }

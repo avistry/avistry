@@ -260,17 +260,7 @@ namespace Avistry.Textures
 
         void SetLayerOpacityFromMenu(Layer layer, float value)
         {
-            if (layer is DrawnGradientLayer gradient && gradient.sceneProjection && value > layer.opacity)
-            {
-                var candidate = gradient.CopyPlacement();
-                candidate.opacity = value;
-                if (!ValidatePlacedGradientAppearance(gradient, candidate)) return;
-            }
-            if (Mathf.Approximately(layer.opacity, value)) return;
-            Undo.RecordObject(_recipe, "Set layer opacity");
-            layer.opacity = value;
-            LearnLater(LearnEvents.LayerOpacity);
-            MarkEdited();
+            if (SetLayerOpacity(layer, value, "Set layer opacity")) LearnLater(LearnEvents.LayerOpacity);
         }
     }
 }

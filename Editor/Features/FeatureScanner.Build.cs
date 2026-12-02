@@ -31,6 +31,7 @@ namespace Avistry.Textures
             AliasCopies();
             foreach (var kv in _alias) _g.aliases[kv.Key] = kv.Value;
             BuildFeatures();
+            EstimateUploadBits();
             MakeFindings();
             AttachRecord();
             IndexRenderers();
@@ -58,7 +59,7 @@ namespace Avistry.Textures
                 if (e.name.Length == 0) continue;
                 if (_g.paramByName.TryGetValue(e.name, out var dup) && dup.entry != null)
                 {
-                    AddFinding(FindingSeverity.Warning, "param.duplicate", Loc.F("The parameter '{0}' is in the list twice.", e.name), null, asset);
+                    AddFinding(FindingSeverity.Warning, "param.duplicate", Loc.F("The parameter '{0}' is in the list twice.", e.name), null, asset).param = e.name;
                     continue;
                 }
                 var node = Param(e.name);
@@ -111,9 +112,12 @@ namespace Avistry.Textures
 
         string Canon(string param) => param != null && _alias.TryGetValue(param, out var a) ? a : param;
 
-        internal void AddFinding(FindingSeverity severity, string code, string text, Feature feature = null, Object ping = null, Material material = null)
+        internal Finding AddFinding(FindingSeverity severity, string code, string text, Feature feature = null, Object ping = null, Material material = null)
         {
-            _g.findings.Add(new Finding { severity = severity, code = code, text = text, feature = feature, ping = ping, material = material });
+            int nth = System.Linq.Enumerable.Count(_g.findings, x => x.code == code);
+            var finding = new Finding { severity = severity, code = code, text = text, feature = feature, ping = ping, material = material, nth = nth, meaning = FindingMeaning.Plain(code) };
+            _g.findings.Add(finding);
+            return finding;
         }
 
         void AttachRecord()

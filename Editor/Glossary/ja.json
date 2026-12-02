@@ -4219,7 +4219,7 @@
   },
   {
    "id": "Add",
-   "text": "加算"
+   "text": "追加"
   },
   {
    "id": "Add / remove pieces",
@@ -17130,8 +17130,8 @@
    "text": "テクスチャで編集"
   },
   {
-   "id": "Edits copies, never your originals",
-   "text": "編集するのはコピーで、元のファイルは変更しません"
+   "id": "Changes your avatar only when you press a button",
+   "text": "ボタンを押したときだけアバターを変更します"
   },
   {
    "id": "Edits saved with newer layer types may not open in {0}. Your PNGs and materials are fine.",
@@ -20486,8 +20486,8 @@
    "text": "このモジュールをオンにします。ウィンドウを表示するだけです。"
   },
   {
-   "id": "Edits copies",
-   "text": "コピーを編集"
+   "id": "Changes on your click",
+   "text": "クリックしたときだけ変更します"
   },
   {
    "id": "Only reads",
@@ -22280,6 +22280,1238 @@
   {
    "id": "Paint selected ({0})",
    "text": "選択範囲をペイント ({0})"
+  },
+  {
+   "id": "  ·  {0} at upload (estimate)",
+   "text": "  ·  アップロード時 {0}（目安）"
+  },
+  {
+   "id": "  ·  about {0} at upload",
+   "text": "  ·  アップロード時 約{0}"
+  },
+  {
+   "id": "'{0}' is in the scene but switched off. Switch it on, then try again.",
+   "text": "「{0}」はシーンにありますが、オフになっています。オンにしてから、もう一度お試しください。"
+  },
+  {
+   "id": "'{0}' moves the shape key '{1}', which Modular Avatar deletes at upload, so it will do nothing in VRChat.",
+   "text": "「{0}」はシェイプキー「{1}」を動かしますが、このシェイプキーはModular Avatarがアップロード時に削除するため、VRChatでは何も起こりません。"
+  },
+  {
+   "id": "‘{0}’ style applied. Ctrl+Z undoes it.",
+   "text": "「{0}」スタイルを適用しました。Ctrl+Zで元に戻せます。"
+  },
+  {
+   "id": "{0}",
+   "text": "{0}"
+  },
+  {
+   "id": "{0} adds about {1} at upload.",
+   "text": "{0}はアップロード時に約{1}を追加します。"
+  },
+  {
+   "id": "{0} already has a Play tester: {1}. Keep one.",
+   "text": "{0}にはすでにPlayテスター（{1}）があります。1つだけ残してください。"
+  },
+  {
+   "id": "{0} and {1}",
+   "text": "{0}と{1}"
+  },
+  {
+   "id": "{0} and {1} do the same work at upload; use one.",
+   "text": "{0}と{1}はアップロード時に同じ処理をします。どちらか1つにしてください。"
+  },
+  {
+   "id": "{0} At upload: {1} {2} Each change is one Ctrl+Z step and nothing is written to files. This lasts until Unity closes.",
+   "text": "{0} アップロード時：{1} {2} 変更はそれぞれCtrl+Z 1回分で、ファイルには何も書き込まれません。Unityを閉じるまで有効です。"
+  },
+  {
+   "id": "{0} cannot be set to {1}.",
+   "text": "{0}を{1}に設定できません。"
+  },
+  {
+   "id": "{0} could not be changed in this version.",
+   "text": "このバージョンでは{0}を変更できませんでした。"
+  },
+  {
+   "id": "{0} has no mesh to flip.",
+   "text": "{0}には反転できるメッシュがありません。"
+  },
+  {
+   "id": "{0} has no setting {1} in this version.",
+   "text": "このバージョンの{0}には設定「{1}」がありません。"
+  },
+  {
+   "id": "{0} has no shape key {1}.",
+   "text": "{0}にはシェイプキー「{1}」がありません。"
+  },
+  {
+   "id": "{0} is already on {1}.",
+   "text": "{0}はすでに{1}にあります。"
+  },
+  {
+   "id": "{0} is already on this avatar.",
+   "text": "{0}はすでにこのアバターにあります。"
+  },
+  {
+   "id": "{0} is already on this avatar. Two of them stop the upload.",
+   "text": "{0}はすでにこのアバターにあります。2つあるとアップロードできなくなります。"
+  },
+  {
+   "id": "{0} is not a Bone Proxy attachment mode.",
+   "text": "{0}はBone Proxyの取り付けモードではありません。"
+  },
+  {
+   "id": "{0} is not a component Avistry may add.",
+   "text": "{0}はAvistryが追加できるコンポーネントではありません。"
+  },
+  {
+   "id": "{0} is not a component Avistry may change.",
+   "text": "{0}はAvistryが変更できるコンポーネントではありません。"
+  },
+  {
+   "id": "{0} is not a component Avistry may remove.",
+   "text": "{0}はAvistryが削除できるコンポーネントではありません。"
+  },
+  {
+   "id": "{0} is not a part Merge Skinned Mesh can merge.",
+   "text": "{0}はMerge Skinned Meshで結合できるパーツではありません。"
+  },
+  {
+   "id": "{0} is not a Play tester.",
+   "text": "{0}はPlayテスターではありません。"
+  },
+  {
+   "id": "{0} is not a size Max Texture Size offers.",
+   "text": "{0}はMax Texture Sizeにないサイズです。"
+  },
+  {
+   "id": "{0} is not a sync type: use Bool, Int, Float or NotSynced.",
+   "text": "{0}は同期タイプではありません。Bool、Int、Float、NotSyncedのいずれかを使ってください。"
+  },
+  {
+   "id": "{0} is not a tolerance Remove Mesh By BlendShape accepts.",
+   "text": "{0}はRemove Mesh By BlendShapeで使える許容値ではありません。"
+  },
+  {
+   "id": "{0} is not a VRCFury feature Avistry may add.",
+   "text": "{0}はAvistryが追加できるVRCFuryの機能ではありません。"
+  },
+  {
+   "id": "{0} is not ready in this project.",
+   "text": "{0}はこのプロジェクトではまだ使えません。"
+  },
+  {
+   "id": "{0} is on this avatar, but its {1} switch is off.",
+   "text": "{0}はこのアバターにありますが、{1}がオフになっています。"
+  },
+  {
+   "id": "{0} is selected first, because the tool needs it selected.",
+   "text": "このツールには選択が必要なため、先に{0}を選択します。"
+  },
+  {
+   "id": "{0} is set to optimise every upload, so adding {1} would run both.",
+   "text": "{0}はアップロードのたびに最適化する設定になっているため、{1}を追加すると両方が実行されます。"
+  },
+  {
+   "id": "{0} Modular Avatar switches will be missing.",
+   "text": "Modular Avatarのスイッチ{0}個がアップロードに含まれません。"
+  },
+  {
+   "id": "{0} needs {1} on {2}. Remove {0} first.",
+   "text": "{0}は{2}に{1}が必要です。先に{0}を削除してください。"
+  },
+  {
+   "id": "{0} of {1} found, {2} on this avatar",
+   "text": "{1}個中{0}個見つかりました（このアバターに{2}個）"
+  },
+  {
+   "id": "{0} on Android after VRCQuestTools",
+   "text": "VRCQuestTools適用後のAndroidでは{0}"
+  },
+  {
+   "id": "{0} steps",
+   "text": "{0}個の手順"
+  },
+  {
+   "id": "{0} unlocked Poiyomi materials are swapped in only by your {1} animations. Poiyomi does not lock them at upload, so they will show pink. Lock them in the Poiyomi inspector first.",
+   "text": "ロックされていないPoiyomiマテリアル{0}個は、{1}のアニメーションでしか差し替えられません。Poiyomiはアップロード時にこれらをロックしないため、ピンク色で表示されます。先にPoiyomiのInspectorでロックしてください。"
+  },
+  {
+   "id": "{0}: {1}",
+   "text": "{0}：{1}"
+  },
+  {
+   "id": "{0}: {1} → about {2} at upload ({3} cap {4})",
+   "text": "{0}：{1} → アップロード時 約{2}（{3}の上限 {4}）"
+  },
+  {
+   "id": "1 Modular Avatar switch will be missing.",
+   "text": "Modular Avatarのスイッチ1個がアップロードに含まれません。"
+  },
+  {
+   "id": "A Modular Avatar Shape Changer is set to delete this shape key, so the animation cannot move it. Select it to check the Shape Changer.",
+   "text": "Modular AvatarのShape Changerがこのシェイプキーを削除する設定になっているため、アニメーションでは動かせません。選択してShape Changerを確認してください。"
+  },
+  {
+   "id": "A tool that does not load often causes missing scripts.",
+   "text": "読み込まれないツールがあると、スクリプトが見つからない原因になりやすいです。"
+  },
+  {
+   "id": "A VRCFury toggle uses a value that is already in the list, so it is counted once.",
+   "text": "VRCFuryのトグルが値のリストにすでにある値を使っているため、1回だけ数えます。"
+  },
+  {
+   "id": "Add {0} and play",
+   "text": "{0}を追加してPlay"
+  },
+  {
+   "id": "Added {0} as '{1}'. Delete it to remove it.",
+   "text": "{0}を「{1}」として追加しました。削除するとなくなります。"
+  },
+  {
+   "id": "Added {0} to {1}.",
+   "text": "{0}を{1}に追加しました。"
+  },
+  {
+   "id": "Added {0} to the scene {1}. Press Play to try your avatar; Ctrl+Z removes it.",
+   "text": "{0}をシーンの{1}に追加しました。Playを押すとアバターを試せます。Ctrl+Zで取り消せます。"
+  },
+  {
+   "id": "Added {0} with Merge Skinned Mesh to {1}.",
+   "text": "{0}をMerge Skinned Meshで{1}に追加しました。"
+  },
+  {
+   "id": "Added Bone Proxy to {0}.",
+   "text": "Bone Proxyを{0}に追加しました。"
+  },
+  {
+   "id": "Added Material Swap to {0}.",
+   "text": "Material Swapを{0}に追加しました。"
+  },
+  {
+   "id": "Added Max Texture Size ({0}) to {1}.",
+   "text": "Max Texture Size（{0}）を{1}に追加しました。"
+  },
+  {
+   "id": "Added Merge Armature to {0}.",
+   "text": "Merge Armatureを{0}に追加しました。"
+  },
+  {
+   "id": "Added Mesh Flipper to {0}.",
+   "text": "Mesh Flipperを{0}に追加しました。"
+  },
+  {
+   "id": "Added Parameters to {0}.",
+   "text": "Parametersを{0}に追加しました。"
+  },
+  {
+   "id": "Added Remove Mesh By BlendShape to {0}.",
+   "text": "Remove Mesh By BlendShapeを{0}に追加しました。"
+  },
+  {
+   "id": "Added Shape Changer to {0}.",
+   "text": "Shape Changerを{0}に追加しました。"
+  },
+  {
+   "id": "Added VRCFury's {0} to {1}.",
+   "text": "VRCFuryの{0}を{1}に追加しました。"
+  },
+  {
+   "id": "Adds {0} as a new object {1} at the top of the scene {2}, outside your avatar. It only does something in Play mode. Ctrl+Z removes it.",
+   "text": "{0}を新しいオブジェクト{1}として、シーン{2}の一番上（アバターの外）に追加します。働くのはPlayモードのときだけです。Ctrl+Zで取り消せます。"
+  },
+  {
+   "id": "Adds {0} from {1} to {2}.",
+   "text": "{1}の{0}を{2}に追加します。"
+  },
+  {
+   "id": "Adds {0} to the avatar root, after you confirm. It does this work when you upload; the component itself is not uploaded.",
+   "text": "確認後、{0}をアバターのルートに追加します。処理はアップロード時に行われ、コンポーネント自体はアップロードされません。"
+  },
+  {
+   "id": "Adds {0} with its Standard preset to {1}. It merges parts and animator layers at upload.",
+   "text": "{0}をStandardプリセットで{1}に追加します。アップロード時にパーツとAnimatorレイヤーを結合します。"
+  },
+  {
+   "id": "Adds {0}'s Bone Proxy to {1}. At upload, on a copy, it moves under the {2} bone. Your scene keeps it where it is.",
+   "text": "{0}のBone Proxyを{1}に追加します。アップロード時、コピー上で{2}ボーンの下に移動します。シーン上の位置はそのままです。"
+  },
+  {
+   "id": "Adds {0}'s Material Swap to {1} with {2} swap(s). VRCQuestTools uses it for the parts under {1} when it converts the avatar for Quest. Your materials stay as they are.",
+   "text": "{0}のMaterial Swapを{2}件の差し替え付きで{1}に追加します。VRCQuestToolsがアバターをQuest用に変換するとき、{1}以下のパーツに使われます。マテリアルはそのままです。"
+  },
+  {
+   "id": "Adds {0}'s Max Texture Size to {1}. At upload, textures larger than {2} are made {2}; your files stay as they are.",
+   "text": "{0}のMax Texture Sizeを{1}に追加します。アップロード時に{2}より大きいテクスチャは{2}になります。ファイルはそのままです。"
+  },
+  {
+   "id": "Adds {0}'s Merge Armature to {1}. At upload, on a copy, its bones merge into {2}. Your scene keeps both armatures.",
+   "text": "{0}のMerge Armatureを{1}に追加します。アップロード時、コピー上でそのボーンが{2}に結合されます。シーンには両方のアーマチュアが残ります。"
+  },
+  {
+   "id": "Adds {0}'s Mesh Flipper to {1}. At upload, on a copy, its polygons are {2}. The part in your scene stays as it is.",
+   "text": "{0}のMesh Flipperを{1}に追加します。アップロード時、コピー上でポリゴンが{2}されます。シーン上のパーツはそのままです。"
+  },
+  {
+   "id": "Adds {0}'s Parameters to {1} with {2} parameter(s). At upload, on a copy, they are added to the avatar's parameter list.",
+   "text": "{0}のParametersをパラメーター{2}個付きで{1}に追加します。アップロード時、コピー上でアバターのパラメーターリストに追加されます。"
+  },
+  {
+   "id": "Adds {0}'s Remove Mesh By BlendShape to {1}. At upload, on a copy, it removes the polygons that {2} move. The part in your scene keeps them.",
+   "text": "{0}のRemove Mesh By BlendShapeを{1}に追加します。アップロード時、コピー上で{2}が動かすポリゴンを取り除きます。シーン上のパーツには残ります。"
+  },
+  {
+   "id": "Adds {0}'s Shape Changer to {1}. While {1} is switched on, the polygons that {2} move on {3} are removed at upload, on a copy.",
+   "text": "{0}のShape Changerを{1}に追加します。{1}がオンの間、{3}で{2}が動かすポリゴンは、アップロード時にコピー上で取り除かれます。"
+  },
+  {
+   "id": "Adds {0}'s Trace and Optimize to {1}. It merges parts and trims unused objects at upload.",
+   "text": "{0}のTrace and Optimizeを{1}に追加します。アップロード時にパーツを結合し、使われていないオブジェクトを削除します。"
+  },
+  {
+   "id": "Adds a new object {0} to {1} with {2}'s Merge Skinned Mesh. At upload, on a copy, it merges {3} parts into one. Your parts stay as they are.",
+   "text": "{2}のMerge Skinned Meshを使って、新しいオブジェクト{0}を{1}に追加します。アップロード時、コピー上で{3}個のパーツを1つに結合します。元のパーツはそのままです。"
+  },
+  {
+   "id": "Adds VRCFury's {0} to {1}. At upload, on a copy, every part takes its lighting from the chest bone.",
+   "text": "VRCFuryの{0}を{1}に追加します。アップロード時、コピー上ですべてのパーツが胸ボーンからライティングを受けます。"
+  },
+  {
+   "id": "Adds VRCFury's {0} to {1}. At upload, on a copy, it moves under the head so you can see it in first person.",
+   "text": "VRCFuryの{0}を{1}に追加します。アップロード時、コピー上で頭の下に移動し、一人称視点でも見えるようになります。"
+  },
+  {
+   "id": "Adds VRCQuestTools' Avatar Converter Settings to {0}. On each Android upload, on a copy: {1} {2} PC uploads, your scene and your files stay as they are. Ctrl+Z removes the component.",
+   "text": "VRCQuestToolsのAvatar Converter Settingsを{0}に追加します。Androidへアップロードするたびに、コピー上で：{1} {2} PCへのアップロード、シーン、ファイルはそのままです。Ctrl+Zでコンポーネントを取り消せます。"
+  },
+  {
+   "id": "After VRCQuestTools: counts only what its converter keeps when you upload for Android.",
+   "text": "VRCQuestTools適用後：Android向けにアップロードするとき、変換後に残るものだけを数えます。"
+  },
+  {
+   "id": "AI",
+   "text": "AI"
+  },
+  {
+   "id": "AI helper · waiting while you edit",
+   "text": "AIヘルパー · 編集中は待機中"
+  },
+  {
+   "id": "AI helper is working",
+   "text": "AIヘルパーが作業中です"
+  },
+  {
+   "id": "Already in Play mode.",
+   "text": "すでにPlayモードです。"
+  },
+  {
+   "id": "An estimate: Modular Avatar and VRCFury add these values when you upload. Remove switches you do not need before you upload.",
+   "text": "目安です：Modular AvatarとVRCFuryはアップロード時にこれらの値を追加します。アップロード前に、不要なスイッチを削除してください。"
+  },
+  {
+   "id": "An unlocked Poiyomi material is swapped in only by your {0} animations. Poiyomi does not lock it at upload, so it will show pink. Lock it in the Poiyomi inspector first.",
+   "text": "ロックされていないPoiyomiマテリアルが、{0}のアニメーションでしか差し替えられません。Poiyomiはアップロード時にこれをロックしないため、ピンク色で表示されます。先にPoiyomiのInspectorでロックしてください。"
+  },
+  {
+   "id": "Android after VRCQuestTools",
+   "text": "VRCQuestTools適用後のAndroid"
+  },
+  {
+   "id": "Asks you first: save a new PNG, make maps, see a picture of your texture, and change the avatar's own menu, switches and helper notes (once per avatar until Unity closes).",
+   "text": "先に確認すること：新しいPNGの保存、マップの作成、テクスチャの画像を見ること、アバター自身のメニュー・スイッチ・ヘルパーのメモの変更（Unityを閉じるまで、アバターごとに1回）。"
+  },
+  {
+   "id": "At upload",
+   "text": "アップロード時"
+  },
+  {
+   "id": "At upload the avatar may use about {0} of {1} menu memory slots, counting the values from {2}. VRChat only syncs {1}.",
+   "text": "アップロード時、{2}の値を含めると、アバターはメニューメモリ{1}スロット中約{0}スロットを使う可能性があります。VRChatが同期するのは{1}スロットだけです。"
+  },
+  {
+   "id": "At upload, on a copy, when building for Android: picks the platform first, then converts the avatar for Quest just before Avatar Optimizer runs.",
+   "text": "アップロード時、Android向けにビルドするときにコピー上で：先にプラットフォームを選び、Avatar Optimizerが動く直前にアバターをQuest用に変換します。"
+  },
+  {
+   "id": "At upload, on a copy: builds its {0} component(s) into switches, menus and parameters. Your avatar in the scene is not changed.",
+   "text": "アップロード時、コピー上で：{0}個のコンポーネントをスイッチ、メニュー、パラメーターとして組み込みます。シーン上のアバターは変わりません。"
+  },
+  {
+   "id": "At upload, on a copy: merges its {0} component(s) into the avatar's menu, animator and armature. Your avatar in the scene is not changed.",
+   "text": "アップロード時、コピー上で：{0}個のコンポーネントをアバターのメニュー、Animator、アーマチュアに結合します。シーン上のアバターは変わりません。"
+  },
+  {
+   "id": "At upload, on a copy: optimises this avatar with its default settings, because its setting to optimise every upload is on.",
+   "text": "アップロード時、コピー上で：アップロードのたびに最適化する設定がオンのため、初期設定でこのアバターを最適化します。"
+  },
+  {
+   "id": "At upload: locks {0} unlocked Poiyomi material(s), plus any your base animation layers swap in. The material files stay locked afterwards.",
+   "text": "アップロード時：ロックされていないPoiyomiマテリアル{0}個と、ベースのアニメーションレイヤーが差し替えるマテリアルをロックします。マテリアルファイルは、その後もロックされたままです。"
+  },
+  {
+   "id": "At upload: locks any unlocked Poiyomi material. Every one on this avatar is already locked.",
+   "text": "アップロード時：ロックされていないPoiyomiマテリアルをロックします。このアバターのマテリアルはすべてロック済みです。"
+  },
+  {
+   "id": "At upload: removes the tools' editor-only components, so none of them is uploaded. Their results stay.",
+   "text": "アップロード時：ツールのエディター専用コンポーネントを取り除くため、アップロードされません。処理の結果は残ります。"
+  },
+  {
+   "id": "Avatar Optimizer and d4rk Avatar Optimizer are both on this avatar. They do the same work at upload; keep one.",
+   "text": "Avatar Optimizerとd4rk Avatar Optimizerの両方がこのアバターにあります。アップロード時に同じ処理をするので、どちらか1つにしてください。"
+  },
+  {
+   "id": "Avatar Optimizer caps this at {0} when you upload.",
+   "text": "Avatar Optimizerは、アップロード時にこれを{0}までに制限します。"
+  },
+  {
+   "id": "Avatar Optimizer is on this avatar, and d4rk Avatar Optimizer is set to optimise every upload. They do the same work; keep one.",
+   "text": "Avatar Optimizerがこのアバターにあり、d4rk Avatar Optimizerはアップロードのたびに最適化する設定です。同じ処理をするので、どちらか1つにしてください。"
+  },
+  {
+   "id": "Avistry adds {0} as a new object at the top of the scene {1}, outside your avatar. To remove it later, delete that object.",
+   "text": "Avistryは{0}を新しいオブジェクトとして、シーン{1}の一番上（アバターの外）に追加します。あとで取り除くには、そのオブジェクトを削除してください。"
+  },
+  {
+   "id": "Avistry does not change this. Mixed settings can make a part keep its last look after you turn a switch off.",
+   "text": "Avistryはこれを変更しません。設定が混在していると、スイッチをオフにしたあともパーツが直前の見た目のまま残ることがあります。"
+  },
+  {
+   "id": "Avistry has only checked this with Modular Avatar {0}.",
+   "text": "AvistryはModular Avatar {0}でしか動作確認していません。"
+  },
+  {
+   "id": "Avistry keeps its own working copies of {0}'s menu, parameters and controller next to the originals, and uses them instead. New switches, the helper's notes and dreamed images go in Assets/Avistry/{1}. Every change is still one Ctrl+Z step, and the avatar menu's Avistry copies › Go back to my original files undoes the swap. This lasts until Unity closes.",
+   "text": "Avistryは{0}のメニュー、パラメーター、コントローラーの作業用コピーを元のファイルの隣に作り、そちらを使います。新しいスイッチ、ヘルパーのメモ、生成した画像はAssets/Avistry/{1}に入ります。変更はどれもCtrl+Z 1回分で、アバターメニューの「Avistry のコピー › 元のファイルに戻す」で差し替えを取り消せます。Unityを閉じるまで有効です。"
+  },
+  {
+   "id": "Avistry only removes components from objects in the scene, not from prefab files.",
+   "text": "Avistryがコンポーネントを削除するのはシーン内のオブジェクトだけで、プレハブファイルからは削除しません。"
+  },
+  {
+   "id": "Bakes ambient occlusion (soft shading from the model) into a new image next to the texture and adds it on top as a Multiply layer. Ctrl+Z removes the layer. The new image stays as a new file.",
+   "text": "アンビエントオクルージョン（モデルによるやわらかい陰影）をテクスチャの隣に新しい画像としてベイクし、乗算レイヤーとして上に追加します。Ctrl+Zでレイヤーを取り消せます。新しい画像は新しいファイルとして残ります。"
+  },
+  {
+   "id": "Both objects must be inside the same avatar.",
+   "text": "両方のオブジェクトが同じアバターの中にある必要があります。"
+  },
+  {
+   "id": "Cap at upload instead ({0})",
+   "text": "代わりにアップロード時に制限する（{0}）"
+  },
+  {
+   "id": "Cap textures at upload?",
+   "text": "アップロード時にテクスチャを制限しますか？"
+  },
+  {
+   "id": "Changed {0} on {1}.",
+   "text": "{1}の{0}を変更しました。"
+  },
+  {
+   "id": "Checked with {0}.",
+   "text": "{0}で動作確認済みです。"
+  },
+  {
+   "id": "Converts its {0} material(s) to mobile Toon Standard materials with new textures up to 1024 pixels.",
+   "text": "{0}個のマテリアルを、1024ピクセルまでの新しいテクスチャを使うモバイル向けToon Standardマテリアルに変換します。"
+  },
+  {
+   "id": "Could not open Modular Avatar's Reaction Debugger. Look for it in the GameObject > Modular Avatar menu.",
+   "text": "Modular AvatarのReaction Debuggerを開けませんでした。GameObject > Modular Avatarメニューから探してください。"
+  },
+  {
+   "id": "Counted with the rules of {0} {1}; your version may count differently.",
+   "text": "{0} {1}のルールで数えています。お使いのバージョンでは数え方が違うことがあります。"
+  },
+  {
+   "id": "Ctrl+Z undoes the style.",
+   "text": "Ctrl+Zでスタイルを元に戻せます。"
+  },
+  {
+   "id": "d4rk Avatar Optimizer is on this avatar, but its Apply on upload is off, so it changes nothing at upload.",
+   "text": "d4rk Avatar Optimizerはこのアバターにありますが、Apply on uploadがオフのため、アップロード時には何も変更しません。"
+  },
+  {
+   "id": "Discard the trial",
+   "text": "お試しを破棄"
+  },
+  {
+   "id": "Discarded the trial: took back {0} changes",
+   "text": "お試しを破棄しました：{0}件の変更を元に戻しました"
+  },
+  {
+   "id": "Does nothing at upload.",
+   "text": "アップロード時には何もしません。"
+  },
+  {
+   "id": "Draws {0} with the current layers at {1} pixels and keeps it as a temporary file in this project's Temp folder. The picture is sent to your AI service.",
+   "text": "今のレイヤーで{0}を{1}ピクセルで描き、このプロジェクトのTempフォルダに一時ファイルとして保存します。画像はお使いのAIサービスに送られます。"
+  },
+  {
+   "id": "Draws the pieces of {0} at {1} pixels, each in its own colour with its number, and keeps it as a temporary file in this project's Temp folder. It shows the layout, not the texture's colours. The picture is sent to your AI service.",
+   "text": "{0}のピースを{1}ピクセルで、ピースごとに別の色と番号を付けて描き、このプロジェクトのTempフォルダに一時ファイルとして保存します。配置を示すもので、テクスチャの色ではありません。画像はお使いのAIサービスに送られます。"
+  },
+  {
+   "id": "Each parameter needs its own name.",
+   "text": "パラメーターにはそれぞれ別の名前が必要です。"
+  },
+  {
+   "id": "Each swap needs two different materials, and each original only once.",
+   "text": "差し替えには2つの異なるマテリアルが必要で、元のマテリアルは1回しか使えません。"
+  },
+  {
+   "id": "Enable VRCFury for uploads is off, so VRCFury will not change your avatar when you upload.",
+   "text": "Enable VRCFury for uploadsがオフのため、アップロード時にVRCFuryはアバターを変更しません。"
+  },
+  {
+   "id": "Enable VRCFury for uploads is off, so VRCFury's {0} switches will be missing from your upload.",
+   "text": "Enable VRCFury for uploadsがオフのため、アップロードにVRCFuryのスイッチ{0}個が含まれません。"
+  },
+  {
+   "id": "Enable VRCFury for uploads is off, so VRCFury's switch will be missing from your upload.",
+   "text": "Enable VRCFury for uploadsがオフのため、アップロードにVRCFuryのスイッチが含まれません。"
+  },
+  {
+   "id": "Enter Play mode",
+   "text": "Playモードに入る"
+  },
+  {
+   "id": "Every part to merge must be inside this avatar.",
+   "text": "結合するパーツはすべてこのアバターの中にある必要があります。"
+  },
+  {
+   "id": "Files the helper made stay, because Undo can't remove them:",
+   "text": "ヘルパーが作ったファイルは、元に戻しても削除できないため残ります："
+  },
+  {
+   "id": "flipped",
+   "text": "反転"
+  },
+  {
+   "id": "Follow the helper",
+   "text": "ヘルパーに追従"
+  },
+  {
+   "id": "Found {0}. Checked with {1}.",
+   "text": "{0}が見つかりました。{1}で動作確認済みです。"
+  },
+  {
+   "id": "Gesture Manager and Av3Emulator are both switched on in the open scenes. Keep one: both try to run your avatar in Play mode.",
+   "text": "開いているシーンで、Gesture ManagerとAv3Emulatorの両方がオンになっています。どちらもPlayモードでアバターを動かそうとするので、1つだけにしてください。"
+  },
+  {
+   "id": "Gives PhysBones fixed network IDs, so PC and Android players stay in sync.",
+   "text": "PhysBoneに固定のネットワークIDを付けて、PCとAndroidのプレイヤー間で同期がずれないようにします。"
+  },
+  {
+   "id": "Go back to here",
+   "text": "ここまで戻る"
+  },
+  {
+   "id": "Handled at upload by {0}.",
+   "text": "アップロード時に{0}が処理します。"
+  },
+  {
+   "id": "Hands off for the AI helper",
+   "text": "AIヘルパーに触らせない"
+  },
+  {
+   "id": "Hands off: the AI helper cannot change this.",
+   "text": "触らせない：AIヘルパーはこれを変更できません。"
+  },
+  {
+   "id": "In this scene",
+   "text": "このシーン内"
+  },
+  {
+   "id": "Install Gesture Manager or Av3Emulator to test switches in Play mode.",
+   "text": "Playモードでスイッチを試すには、Gesture ManagerかAv3Emulatorを入れてください。"
+  },
+  {
+   "id": "Installed, but its code did not load. Check the Console for errors.",
+   "text": "インストール済みですが、コードが読み込まれませんでした。Consoleでエラーを確認してください。"
+  },
+  {
+   "id": "Installed, but not working: it needs {0}.",
+   "text": "インストール済みですが、動作していません：{0}が必要です。"
+  },
+  {
+   "id": "It runs when Unity's build target is Android.",
+   "text": "UnityのビルドターゲットがAndroidのときに動きます。"
+  },
+  {
+   "id": "Its Platform Target Settings makes every upload count as {0}.",
+   "text": "Platform Target Settingsにより、すべてのアップロードが{0}として数えられます。"
+  },
+  {
+   "id": "Keep all",
+   "text": "すべて残す"
+  },
+  {
+   "id": "Keep all keeps what the helper did. Discard takes it back.",
+   "text": "「すべて残す」はヘルパーの作業を残します。「破棄」は元に戻します。"
+  },
+  {
+   "id": "Keep everything the helper did in this trial",
+   "text": "このお試しでヘルパーが行ったことをすべて残します"
+  },
+  {
+   "id": "Keep these steps",
+   "text": "これらの手順を残す"
+  },
+  {
+   "id": "Layers on",
+   "text": "オンのレイヤー"
+  },
+  {
+   "id": "Leave Play mode with the Play button. Changes made during Play mode are not kept.",
+   "text": "Playボタンを押してPlayモードを終了します。Playモード中の変更は保存されません。"
+  },
+  {
+   "id": "Let it continue",
+   "text": "続けさせる"
+  },
+  {
+   "id": "Let me edit",
+   "text": "自分で編集する"
+  },
+  {
+   "id": "Let the AI helper change these",
+   "text": "AIヘルパーにこれらを変更させる"
+  },
+  {
+   "id": "Let the AI helper change this",
+   "text": "AIヘルパーにこれを変更させる"
+  },
+  {
+   "id": "Let the helper add and change this tool's components on this avatar until you close Unity",
+   "text": "Unityを閉じるまで、このアバターにあるこのツールのコンポーネントをヘルパーが追加・変更できるようにします"
+  },
+  {
+   "id": "Let the helper make Avistry's own files for this avatar until you close Unity",
+   "text": "Unityを閉じるまで、このアバター用のAvistry独自のファイルをヘルパーが作れるようにします"
+  },
+  {
+   "id": "lilToon can rebuild its shaders to add an effect. It can take a minute.",
+   "text": "lilToonは効果を加えるためにシェーダーを作り直すことがあります。1分ほどかかる場合があります。"
+  },
+  {
+   "id": "lilToon style",
+   "text": "lilToonスタイル"
+  },
+  {
+   "id": "Lock",
+   "text": "ロック"
+  },
+  {
+   "id": "Locked",
+   "text": "ロック済み"
+  },
+  {
+   "id": "made two-sided",
+   "text": "両面化"
+  },
+  {
+   "id": "Makes a new face shadow map image next to {0} from the selected pieces. It is then put in the material and its face shading is switched to SDF. Ctrl+Z undoes that.",
+   "text": "選択したピースから、{0}の隣に新しいフェイスシャドウマップ画像を作ります。作った画像はマテリアルに入れられ、顔の陰影がSDFに切り替わります。Ctrl+Zで元に戻せます。"
+  },
+  {
+   "id": "Makes a new face shadow map image next to {0} from the selected pieces. The material is not changed.",
+   "text": "選択したピースから、{0}の隣に新しいフェイスシャドウマップ画像を作ります。マテリアルは変更されません。"
+  },
+  {
+   "id": "Makes a new normal map image next to {0}. It is then put in the material's normal map slot. Ctrl+Z undoes that.",
+   "text": "{0}の隣に新しいノーマルマップ画像を作ります。作った画像はマテリアルのノーマルマップ欄に入れられます。Ctrl+Zで元に戻せます。"
+  },
+  {
+   "id": "Makes a new normal map image next to {0}. The material is not changed.",
+   "text": "{0}の隣に新しいノーマルマップ画像を作ります。マテリアルは変更されません。"
+  },
+  {
+   "id": "Makes menu icons at most 128×128 and compresses them.",
+   "text": "メニューアイコンを最大128×128にして圧縮します。"
+  },
+  {
+   "id": "Max Texture Size is already on the avatar root.",
+   "text": "アバターのルートには、すでにMax Texture Sizeがあります。"
+  },
+  {
+   "id": "Merged parts can affect toggles that switch single parts on and off, so check your switches after the upload.",
+   "text": "パーツを結合すると、パーツ単体をオン・オフするスイッチに影響することがあります。アップロード後にスイッチを確認してください。"
+  },
+  {
+   "id": "Modular Avatar is not ready in this project.",
+   "text": "Modular Avatarはこのプロジェクトではまだ使えません。"
+  },
+  {
+   "id": "Modular Avatar merges '{0}' with Write Defaults off while your {1} uses on. Tick Match Avatar Write Defaults on the Merge Animator to keep them the same.",
+   "text": "Modular Avatarは「{0}」をWrite Defaultsオフで結合しますが、{1}はオンを使っています。揃えるには、Merge AnimatorのMatch Avatar Write Defaultsにチェックを入れてください。"
+  },
+  {
+   "id": "Modular Avatar merges '{0}' with Write Defaults on while your {1} uses off. Tick Match Avatar Write Defaults on the Merge Animator to keep them the same.",
+   "text": "Modular Avatarは「{0}」をWrite Defaultsオンで結合しますが、{1}はオフを使っています。揃えるには、Merge AnimatorのMatch Avatar Write Defaultsにチェックを入れてください。"
+  },
+  {
+   "id": "Name at least one material to swap.",
+   "text": "入れ替えるマテリアルを1つ以上入力してください。"
+  },
+  {
+   "id": "Name at least one parameter.",
+   "text": "パラメーターを1つ以上入力してください。"
+  },
+  {
+   "id": "Name at least one shape key.",
+   "text": "シェイプキーを1つ以上入力してください。"
+  },
+  {
+   "id": "NDMF Console did not open. Use Tools > NDM Framework > Show NDMF Console.",
+   "text": "NDMF Consoleを開けませんでした。Tools > NDM Framework > Show NDMF Consoleから開いてください。"
+  },
+  {
+   "id": "NDMF is off in Play mode, so Modular Avatar switches are not built (Tools > NDM Framework > Apply on Play).",
+   "text": "PlayモードではNDMFがオフのため、Modular Avatarのスイッチは作られません（Tools > NDM Framework > Apply on Play）。"
+  },
+  {
+   "id": "NDMF's Apply on Build is off, so {0} will not run when you upload.",
+   "text": "NDMFのApply on Buildがオフのため、アップロード時に{0}は動きません。"
+  },
+  {
+   "id": "needs another lilToon shader",
+   "text": "別のlilToonシェーダーが必要です"
+  },
+  {
+   "id": "Neither {0} nor {1} is ready in this project.",
+   "text": "このプロジェクトでは、{0}も{1}もまだ使えません。"
+  },
+  {
+   "id": "Never: overwrite your originals, delete files, run code or install updates.",
+   "text": "決してしないこと：元のファイルの上書き、ファイルの削除、コードの実行、アップデートのインストール。"
+  },
+  {
+   "id": "Newer than checked",
+   "text": "動作確認済みより新しい"
+  },
+  {
+   "id": "No lilToon presets found",
+   "text": "lilToonのプリセットが見つかりません"
+  },
+  {
+   "id": "No numbers changed.",
+   "text": "変更した数値はありません。"
+  },
+  {
+   "id": "Not working",
+   "text": "動作していません"
+  },
+  {
+   "id": "Notes for {0}: {1}",
+   "text": "{0}のメモ：{1}件"
+  },
+  {
+   "id": "Older than checked",
+   "text": "動作確認済みより古い"
+  },
+  {
+   "id": "On this avatar",
+   "text": "このアバター上"
+  },
+  {
+   "id": "Only for switches made with Modular Avatar.",
+   "text": "Modular Avatarで作ったスイッチ専用です。"
+  },
+  {
+   "id": "Open a scene first.",
+   "text": "先にシーンを開いてください。"
+  },
+  {
+   "id": "Open download page",
+   "text": "ダウンロードページを開く"
+  },
+  {
+   "id": "Open NDMF Console",
+   "text": "NDMF Consoleを開く"
+  },
+  {
+   "id": "Open the tool",
+   "text": "ツールを開く"
+  },
+  {
+   "id": "Opens {0} at {1}. Opening it changes nothing; any button inside it is yours to press.",
+   "text": "{1}から{0}を開きます。開くだけでは何も変わりません。中のボタンを押すかどうかはあなたが決めます。"
+  },
+  {
+   "id": "Opens {0}'s own window. Avistry presses nothing.",
+   "text": "{0}の専用ウィンドウを開きます。Avistryは何も押しません。"
+  },
+  {
+   "id": "Opens its page.",
+   "text": "そのページを開きます。"
+  },
+  {
+   "id": "Opens NDMF's own window on this avatar. Avistry builds nothing.",
+   "text": "このアバターのNDMF専用ウィンドウを開きます。Avistryはビルドしません。"
+  },
+  {
+   "id": "Opens the checklist with the details and the fix.",
+   "text": "詳細と直し方が載ったチェックリストを開きます。"
+  },
+  {
+   "id": "Order not known: runs at the same point as another tool.",
+   "text": "順番は不明です：ほかのツールと同じタイミングで動きます。"
+  },
+  {
+   "id": "Order not known.",
+   "text": "順番は不明です。"
+  },
+  {
+   "id": "Pick a part with shape keys.",
+   "text": "シェイプキーのあるパーツを選んでください。"
+  },
+  {
+   "id": "Pick a part.",
+   "text": "パーツを選んでください。"
+  },
+  {
+   "id": "Pick an object inside an avatar: under the object with the VRC Avatar Descriptor.",
+   "text": "アバターの中にあるオブジェクト（VRC Avatar Descriptorのあるオブジェクトの下）を選んでください。"
+  },
+  {
+   "id": "Pick an object that is not the avatar root or part of its armature.",
+   "text": "アバターのルートでも、そのアーマチュアの一部でもないオブジェクトを選んでください。"
+  },
+  {
+   "id": "Pick an object.",
+   "text": "オブジェクトを選んでください。"
+  },
+  {
+   "id": "Pick at least two parts to merge.",
+   "text": "結合するパーツを2つ以上選んでください。"
+  },
+  {
+   "id": "Pick some pieces first.",
+   "text": "先にピースを選んでください。"
+  },
+  {
+   "id": "Pick the avatar root: the object with the VRC Avatar Descriptor.",
+   "text": "アバターのルート（VRC Avatar Descriptorのあるオブジェクト）を選んでください。"
+  },
+  {
+   "id": "Pick the object to attach.",
+   "text": "取り付けるオブジェクトを選んでください。"
+  },
+  {
+   "id": "Pick the object to hold it and the part with the shape keys.",
+   "text": "コンポーネントを付けるオブジェクトと、シェイプキーのあるパーツを選んでください。"
+  },
+  {
+   "id": "Pick the object to hold it.",
+   "text": "コンポーネントを付けるオブジェクトを選んでください。"
+  },
+  {
+   "id": "Pick the object to show in first person, not the avatar root.",
+   "text": "一人称視点で表示するオブジェクトを選んでください（アバターのルートは不可）。"
+  },
+  {
+   "id": "Pick the outfit's armature and the avatar's armature.",
+   "text": "衣装のアーマチュアと、アバターのアーマチュアを選んでください。"
+  },
+  {
+   "id": "Pick the outfit's own armature, outside the avatar's armature.",
+   "text": "アバターのアーマチュアの外にある、衣装自身のアーマチュアを選んでください。"
+  },
+  {
+   "id": "Piece",
+   "text": "ピース"
+  },
+  {
+   "id": "Pieces selected",
+   "text": "選択中のピース"
+  },
+  {
+   "id": "Play mode builds '{0}' the way an upload does. Then flip it from the tester's menu.",
+   "text": "Playモードでは、アップロードと同じ方法で「{0}」が作られます。そのあと、テスターのメニューから切り替えてください。"
+  },
+  {
+   "id": "Put lilToon's ‘{0}’ style on {1}? It changes colours and effect settings. Your texture and the shader stay as they are.",
+   "text": "lilToonの「{0}」スタイルを{1}に適用しますか？色とエフェクトの設定が変わります。テクスチャとシェーダーはそのままです。"
+  },
+  {
+   "id": "Puts one of lilToon's own presets on this copy. Your texture and the shader stay as they are. Ctrl+Z undoes it.",
+   "text": "lilToon標準のプリセットをこのコピーに適用します。テクスチャとシェーダーはそのままです。Ctrl+Zで元に戻せます。"
+  },
+  {
+   "id": "Read from your avatar before the build, in the order the tools run. The real result is known only after a build.",
+   "text": "ビルド前のアバターを読み取り、ツールが動く順に表示しています。実際の結果はビルドしてみないと分かりません。"
+  },
+  {
+   "id": "Reads your avatar and changes nothing on its own. Add on a fix puts a community tool's component on the avatar root when you confirm; it works at upload, is not uploaded itself, and Ctrl+Z removes it.",
+   "text": "アバターを読み取るだけで、自動では何も変更しません。修正の「追加」を確認して押すと、コミュニティツールのコンポーネントがアバターのルートに置かれます。これはアップロード時に働き、それ自体はアップロードされません。Ctrl+Zで取り除けます。"
+  },
+  {
+   "id": "Removed {0} from {1}.",
+   "text": "{1}から{0}を削除しました。"
+  },
+  {
+   "id": "Removes {0} from {1}. Ctrl+Z puts it back.",
+   "text": "{1}から{0}を削除します。Ctrl+Zで元に戻せます。"
+  },
+  {
+   "id": "Removes {0} PhysBone(s), {1} PhysBone collider(s) and {2} contact(s).",
+   "text": "PhysBoneを{0}個、PhysBoneコライダーを{1}個、コンタクトを{2}個削除します。"
+  },
+  {
+   "id": "Removes vertex colours and the extra material slots that each part's mesh does not use.",
+   "text": "頂点カラーと、各パーツのメッシュが使っていない余分なマテリアルスロットを削除します。"
+  },
+  {
+   "id": "Run",
+   "text": "実行"
+  },
+  {
+   "id": "Run nothing",
+   "text": "何も実行しない"
+  },
+  {
+   "id": "Run the ticked steps as one Ctrl+Z step",
+   "text": "チェックした手順を、Ctrl+Z 1回分としてまとめて実行します"
+  },
+  {
+   "id": "Runs Modular Avatar's Setup Outfit on {0}. It adds Merge Armature so the outfit follows {1}'s bones at upload, renames the outfit's bones to match the avatar's, may turn the outfit's arms to match the avatar's pose, and adds Mesh Settings so its lighting and bounds match. Ctrl+Z undoes it in one step.",
+   "text": "{0}にModular AvatarのSetup Outfitを実行します。アップロード時に衣装が{1}のボーンに追従するようMerge Armatureを追加し、衣装のボーン名をアバターに合わせて変更します。衣装の腕をアバターのポーズに合わせて回転させることもあります。さらに、ライティングとバウンズを揃えるMesh Settingsも追加します。Ctrl+Z 1回で元に戻せます。"
+  },
+  {
+   "id": "Set up",
+   "text": "セットアップ"
+  },
+  {
+   "id": "Set up in VRCQuestTools",
+   "text": "VRCQuestToolsでセットアップ"
+  },
+  {
+   "id": "Set up in VRCQuestTools: selects the avatar root and opens Setup Avatar for Mobile. You finish there.",
+   "text": "VRCQuestToolsでセットアップ：アバターのルートを選択し、Setup Avatar for Mobileを開きます。続きはそちらで行ってください。"
+  },
+  {
+   "id": "Show notes",
+   "text": "メモを表示"
+  },
+  {
+   "id": "Show the tab or list the helper is working in and flash what it changed.",
+   "text": "ヘルパーが作業しているタブやリストを表示し、変更した箇所を点滅させます。"
+  },
+  {
+   "id": "Some Modular Avatar menu items could not be read, so their values are not counted.",
+   "text": "Modular Avatarのメニュー項目の一部を読み取れなかったため、その値は数に含まれていません。"
+  },
+  {
+   "id": "Some VRCFury components, such as Full Controller or SPS, can add values that are not counted here.",
+   "text": "Full ControllerやSPSなど、VRCFuryのコンポーネントの一部は、ここに含まれていない値を追加することがあります。"
+  },
+  {
+   "id": "Start with the first fix below. This window only reads your avatar unless you press Add.",
+   "text": "下の最初の修正から始めましょう。「追加」を押さない限り、このウィンドウはアバターを読み取るだけです。"
+  },
+  {
+   "id": "Starting Play mode.",
+   "text": "Playモードを開始します。"
+  },
+  {
+   "id": "Step {0} of {1}",
+   "text": "手順 {0}/{1}"
+  },
+  {
+   "id": "Switch it on for PC, Android or both.",
+   "text": "PC、Android、またはその両方でオンにしてください。"
+  },
+  {
+   "id": "Switch it on to measure your avatar. It only reads your avatar unless you press Add on a fix.",
+   "text": "オンにするとアバターを計測します。修正の「追加」を押さない限り、アバターを読み取るだけです。"
+  },
+  {
+   "id": "Take back everything the helper did since the trial started",
+   "text": "お試し開始後にヘルパーが行ったことをすべて取り消します"
+  },
+  {
+   "id": "Take these steps back",
+   "text": "これらの手順を取り消す"
+  },
+  {
+   "id": "Takes back this step and every helper step after it",
+   "text": "この手順と、それ以降のヘルパーの手順をすべて取り消します"
+  },
+  {
+   "id": "Test '{0}' in Play mode?",
+   "text": "「{0}」をPlayモードでテストしますか？"
+  },
+  {
+   "id": "Test in Play mode...",
+   "text": "Playモードでテスト..."
+  },
+  {
+   "id": "The AI helper can still see this layer, but cannot change it.",
+   "text": "AIヘルパーはこのレイヤーを見ることはできますが、変更はできません。"
+  },
+  {
+   "id": "The AI helper can still see this switch, but cannot change it.",
+   "text": "AIヘルパーはこのスイッチを見ることはできますが、変更はできません。"
+  },
+  {
+   "id": "The avatar has no {0} bone.",
+   "text": "このアバターには{0}ボーンがありません。"
+  },
+  {
+   "id": "The component stays in your scene and is not uploaded. Ctrl+Z removes it.",
+   "text": "このコンポーネントはシーンに残り、アップロードされません。Ctrl+Zで取り除けます。"
+  },
+  {
+   "id": "The copy is saved unlocked so it keeps working on its own; Poiyomi locks it again when you upload.",
+   "text": "コピーはロックを解除した状態で保存されるので、そのまま単独で使えます。アップロードするとPoiyomiが再びロックします。"
+  },
+  {
+   "id": "The helper may edit again",
+   "text": "ヘルパーが再び編集できます"
+  },
+  {
+   "id": "The helper waits 30 seconds while you work",
+   "text": "あなたが作業している間、ヘルパーは30秒待ちます"
+  },
+  {
+   "id": "The original is locked. Unlock the copy in the Poiyomi inspector before you edit it further.",
+   "text": "元のマテリアルはロックされています。さらに編集する前に、PoiyomiのInspectorでコピーのロックを解除してください。"
+  },
+  {
+   "id": "The outfit and the avatar's armature must be inside the same avatar.",
+   "text": "衣装とアバターのアーマチュアは、同じアバターの中にある必要があります。"
+  },
+  {
+   "id": "The VRChat Avatars SDK is not in this project, so this avatar cannot be uploaded and no tool's upload step runs.",
+   "text": "このプロジェクトにはVRChat Avatars SDKがないため、このアバターはアップロードできず、どのツールのアップロード処理も動きません。"
+  },
+  {
+   "id": "These are the materials it converts. Check how they look in VRCQuestTools before you upload.",
+   "text": "これらが変換されるマテリアルです。アップロード前に、VRCQuestToolsで見た目を確認してください。"
+  },
+  {
+   "id": "This copy no longer uses lilToon.",
+   "text": "このコピーはもうlilToonを使っていません。"
+  },
+  {
+   "id": "This goes back to just before “{1}” and takes back {0} of the helper's steps. Redo (Ctrl+Y) can bring them back.",
+   "text": "「{1}」の直前まで戻り、ヘルパーの手順を{0}個取り消します。「やり直す」（Ctrl+Y）で復元できます。"
+  },
+  {
+   "id": "This lilToon preset is gone.",
+   "text": "このlilToonプリセットはなくなりました。"
+  },
+  {
+   "id": "This Modular Avatar version has no Reaction Debugger.",
+   "text": "このバージョンのModular Avatarには、Reaction Debuggerがありません。"
+  },
+  {
+   "id": "This one cannot be tested in Play mode.",
+   "text": "これはPlay modeではテストできません。"
+  },
+  {
+   "id": "This preset can't be used on the copy.",
+   "text": "このプリセットはコピーには使えません。"
+  },
+  {
+   "id": "This takes back the helper's {0} changes since the trial started. Redo (Ctrl+Y) can bring them back.",
+   "text": "お試し開始後のヘルパーの変更{0}件を取り消します。「やり直す」（Ctrl+Y）で復元できます。"
+  },
+  {
+   "id": "This version of {0} is not one Avistry knows how to set up. Add it from its own menu.",
+   "text": "このバージョンの{0}は、Avistryではセットアップ方法が分かりません。そのツール自身のメニューから追加してください。"
+  },
+  {
+   "id": "Trial · {0} changes",
+   "text": "お試し中 · 変更{0}件"
+  },
+  {
+   "id": "Try in Modular Avatar",
+   "text": "Modular Avatarで試す"
+  },
+  {
+   "id": "Turn it back on in the menu bar: Tools > NDM Framework > Apply on Build.",
+   "text": "メニューバーのTools > NDM Framework > Apply on Buildで、再びオンにしてください。"
+  },
+  {
+   "id": "Turn it back on in the menu bar: Tools > VRCFury > Settings > Enable VRCFury for uploads.",
+   "text": "メニューバーのTools > VRCFury > Settings > Enable VRCFury for uploadsで、再びオンにしてください。"
+  },
+  {
+   "id": "Turn on upload optimisation?",
+   "text": "アップロード最適化をオンにしますか？"
+  },
+  {
+   "id": "Two d4rk Avatar Optimizer components are switched on. The upload stops with an error; keep one.",
+   "text": "d4rk Avatar Optimizerのコンポーネントが2つオンになっています。アップロードはエラーで止まるので、1つだけ残してください。"
+  },
+  {
+   "id": "Unity did not remove {0} from {1}.",
+   "text": "Unityは{1}から{0}を削除しませんでした。"
+  },
+  {
+   "id": "Unity enters Play mode with {0}, so you can try {1}'s menu and switches. Press Play again to leave. Changes to the scene made in Play mode are not kept.",
+   "text": "Unityは{0}を使ってPlayモードに入るので、{1}のメニューとスイッチを試せます。終了するには、もう一度Playを押してください。Playモードでシーンに加えた変更は保存されません。"
+  },
+  {
+   "id": "Uses {0} ('{1}') in the scene.",
+   "text": "シーン内の{0}（「{1}」）を使います。"
+  },
+  {
+   "id": "VRCFury already fixes bounding boxes on every avatar (Tools > VRCFury > Settings), and its Bounding Box Fix component no longer does anything.",
+   "text": "VRCFuryはすでにすべてのアバターでバウンディングボックスを修正しており（Tools > VRCFury > Settings）、Bounding Box Fixコンポーネントはもう何もしません。"
+  },
+  {
+   "id": "VRCFury is off in Play mode (Tools > VRCFury > Settings > Enable VRCFury in play mode).",
+   "text": "PlayモードではVRCFuryがオフです（Tools > VRCFury > Settings > Enable VRCFury in play mode）。"
+  },
+  {
+   "id": "VRCFury's {0} is already on {1}.",
+   "text": "VRCFuryの{0}は、すでに{1}にあります。"
+  },
+  {
+   "id": "VRCFury's Parameter Compressor can make the real number lower.",
+   "text": "VRCFuryのParameter Compressorを使うと、実際の数はもっと少なくなることがあります。"
+  },
+  {
+   "id": "VRCQuestTools did not open. Select the avatar, then use Tools > VRCQuestTools > Setup Avatar for Mobile.",
+   "text": "VRCQuestToolsを開けませんでした。アバターを選択してから、Tools > VRCQuestTools > Setup Avatar for Mobileを使ってください。"
+  },
+  {
+   "id": "VRCQuestTools has its own settings for the original material; add the new copy there too, or it uses the default ones.",
+   "text": "VRCQuestToolsには、元のマテリアル用の専用設定があります。新しいコピーもそこに追加してください。追加しないと、デフォルトの設定が使われます。"
+  },
+  {
+   "id": "VRCQuestTools is set to PC on this avatar (Platform Target Settings), so it does not convert them.",
+   "text": "このアバターではVRCQuestToolsがPCに設定されている（Platform Target Settings）ため、変換されません。"
+  },
+  {
+   "id": "VRCQuestTools is set up on this avatar. Switch the build target to Android to upload the Quest version.",
+   "text": "このアバターにはVRCQuestToolsが設定済みです。Quest版をアップロードするには、ビルドターゲットをAndroidに切り替えてください。"
+  },
+  {
+   "id": "VRCQuestTools is set up. Switch the build target to Android to upload the Quest version",
+   "text": "VRCQuestToolsは設定済みです。Quest版をアップロードするには、ビルドターゲットをAndroidに切り替えてください"
+  },
+  {
+   "id": "VRCQuestTools turns {0} materials into Quest materials when you upload",
+   "text": "アップロード時に、VRCQuestToolsが{0}個のマテリアルをQuest用マテリアルに変換します"
+  },
+  {
+   "id": "VRCQuestTools turns {0} materials into Quest materials when you upload.",
+   "text": "アップロード時に、VRCQuestToolsが{0}個のマテリアルをQuest用マテリアルに変換します。"
+  },
+  {
+   "id": "VRCQuestTools turns 1 material into a Quest material when you upload",
+   "text": "アップロード時に、VRCQuestToolsが1個のマテリアルをQuest用マテリアルに変換します"
+  },
+  {
+   "id": "VRCQuestTools turns 1 material into a Quest material when you upload.",
+   "text": "アップロード時に、VRCQuestToolsが1個のマテリアルをQuest用マテリアルに変換します。"
+  },
+  {
+   "id": "While it works, Avistry shows a cover with what it is doing. Click Let me edit to pause it.",
+   "text": "ヘルパーの作業中は、Avistryが作業内容を表示するカバーを出します。「自分で編集する」をクリックすると一時停止します。"
+  },
+  {
+   "id": "Without asking: look, select pieces, recolour, add and change layers, draw patterns and shapes (each one Ctrl+Z step).",
+   "text": "確認なしで行うこと：表示、ピースの選択、色替え、レイヤーの追加と変更、模様や図形の描画（どれもCtrl+Zで1ステップずつ戻せます）。"
+  },
+  {
+   "id": "would replace your texture",
+   "text": "テクスチャを置き換えてしまいます"
+  },
+  {
+   "id": "Your AI helper asks to add {0} to the scene, to try your avatar in Play mode.",
+   "text": "AIヘルパーが、Playモードでアバターを試すために、{0}をシーンに追加したいと言っています。"
+  },
+  {
+   "id": "Your AI helper asks to add and change {0} components on {1}. They change what is uploaded.",
+   "text": "AIヘルパーが、{1}の{0}コンポーネントを追加・変更したいと言っています。アップロードされる内容が変わります。"
+  },
+  {
+   "id": "Your AI helper asks to bake ambient occlusion for {0}: a new image and a layer.",
+   "text": "AIヘルパーが、{0}のアンビエントオクルージョンをベイクしたいと言っています（新しい画像とレイヤーができます）。"
+  },
+  {
+   "id": "Your AI helper asks to enter Play mode to test your avatar.",
+   "text": "AIヘルパーが、アバターをテストするためにPlayモードに入りたいと言っています。"
+  },
+  {
+   "id": "Your AI helper asks to make a new face shadow map from {0} and use it on the material.",
+   "text": "AIヘルパーが、{0}から新しいフェイスシャドウマップを作り、マテリアルに使いたいと言っています。"
+  },
+  {
+   "id": "Your AI helper asks to make a new face shadow map from {0}.",
+   "text": "AIヘルパーが、{0}から新しいフェイスシャドウマップを作りたいと言っています。"
+  },
+  {
+   "id": "Your AI helper asks to make a new normal map from {0} and use it on the material.",
+   "text": "AIヘルパーが、{0}から新しいノーマルマップを作り、マテリアルに使いたいと言っています。"
+  },
+  {
+   "id": "Your AI helper asks to make a new normal map from {0}.",
+   "text": "AIヘルパーが、{0}から新しいノーマルマップを作りたいと言っています。"
+  },
+  {
+   "id": "Your AI helper asks to make Avistry's own files for {0}: working copies, new switches and its notes. Your originals stay as they are.",
+   "text": "AIヘルパーが、{0}用のAvistry専用ファイル（作業用コピー、新しいスイッチ、メモ）を作りたいと言っています。元のファイルはそのままです。"
+  },
+  {
+   "id": "Your AI helper asks to open {0} for {1}.",
+   "text": "AIヘルパーが、{1}のために{0}を開きたいと言っています。"
+  },
+  {
+   "id": "Your AI helper asks to open {0}.",
+   "text": "AIヘルパーが、{0}を開きたいと言っています。"
+  },
+  {
+   "id": "Your AI helper asks to save a new PNG and material copy of {0}. Your original stays as it is.",
+   "text": "AIヘルパーが、{0}の新しいPNGとマテリアルのコピーを保存したいと言っています。元のファイルはそのままです。"
+  },
+  {
+   "id": "Your AI helper asks to save a new PNG of {0}. Your original stays as it is.",
+   "text": "AIヘルパーが、{0}の新しいPNGを保存したいと言っています。元のファイルはそのままです。"
+  },
+  {
+   "id": "Your AI helper asks to see a numbered map of the pieces. It will be sent to your AI service.",
+   "text": "AIヘルパーが、ピースに番号を振ったマップを見たいと言っています。マップはお使いのAIサービスに送られます。"
+  },
+  {
+   "id": "Your AI helper asks to see a picture of your texture. It will be sent to your AI service.",
+   "text": "AIヘルパーが、テクスチャの画像を見たいと言っています。画像はお使いのAIサービスに送られます。"
+  },
+  {
+   "id": "Your AI helper asks to set up {0} as an outfit on {1} with Modular Avatar.",
+   "text": "AIヘルパーが、Modular Avatarで{0}を{1}の衣装としてセットアップしたいと言っています。"
+  },
+  {
+   "id": "Your AI helper asks to set up {0} for Android (Quest) uploads with VRCQuestTools.",
+   "text": "AIヘルパーが、VRCQuestToolsで{0}をAndroid（Quest）向けアップロード用にセットアップしたいと言っています。"
+  },
+  {
+   "id": "Your AI helper suggests {0}: {1}. Untick any step you don't want, then Run.",
+   "text": "AIヘルパーから{0}の提案です：{1}。不要な手順はチェックを外してから、「実行」を押してください。"
+  },
+  {
+   "id": "Your AI helper tried {0} so you can see it: {1}. Apply keeps it. Skip takes it back.",
+   "text": "AIヘルパーが、確認用に{0}を試しました：{1}。「適用」で残し、「スキップ」で取り消します。"
+  },
+  {
+   "id": "your avatar",
+   "text": "あなたのアバター"
+  },
+  {
+   "id": "Your Quest version is made from these materials when you build for Android, so this edit carries over.",
+   "text": "Android向けにビルドすると、Quest版はこれらのマテリアルから作られるため、この編集はそのまま引き継がれます。"
+  },
+  {
+   "id": "Your texture files and import settings are not changed, so other avatars that use them are not affected.",
+   "text": "テクスチャファイルとインポート設定は変更されないので、それらを使っている他のアバターには影響しません。"
   }
  ]
 }
