@@ -38,8 +38,7 @@ namespace Avistry.Textures
             Changed?.Invoke();
         }
 
-        static int Order(string id) => id == "textures" ? 0 : id == "features" ? 1 : id == "performance" ? 2
-            : id == AvatarWorkbenchModule.Id ? 3 : 10;
+        static int Order(string id) => id == "textures" ? 0 : id == "features" ? 1 : id == "performance" ? 2 : 10;
 
         internal static IAvistryModule Find(string id)
         {

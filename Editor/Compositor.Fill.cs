@@ -8,8 +8,6 @@ namespace Avistry.Textures
     {
         const byte FillColourEdge = 1, FillOutside = 2, FillClosedGap = 3, FillGapEdge = 4;
         byte[] _fillMirrorBytes;
-        List<(int first, int end)> _connectedFillRuns;
-        Queue<int> _connectedFillGrowth;
 
         int ScopedFillIndex(Vector2 uv)
         {
@@ -43,6 +41,8 @@ namespace Avistry.Textures
 
             int size = Width * Height;
             if (_fillBytes == null || _fillBytes.Length != size) _fillBytes = new byte[size];
+            bool needsQueue = !stroke.fillWholeIsland && (!stroke.fillAllMatches || stroke.fillAreaScaling > 0f);
+            if (needsQueue && (_fillQueue == null || _fillQueue.Length != size)) _fillQueue = new int[size];
             RasterScopedFill(stroke, region, uv, 0, _fillBytes);
 
             if (hasMirror)
@@ -124,30 +124,41 @@ namespace Avistry.Textures
                 CloseScopedFillGaps(result, gapX, gapY, start);
             }
 
-            if (!stroke.fillAllMatches)
-            {
-                bool CanFill(int index) => closeGaps ? result[index] == 0 :
-                    result[index] != byte.MaxValue && Allows(index) && Matches(index);
-                FillConnectedRuns(result, start, grow, CanFill, index => Allows(index, padding: true));
-                if (closeGaps) FinishClosedFillGaps(result, Width, Height);
-                return;
-            }
-
-            if (_fillQueue == null || _fillQueue.Length != result.Length) _fillQueue = new int[result.Length];
             int head = 0, tail = 0;
             void Add(int index)
             {
                 result[index] = byte.MaxValue;
                 _fillQueue[tail++] = index;
             }
-            void TryGrow(int x, int y)
+            void TryAdd(int x, int y, bool match)
             {
                 if (x < 0 || x >= Width || y < 0 || y >= Height) return;
                 int index = y * Width + x;
-                if (result[index] != byte.MaxValue && Allows(index, padding: true)) Add(index);
+                if (closeGaps && match)
+                {
+                    if (result[index] == 0) Add(index);
+                }
+                else if (result[index] != byte.MaxValue && Allows(index, padding: !match) && (!match || Matches(index))) Add(index);
             }
 
-            for (int i = 0; i < result.Length; i++) if (Allows(i) && Matches(i)) Add(i);
+            if (stroke.fillAllMatches)
+            {
+                for (int i = 0; i < result.Length; i++) if (Allows(i) && Matches(i)) Add(i);
+            }
+            else
+            {
+                Add(start);
+                while (head < tail)
+                {
+                    int index = _fillQueue[head++], x = index % Width, y = index / Width;
+                    TryAdd(x - 1, y, true);
+                    TryAdd(x + 1, y, true);
+                    TryAdd(x, y - 1, true);
+                    TryAdd(x, y + 1, true);
+                }
+            }
+
+            head = 0;
             for (int pass = 0; pass < grow && head < tail; pass++)
             {
                 int end = tail;
@@ -156,77 +167,10 @@ namespace Avistry.Textures
                     int index = _fillQueue[head++], x = index % Width, y = index / Width;
                     for (int dy = -1; dy <= 1; dy++)
                         for (int dx = -1; dx <= 1; dx++)
-                            if (dx != 0 || dy != 0) TryGrow(x + dx, y + dy);
+                            if (dx != 0 || dy != 0) TryAdd(x + dx, y + dy, false);
                 }
             }
-        }
-
-        void FillConnectedRuns(byte[] result, int seed, int grow, Func<int, bool> canFill, Func<int, bool> allowsGrowth)
-        {
-            int width = Width;
-            var runs = _connectedFillRuns ??= new List<(int first, int end)>();
-            runs.Clear();
-
-            int AddRun(int index)
-            {
-                int row = index - index % width;
-                int first = index;
-                int end = index + 1;
-                while (first > row && canFill(first - 1)) first--;
-                while (end < row + width && canFill(end)) end++;
-                Array.Fill(result, byte.MaxValue, first, end - first);
-                runs.Add((first, end));
-                return end;
-            }
-
-            void FillAdjacentRow(int first, int end)
-            {
-                for (int index = first; index < end;)
-                    index = canFill(index) ? AddRun(index) : index + 1;
-            }
-
-            AddRun(seed);
-            for (int i = 0; i < runs.Count; i++)
-            {
-                var (first, end) = runs[i];
-                if (first >= width) FillAdjacentRow(first - width, end - width);
-                if (first < result.Length - width) FillAdjacentRow(first + width, end + width);
-            }
-            if (grow == 0) return;
-
-            var frontier = _connectedFillGrowth ??= new Queue<int>();
-            frontier.Clear();
-
-            void GrowPixel(int index)
-            {
-                if (result[index] == byte.MaxValue || !allowsGrowth(index)) return;
-                result[index] = byte.MaxValue;
-                frontier.Enqueue(index);
-            }
-
-            void GrowRun(int first, int end)
-            {
-                int row = first - first % width;
-                if (first > row) GrowPixel(--first);
-                if (end < row + width) GrowPixel(end++);
-                if (row > 0)
-                    for (int i = first - width; i < end - width; i++) GrowPixel(i);
-                if (row + width < result.Length)
-                    for (int i = first + width; i < end + width; i++) GrowPixel(i);
-            }
-
-            // Grow from the original runs once, then visit only the pixels added in each pass.
-            foreach (var (first, end) in runs) GrowRun(first, end);
-            for (int pass = 1; pass < grow && frontier.Count > 0; pass++)
-            {
-                int remaining = frontier.Count;
-                while (remaining-- > 0)
-                {
-                    int index = frontier.Dequeue();
-                    GrowRun(index, index + 1);
-                }
-            }
-            frontier.Clear();
+            if (closeGaps) FinishClosedFillGaps(result, Width, Height);
         }
 
         void CloseScopedFillGaps(byte[] pixels, int gapX, int gapY, int seed)

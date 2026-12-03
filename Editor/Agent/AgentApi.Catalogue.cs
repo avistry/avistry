@@ -15,9 +15,7 @@ namespace Avistry.Textures
                 if (!x.Listed) continue;
                 if (!string.IsNullOrEmpty(q) && x.name.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0 &&
                     x.does.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                bool planStep = x.Has(Rule.ReviewedPlanOnly);
-                var d = D(("tool", ToolWord(planStep ? Kind.Request : x.kind)), ("action", planStep ? "plan" : x.name), ("does", x.does));
-                if (planStep) d["step_action"] = x.name;
+                var d = D(("tool", ToolWord(x.kind)), ("action", x.name), ("does", x.does));
                 if (x.parameters.Length > 0) d["params"] = x.parameters;
                 if (x.needs.Length > 0) d["needs"] = x.needs;
                 list.Add(d);
@@ -27,8 +25,6 @@ namespace Avistry.Textures
                 ("tips", new List<object>
                 {
                     "Start with overview. Read notes before changing anything, and remember what the person tells you.",
-                    "Use avatar_inspect to find object IDs, renderer IDs, blend shapes and clip bindings. Send scene edits as steps in plan.",
-                    "Use avatar_reference for VRChat avatar guidance. Use poiyomi_options to inspect the installed shader, then set_poiyomi_options with plan_only to review settings before requesting a material copy.",
                     "A part is a mesh; a piece is a UV island. Coordinates are UV, 0 to 1, with v = 1 at the top.",
                     "Use batch for several edits: one Ctrl+Z step, all or nothing. Try dry_run first when unsure.",
                     "Check your work with look (numbers) before asking for a picture.",

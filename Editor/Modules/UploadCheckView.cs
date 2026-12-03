@@ -122,10 +122,7 @@ namespace Avistry.Textures
         }
 
         // The whole checklist for one avatar. Reads only.
-        internal static List<UploadItem> Check(Transform root) => CheckWithCapture(root, null);
-
-        // A supplied capture has its own counts, so applying upload settings cannot change another read's report.
-        internal static List<UploadItem> CheckWithCapture(Transform root, Func<PerfReport> capture)
+        internal static List<UploadItem> Check(Transform root)
         {
             var items = new List<UploadItem>();
 
@@ -191,9 +188,8 @@ namespace Avistry.Textures
 
             if (ModuleRegistry.IsEnabled(AvistryContext.Performance)) try
             {
-                // Include swapped-in textures regardless of the Performance window's switches.
-                var rep = capture?.Invoke() ?? PerfScan.Run(root);
-                PerfScan.ApplyCounts(rep, true);
+                // Swapped-in textures count and no Android advice, whatever the Performance window's switches say.
+                var rep = PerfMeasure.Measure(root, new PerfSettings(true, false));
                 // A PC-only avatar is not stopped by its Android rank, so that row only blocks an Android project.
                 bool androidProject = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android;
                 if (rep.pcWorst == PerfRank.VeryPoor)

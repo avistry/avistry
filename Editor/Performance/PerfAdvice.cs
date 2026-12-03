@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
@@ -39,18 +38,9 @@ namespace Avistry.Textures
     // person confirms Add, which puts a tool's editor-only component on the avatar root.
     internal static class PerfAdvice
     {
-        static readonly Lazy<MethodInfo> s_d4rkDefault = new Lazy<MethodInfo>(() =>
-            Vrc.FindType("d4rkpl4y3r.AvatarOptimizer.AvatarOptimizerSettings")?.GetMethod("GetValue",
-                BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(string) }, null));
-
         internal static List<PerfAdviceItem> Build(PerfReport rep, bool android)
         {
             var list = new List<PerfAdviceItem>();
-            var usage = ToolUsage.ForPerformance(rep.root);
-            int cap = usage.UploadCap;
-            var projection = cap > 0 && (rep.RankOf(PerfMetric.TextureMemory, false) > PerfRank.Good
-                || android && rep.RankOf(PerfMetric.TextureMemory, true) > PerfRank.Good)
-                ? PerfTextures.SimulateUploadCap(rep.textures, rep.includeSwaps, cap) : null;
 
             if (rep.noReadWrite.Count > 0)
             {
@@ -67,12 +57,12 @@ namespace Avistry.Textures
             for (int i = 0; i < PerfLimits.MetricCount; i++)
             {
                 var m = (PerfMetric)i;
-                AddMetric(list, rep, m, false, usage, cap, projection);
-                if (android) AddMetric(list, rep, m, true, usage, cap, projection);
+                AddMetric(list, rep, m, false);
+                if (android) AddMetric(list, rep, m, true);
             }
 
-            if (android) AddAndroid(list, rep, usage);
-            AddAnimator(list, rep.animator, usage);
+            if (android) AddAndroid(list, rep);
+            AddAnimator(list, rep.animator, ToolUsage.Of(rep.root));
 
             list.Sort((a, b) => b.severity.CompareTo(a.severity));
             return list;
@@ -96,8 +86,7 @@ namespace Avistry.Textures
         internal static PerfAdviceItem AddCard(PerfReport rep, bool advanced) =>
             rep.advice.Find(a => a.setupTool != null && (advanced || a.severity > 0));
 
-        static void AddMetric(List<PerfAdviceItem> list, PerfReport rep, PerfMetric m, bool mobile, ToolUsage usage,
-            int cap, PerfTextures.WhatIf projection)
+        static void AddMetric(List<PerfAdviceItem> list, PerfReport rep, PerfMetric m, bool mobile)
         {
             var rank = rep.RankOf(m, mobile);
             if (rank <= PerfRank.Good) return;
@@ -110,15 +99,13 @@ namespace Avistry.Textures
             var (hint, tools) = Hint(m, mobile);
             // At or under the goal is only good to know; the rest keeps its usual weight.
             int severity = rank <= goal ? 0 : rank == PerfRank.VeryPoor ? 3 : rank == PerfRank.Poor ? 2 : 1;
+            var usage = ToolUsage.Of(rep.root);
             var job = JobOf(m);
             string handled = HandledBy(usage, job, out string off);
-            float after = projection == null ? v : mobile ? projection.mobileAfter : projection.pcAfter;
-            bool uploadCapApplies = job == Job.Textures && after < v - 0.0001f;
-            if (uploadCapApplies) handled = Name(CommunityTools.Aao);
             if (handled != null)
             {
                 severity = Math.Max(0, severity - 1);
-                hint = Loc.F("{0} can reduce this count at upload. The current count is measured before it runs.", handled) + " " + hint;
+                hint = Loc.F("Handled at upload by {0}. These numbers are from before it runs, so the real ones will be lower.", handled) + " " + hint;
             }
             else if (off != null) hint = off + " " + hint;
             var item = new PerfAdviceItem
@@ -131,25 +118,27 @@ namespace Avistry.Textures
                 mobile = mobile, value = v, target = target, afterQuestTools = afterQuest,
                 setupTool = handled == null && off == null ? SetupFor(rep, usage, job) : null,
             };
-            if (uploadCapApplies)
+            int cap = job == Job.Textures ? usage.UploadCap : 0;
+            if (cap > 0)
             {
+                var w = PerfTextures.Simulate(rep.textures, rep.includeSwaps, cap);
                 item.uploadCap = cap;
-                item.atUpload = after;
+                item.atUpload = mobile ? w.mobileAfter : w.pcAfter;
                 if (PerfLimits.RankOf(m, item.atUpload, mobile) <= goal) item.severity = 0;
             }
             list.Add(item);
         }
 
         // What an optimiser does at upload, so each count is checked against the switch that covers it.
-        enum Job { None, Merge, StaticMeshes, Bones, PhysBones, Animator, Textures }
+        enum Job { None, Merge, Bones, PhysBones, Animator, Textures }
 
         static Job JobOf(PerfMetric m)
         {
             switch (m)
             {
+                case PerfMetric.Meshes:
                 case PerfMetric.SkinnedMeshes:
                 case PerfMetric.MaterialSlots: return Job.Merge;
-                case PerfMetric.Meshes: return Job.StaticMeshes;
                 case PerfMetric.Bones: return Job.Bones;
                 case PerfMetric.PhysBones: return Job.PhysBones;
                 case PerfMetric.TextureMemory: return Job.Textures;
@@ -158,25 +147,14 @@ namespace Avistry.Textures
         }
 
         /// <summary>The tools on the avatar that will trim this count at upload, by name; null when none will.</summary>
-        internal static string HandledBy(PerfReport rep, PerfMetric m) => HandledBy(rep, m, false);
-
-        internal static string HandledBy(PerfReport rep, PerfMetric m, bool mobile)
-        {
-            var usage = ToolUsage.ForPerformance(rep?.root);
-            if (m != PerfMetric.TextureMemory) return HandledBy(usage, JobOf(m), out _);
-            int cap = usage.UploadCap;
-            if (rep == null || cap <= 0) return null;
-            var projection = PerfTextures.SimulateUploadCap(rep.textures, rep.includeSwaps, cap);
-            float saved = mobile ? projection.mobileBefore - projection.mobileAfter : projection.pcBefore - projection.pcAfter;
-            return saved > 0.0001f ? Name(CommunityTools.Aao) : null;
-        }
+        internal static string HandledBy(PerfReport rep, PerfMetric m) => HandledBy(ToolUsage.Of(rep?.root), JobOf(m), out _);
 
         // A switch that cannot be read counts as on, as it did before switches were read; off then names the first
         // tool that is here but has the job's switch turned off.
         static string HandledBy(ToolUsage u, Job job, out string off)
         {
             off = null;
-            if (job == Job.None || job == Job.Textures) return null;
+            if (job == Job.None) return null;
             string names = null, offLine = null;
             void Add(string id) { names = names == null ? CommunityTools.NameOf(id) : names + ", " + CommunityTools.NameOf(id); }
             void Check(string id, bool? on, string switchName)
@@ -193,39 +171,34 @@ namespace Avistry.Textures
                     case Job.PhysBones: Check(CommunityTools.Aao, u.aaoOptimizePhysBone, "Optimize PhysBone"); break;
                     case Job.Animator: Check(CommunityTools.Aao, u.aaoOptimizeAnimator, "Optimize Animator"); break;
                 }
+            if (job == Job.Textures && u.UploadCap > 0) Add(CommunityTools.Aao);
+
+            // With no component (its every-upload setting) d4rk uses its defaults, which merge but keep unused objects.
             if (u.Acts(CommunityTools.D4rk))
-            {
                 switch (job)
                 {
-                    case Job.Merge: CheckD4rk(D4rkSetting(u.d4rkMergeSkinnedMeshes, "MergeSkinnedMeshes"), "Merge Skinned Meshes"); break;
-                    case Job.StaticMeshes:
-                        var merge = D4rkSetting(u.d4rkMergeSkinnedMeshes, "MergeSkinnedMeshes");
-                        if (merge == false) CheckD4rk(merge, "Merge Skinned Meshes");
-                        else if (merge == true) CheckD4rk(D4rkSetting(u.d4rkMergeStaticMeshesAsSkinned, "MergeStaticMeshesAsSkinned"),
-                            "Merge Static Meshes as Skinned");
-                        break;
-                    case Job.Animator: CheckD4rk(D4rkSetting(u.d4rkOptimizeFXLayer, "OptimizeFXLayer"), "Optimize FX Layer"); break;
-                    case Job.Bones: CheckD4rk(D4rkSetting(u.d4rkDeleteUnusedGameObjects, "DeleteUnusedGameObjects"), "Delete Unused GameObjects"); break;
+                    case Job.Merge: Check(CommunityTools.D4rk, u.d4rkMergeSkinnedMeshes, "Merge Skinned Meshes"); break;
+                    case Job.Animator: Check(CommunityTools.D4rk, u.d4rkOptimizeFXLayer, "Optimize FX Layer"); break;
+                    case Job.Bones: if (u.d4rk != null) Check(CommunityTools.D4rk, D4rkDeletesUnused(u.d4rk), "Delete Unused GameObjects"); break;
                 }
-            }
 
             if (job == Job.Bones && u.Acts(CommunityTools.ModularAvatar) && u.First(CommunityTools.ModularAvatar, "nadena.dev.modular_avatar.core.ModularAvatarMergeArmature") != null)
                 Add(CommunityTools.ModularAvatar);
             if (names == null) off = offLine;
             return names;
+        }
 
-            bool? D4rkSetting(bool? configured, string key)
+        static bool? D4rkDeletesUnused(Component d4rk)
+        {
+            try
             {
-                if (u.d4rk != null) return configured;
-                try { return s_d4rkDefault.Value?.Invoke(null, new object[] { key }) is int value ? value != 0 : (bool?)null; }
-                catch (Exception) { return null; }
+                using (var so = new SerializedObject(d4rk))
+                {
+                    var p = so.FindProperty("settings.DeleteUnusedGameObjects");
+                    return p != null && p.propertyType == SerializedPropertyType.Boolean ? p.boolValue : (bool?)null;
+                }
             }
-
-            void CheckD4rk(bool? on, string option)
-            {
-                if (on == true) Add(CommunityTools.D4rk);
-                else if (on == false && u.d4rk != null) Check(CommunityTools.D4rk, on, option);
-            }
+            catch (Exception) { return null; }
         }
 
         static string Name(string id) => CommunityTools.Find(id)?.Name ?? id;
@@ -304,7 +277,7 @@ namespace Avistry.Textures
             return files.Count;
         }
 
-        static void AddAndroid(List<PerfAdviceItem> list, PerfReport rep, ToolUsage usage)
+        static void AddAndroid(List<PerfAdviceItem> list, PerfReport rep)
         {
             var a = rep.android;
             if (a.materialsNeedingQuestShader > 0)
@@ -314,13 +287,11 @@ namespace Avistry.Textures
                 {
                     severity = 2,
                     title = n == 1 ? Loc.T("1 material needs a Quest shader") : Loc.F("{0} materials need a Quest shader", n),
-                    detail = PerfAndroid.HasSdkShaderList
-                        ? Loc.T("The VRChat SDK lists the shaders Android avatars support. VRCQuestTools can convert other materials for Quest.")
-                        : Loc.T("With the SDK unavailable, Avistry checks shader names for the VRChat/Mobile/ prefix."),
+                    detail = Loc.T("Per VRChat's published rules, an Android avatar uses VRChat/Mobile shaders. Other shaders are replaced by a fallback look. VRCQuestTools can make a Quest copy of your avatar."),
                     tools = new[] { CommunityTools.QuestTools },
                     questShaders = true,
                 };
-                if (CommunityTools.IsReady(CommunityTools.QuestTools)) QuestToolsAdvice(item, usage, n);
+                if (CommunityTools.IsReady(CommunityTools.QuestTools)) QuestToolsAdvice(item, ToolUsage.Of(rep.root), n);
                 list.Add(item);
             }
             if (a.RemovedTotal > 0)
@@ -343,7 +314,7 @@ namespace Avistry.Textures
                 item.toolTip = Loc.T("Set up in VRCQuestTools: selects the avatar root and opens Setup Avatar for Mobile. You finish there.");
                 return;
             }
-            if (u.Quest != ToolUsage.QuestState.Converts || u.QuestTargetUnreadable) return;
+            if (u.Quest != ToolUsage.QuestState.Converts) return;
             if (u.QuestConvertsNow)
             {
                 item.severity = 0;
@@ -365,9 +336,8 @@ namespace Avistry.Textures
                     return (Loc.T("Remove parts nobody sees, or use a lower-poly version. Avatar Optimizer also removes unused blendshapes and bones at upload."), q ?? new[] { CommunityTools.Aao });
                 case PerfMetric.TextureMemory:
                     return (Loc.T("Make the biggest pictures in the list below smaller: click one, then lower Max Size in the Inspector. Thry shows VRAM per texture; lilAvatarUtils and Avatar Optimizer can cap texture sizes at upload."), new[] { CommunityTools.ThryPerf, CommunityTools.LilAvatarUtils, CommunityTools.Aao });
-                case PerfMetric.Meshes:
-                    return (Loc.T("Merge static parts that always appear together. d4rk Avatar Optimizer can do this with Merge Static Meshes as Skinned enabled."), new[] { CommunityTools.D4rk });
                 case PerfMetric.SkinnedMeshes:
+                case PerfMetric.Meshes:
                     return (Loc.T("Each separate part with a skeleton costs time on every frame. Merge parts you never switch on and off on their own. Avatar Optimizer does this for you when you upload, and your switches keep working."), new[] { CommunityTools.Aao, CommunityTools.D4rk });
                 case PerfMetric.MaterialSlots:
                     return (Loc.T("Each material slot is one extra job for the graphics card. Fewer slots means a smoother avatar. Merge materials that share a shader and textures; the optimisers can do it at upload."), new[] { CommunityTools.Aao, CommunityTools.D4rk });

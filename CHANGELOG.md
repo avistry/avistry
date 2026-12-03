@@ -9,32 +9,6 @@ the release notes.
 
 ## [Unreleased]
 
-## [0.4.0-beta.3] - 2026-12-03
-
-### Highlights
-
-- **Compare and restore avatar changes.** Link the camera across two previews, try poses and animation frames, and choose what to restore from a named checkpoint.
-- **Check outfit fit and PC/Quest differences.** Try outfit weights and expression combinations, compare platform menus and outfits, and inspect a locally processed avatar with NDMF.
-- **See texture memory update as you work.** Performance refreshes after edits and texture reimports. The Thry texture estimate updates alongside it when Thry is installed.
-- **Review shader edits with the AI helper.** Inspect the settings on an installed Poiyomi shader, approve changes to a material copy, and search official VRChat avatar guidance.
-
-### Changes
-
-- **Poiyomi and VRChat reference for the AI helper.** Browse installed shaders and settings, review edits that apply to a new material, and search official avatar guidance from Unity.
-- **Community tool integration.** Modular Avatar labels match the generated menu, VRCFury reads authored toggle targets, and grouped Play Mode testers are detected. lilAvatarUtils opens on the selected avatar, and the AI helper uses the same Thry texture reading as Performance.
-- **Faster and more accurate checks.** Texture imports skip tool discovery, Performance defers material and tester diagnostics, and shader texture slots use cached property lists. Compatible NDMF previews reuse stationary frames. Quest shader checks use the VRChat SDK list, and optimizer advice accounts for which textures and meshes the installed tools can change.
-- **Shader-aware texture picking.** lilToon uses the material's selected UV set, and Poiyomi 11 respects UV tile discard, including on locked shaders.
-- **Faster avatar editing and checks.** Connected Fill uses less memory on large textures. Animations & Toggles repairs renamed bindings faster, and Asset Usage skips unrelated animation curves. Performance, Before you upload, and batched AI helper reads do less duplicate work.
-- **Lighter editor panels.** The module launcher and update history avoid work on repeated repaints, and What's New prepares its text when opened.
-- **Performance refresh.** Refresh after Inspector edits, asset changes, and Undo or Redo. With Thry installed, the texture-only VRAM estimate updates with the panel for the active build target.
-- **AI helper avatar tools.** Inspect scene objects, renderers, blend shapes and clip bindings by ID. Review activation, renderer and blend-shape changes together and preview them on copies before applying.
-- **Avatar workbench.** Compare avatar versions with a linked camera, try poses and animation frames, and save named checkpoints with selective restore.
-- **Outfit assets.** Save shared colour roles, review where avatar assets are used, and queue PNG exports with unique destinations.
-- **Motion and outfit fit.** Compare PhysBone settings in Play Mode, preview an outfit with its skin weights or without them, aim eyes at a target, and test expression combinations.
-- **PC and Quest.** Compare platform menus, parameters and outfits, review changes and texture fixes, and inspect locally processed previews and outfit costs.
-- **Preview tools.** Check likely clothing intersections, reopen notes with the same framing and pose, and save thumbnails, transparent images, comparisons and turntable frames.
-- **Helper plans.** Review before and after values for switch settings and menu names, approve individual steps, and review or undo the last run.
-
 ## [0.4.0-beta.2] - 2026-12-02
 
 ### Highlights
@@ -564,8 +538,7 @@ First public release of Avistry.
 - Changing "Only recolour existing paint" now counts as an edit, and the "Switch effect on" button acts on the right
   material.
 
-[Unreleased]: https://github.com/avistry/avistry/compare/v0.4.0-beta.3...HEAD
-[0.4.0-beta.3]: https://github.com/avistry/avistry/compare/v0.4.0-beta.2...v0.4.0-beta.3
+[Unreleased]: https://github.com/avistry/avistry/compare/v0.4.0-beta.2...HEAD
 [0.4.0-beta.2]: https://github.com/avistry/avistry/compare/v0.4.0-beta.1...v0.4.0-beta.2
 [0.4.0-beta.1]: https://github.com/avistry/avistry/compare/v0.3.0...v0.4.0-beta.1
 [0.3.0]: https://github.com/avistry/avistry/compare/v0.2.0...v0.3.0

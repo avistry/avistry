@@ -203,21 +203,16 @@ namespace Avistry.Textures
         }
 
 
-        internal static int TextureUvMode(ShaderFamily family, Material material, string property)
-        {
-            string selector = family == ShaderFamily.LilToon ? property + "_UVMode" : property + "UV";
-            if (family == ShaderFamily.LilToon && !material.HasProperty(selector)) selector = property + "UV";
-            if (material.HasInteger(selector)) return material.GetInteger(selector);
-            return material.HasFloat(selector) ? Mathf.RoundToInt(material.GetFloat(selector)) : 0;
-        }
-
         public static List<string> UvProblems(ShaderFamily f, Material m, string prop)
         {
             var list = new List<string>();
-            if ((f == ShaderFamily.Poiyomi || f == ShaderFamily.LilToon) && TextureUvMode(f, m, prop) >= 4)
-                list.Add(Loc.T("This texture isn't mapped by part UVs (panosphere / world / screen…), so piece selection and painting won't line up."));
             if (f == ShaderFamily.Poiyomi)
             {
+                if (m.HasProperty(prop + "UV"))
+                {
+                    int uv = Mathf.RoundToInt(m.GetFloat(prop + "UV"));
+                    if (uv >= 4) list.Add(Loc.T("This texture isn't mapped by part UVs (panosphere / world / screen…), so piece selection and painting won't line up."));
+                }
                 if (m.HasProperty(prop + "Pan") && m.GetVector(prop + "Pan").sqrMagnitude > 1e-8f)
                     list.Add(Loc.T("This texture scrolls (Pan), so painting lines up only with its starting position."));
             }

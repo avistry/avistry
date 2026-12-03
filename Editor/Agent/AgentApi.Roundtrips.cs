@@ -32,7 +32,7 @@ namespace Avistry.Textures
                 CopyArgs(a, sub);
                 sub.action = r;
                 sub.since = null;
-                var res = Read(r, sub);
+                var res = Clean(Read(r, sub));
                 var d = D(("ok", res.ok));
                 if (res.ok) { d["data"] = res.data; if (res.rev != null) d["rev"] = res.rev; }
                 else { d["code"] = res.code; d["message"] = res.message; if (res.hint != null) d["hint"] = res.hint; if (res.nearest != null) d["nearest"] = res.nearest; }

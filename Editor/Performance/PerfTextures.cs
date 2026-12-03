@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.Experimental.Rendering;
 using UnityEngine.Profiling;
 
 namespace Avistry.Textures
@@ -15,7 +14,6 @@ namespace Avistry.Textures
         internal int width, height, materials;
         internal float pcMb, mobileMb;
         internal bool mips, swapOnly, estimated;
-        internal bool pcCrunched, mobileCrunched;
         // Size after the platform's Max Size, for the what-if cap. 0 when there are no import settings to cap.
         internal int mobileWidth, mobileHeight;
     }
@@ -28,21 +26,11 @@ namespace Avistry.Textures
 
         internal static List<PerfTexture> Collect(Renderer[] renderers, HashSet<Material> swapMaterials)
         {
-            return CollectMaterials(SceneMaterials(), swapMaterials);
-
-            IEnumerable<Material> SceneMaterials()
-            {
-                foreach (var renderer in renderers)
-                    foreach (var material in renderer.sharedMaterials) yield return material;
-            }
-        }
-
-        internal static List<PerfTexture> CollectMaterials(IEnumerable<Material> materials, HashSet<Material> swapMaterials)
-        {
             var byTexture = new Dictionary<Texture, PerfTexture>();
             var seen = new HashSet<Material>();
-            foreach (var m in materials)
-                if (m != null && seen.Add(m)) AddMaterial(m, false, byTexture);
+            foreach (var r in renderers)
+                foreach (var m in r.sharedMaterials)
+                    if (m != null && seen.Add(m)) AddMaterial(m, false, byTexture);
             if (swapMaterials != null)
                 foreach (var m in swapMaterials)
                     if (m != null && seen.Add(m)) AddMaterial(m, true, byTexture);
@@ -88,8 +76,8 @@ namespace Avistry.Textures
             }
             catch (Exception) { }
             e.mips = imp.mipmapEnabled;
-            e.pcMb = Estimate(imp, w, h, layers, false, out e.pcFormat, out var e1, out e.width, out e.height, out e.pcCrunched);
-            e.mobileMb = Estimate(imp, w, h, layers, true, out e.mobileFormat, out var e2, out e.mobileWidth, out e.mobileHeight, out e.mobileCrunched);
+            e.pcMb = Estimate(imp, w, h, layers, false, out e.pcFormat, out var e1, out e.width, out e.height);
+            e.mobileMb = Estimate(imp, w, h, layers, true, out e.mobileFormat, out var e2, out e.mobileWidth, out e.mobileHeight);
             e.estimated = e1 || e2;
             return e;
         }
@@ -113,20 +101,12 @@ namespace Avistry.Textures
         }
 
         internal static WhatIf Simulate(List<PerfTexture> list, bool includeSwaps, int cap)
-            => Simulate(list, includeSwaps, cap, false);
-
-        internal static WhatIf SimulateUploadCap(List<PerfTexture> list, bool includeSwaps, int cap)
-            => Simulate(list, includeSwaps, cap, true);
-
-        static WhatIf Simulate(List<PerfTexture> list, bool includeSwaps, int cap, bool upload)
         {
             var r = new WhatIf();
-            var target = upload ? EditorUserBuildSettings.activeBuildTarget : BuildTarget.NoTarget;
             foreach (var t in list)
             {
                 if (t.swapOnly && !includeSwaps) continue;
-                float pc = upload && !CanApplyUploadCap(t, cap, false, target) ? t.pcMb : AtCap(t, cap, false);
-                float mob = upload && !CanApplyUploadCap(t, cap, true, target) ? t.mobileMb : AtCap(t, cap, true);
+                float pc = AtCap(t, cap, false), mob = AtCap(t, cap, true);
                 r.pcBefore += t.pcMb; r.mobileBefore += t.mobileMb;
                 r.pcAfter += pc; r.mobileAfter += mob;
                 if (pc < t.pcMb - 0.0001f || mob < t.mobileMb - 0.0001f) r.changed++;
@@ -134,33 +114,10 @@ namespace Avistry.Textures
             return r;
         }
 
-        // Avatar Optimizer extracts an existing mip level from a non-crunched Texture2D.
-        internal static bool CanApplyUploadCap(Texture texture, int cap)
-        {
-            if (!(texture is Texture2D image) || cap <= 0) return false;
-            int edge = Mathf.Max(image.width, image.height);
-            if (edge <= cap || GraphicsFormatUtility.IsCrunchFormat(image.format)) return false;
-            int levels = 0;
-            while (edge > cap) { edge /= 2; levels++; }
-            return image.mipmapCount > levels;
-        }
-
-        static bool CanApplyUploadCap(PerfTexture row, int cap, bool android, BuildTarget target)
-        {
-            if (!(row.texture is Texture2D image)) return false;
-            int w = android ? row.mobileWidth : row.width;
-            int h = android ? row.mobileHeight : row.height;
-            bool current = android ? target == BuildTarget.Android
-                : target == BuildTarget.StandaloneWindows || target == BuildTarget.StandaloneWindows64;
-            if (current && w == image.width && h == image.height) return CanApplyUploadCap(image, cap);
-            return row.mips && !(android ? row.mobileCrunched : row.pcCrunched);
-        }
-
-        static float Estimate(TextureImporter imp, int w, int h, int layers, bool android, out string format, out bool guessed,
-            out int outW, out int outH, out bool crunched)
+        static float Estimate(TextureImporter imp, int w, int h, int layers, bool android, out string format, out bool guessed, out int outW, out int outH)
         {
             var ps = imp.GetPlatformTextureSettings(android ? "Android" : "Standalone");
-            int max = ps.overridden && ps.maxTextureSize > 0 ? ps.maxTextureSize : imp.maxTextureSize;
+            int max = ps.maxTextureSize > 0 ? ps.maxTextureSize : imp.maxTextureSize;
             while (Mathf.Max(w, h) > max && Mathf.Max(w, h) > 1) { w = Mathf.Max(1, w / 2); h = Mathf.Max(1, h / 2); }
             outW = w; outH = h;
 
@@ -170,12 +127,11 @@ namespace Avistry.Textures
             {
                 format = ps.format.ToString();
                 bpp = Bpp(format, out guessed);
-                crunched = format.IndexOf("Crunched", StringComparison.Ordinal) >= 0;
             }
             else
             {
                 var comp = ps.overridden ? ps.textureCompression : imp.textureCompression;
-                crunched = comp != TextureImporterCompression.Uncompressed && (ps.overridden ? ps.crunchedCompression : imp.crunchedCompression);
+                bool alpha = imp.alphaSource != TextureImporterAlphaSource.None && imp.DoesSourceTextureHaveAlpha();
                 if (comp == TextureImporterCompression.Uncompressed) { format = "RGBA32"; bpp = 32; }
                 else if (android)
                 {
@@ -184,9 +140,7 @@ namespace Avistry.Textures
                     else { format = "ASTC 6x6"; bpp = 3.56f; }
                 }
                 else if (comp == TextureImporterCompression.CompressedHQ) { format = "BC7"; bpp = 8; }
-                else if (imp.textureType == TextureImporterType.NormalMap ||
-                    (imp.alphaSource != TextureImporterAlphaSource.None && imp.DoesSourceTextureHaveAlpha()))
-                { format = "BC3 (DXT5)"; bpp = 8; }
+                else if (imp.textureType == TextureImporterType.NormalMap || alpha) { format = "BC3 (DXT5)"; bpp = 8; }
                 else if (imp.textureType == TextureImporterType.SingleChannel) { format = "BC4"; bpp = 4; }
                 else { format = "BC1 (DXT1)"; bpp = 4; }
             }

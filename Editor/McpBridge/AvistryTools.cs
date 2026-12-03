@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Avistry.Textures.McpBridge
 {
     [McpForUnityTool("avistry_read", Group = "core", Description =
-        "Avistry (Unity editor): inspect the avatar and open texture edit. Start with 'overview' or 'avatar_inspect'. " +
+        "Avistry (Unity editor): look at the open texture edit without changing anything. Start with action 'status'. " +
         "In this tool a 'part' is a mesh and a 'piece' is a UV island. Use 'glossary' to explain terms in the tool's own words.")]
     public static class AvistryReadTool
     {
@@ -17,26 +17,8 @@ namespace Avistry.Textures.McpBridge
 
         public class Parameters
         {
-            [ToolParameter("One of: overview, actions, many, status, avatars, avatar_inspect, avatar_reference, poiyomi_options, parts, textures, layers, pieces, selection, look, region, colour_balance, mask, decal_check, shared_texture, history, last_save, features, findings, menu, performance, upload_check, audit, fix_plan, rank_path, quest_check, param_budget, switch_conflicts, upload_ready, notes, journal, palette, recipes, macros, changes, hands_off, harmony, glossary, tools, tool_status, tool_explain, upload_effects. Start with 'overview'; 'actions' lists every action with its parameters.")]
+            [ToolParameter("One of: overview, actions, many, status, avatars, parts, textures, layers, pieces, selection, look, region, colour_balance, mask, decal_check, shared_texture, history, last_save, features, findings, menu, performance, upload_check, audit, fix_plan, rank_path, quest_check, param_budget, switch_conflicts, upload_ready, notes, journal, palette, recipes, macros, changes, hands_off, harmony, glossary, tools, tool_status, tool_explain, upload_effects. Start with 'overview'; 'actions' lists every action with its parameters.")]
             public string action { get; set; }
-
-            [ToolParameter("avatar_inspect: objects (default), renderers, shapes or bindings. poiyomi_options: material (default), shaders, defaults or guide.", Required = false)]
-            public string kind { get; set; }
-
-            [ToolParameter("avatar_inspect, poiyomi_options material: the expected selected avatar ID from overview or an earlier inspection.", Required = false)]
-            public string avatar_id { get; set; }
-
-            [ToolParameter("avatar_inspect: restrict to a saved scene object from an earlier inspection.", Required = false)]
-            public string object_id { get; set; }
-
-            [ToolParameter("avatar_inspect, poiyomi_options material: the renderer ID from avatar_inspect.", Required = false)]
-            public string part_id { get; set; }
-
-            [ToolParameter("poiyomi_options material: the zero-based slot on that renderer.", Required = false)]
-            public int material_slot { get; set; }
-
-            [ToolParameter("poiyomi_options defaults: exact installed shader name from poiyomi_options shaders.", Required = false)]
-            public string shader { get; set; }
 
             [ToolParameter("pieces: the part's name, from the 'parts' action.", Required = false)]
             public string part { get; set; }
@@ -47,7 +29,7 @@ namespace Avistry.Textures.McpBridge
             [ToolParameter("tool_status, tool_explain: a community tool id from 'tools', for example aao, d4rk or questtools.", Required = false)]
             public string tool { get; set; }
 
-            [ToolParameter("notes: a note topic. tool_explain: a component key, a setting, a d4rk preset or upload. avatar_reference: a topic ID or group from an earlier result.", Required = false)]
+            [ToolParameter("notes: only this topic (look, parts, switches, performance, upload, todo, avoid, other). tool_explain: a component key, a setting, a d4rk preset or upload.", Required = false)]
             public string topic { get; set; }
 
             [ToolParameter("harmony: a colour as #RRGGBB.", Required = false)]
@@ -56,16 +38,16 @@ namespace Avistry.Textures.McpBridge
             [ToolParameter("harmony: complementary, analogous, triad, split or mono.", Required = false)]
             public string scheme { get; set; }
 
-            [ToolParameter("pieces, avatar_inspect, avatar_reference or poiyomi_options: how many rows to skip.", Required = false, DefaultValue = "0")]
+            [ToolParameter("pieces: how many pieces to skip.", Required = false, DefaultValue = "0")]
             public int offset { get; set; }
 
-            [ToolParameter("How many rows to return. pieces allows up to 1024, avatar_inspect and poiyomi_options up to 100.", Required = false)]
+            [ToolParameter("pieces: how many to return, up to 1024.", Required = false, DefaultValue = "256")]
             public int max { get; set; }
 
             [ToolParameter("glossary: a concept id, for example 'tint'.", Required = false)]
             public string concept { get; set; }
 
-            [ToolParameter("glossary, notes, actions, avatar_inspect, avatar_reference or poiyomi_options: text to search for.", Required = false)]
+            [ToolParameter("glossary, notes, actions: words to search for.", Required = false)]
             public string query { get; set; }
 
             [ToolParameter("many: the reads to run at once, at most 8, for example [\"layers\", \"selection\", \"findings\"]. Other parameters are shared.", Required = false)]
@@ -439,29 +421,8 @@ namespace Avistry.Textures.McpBridge
 
         public class Parameters
         {
-            [ToolParameter("One of: allow_avatar_files, allow_tool_setup, open_tool, quest_setup, run_tool_step, preview, plan, set_poiyomi_options, save_png, bake_ao, make_normal_map, make_face_shadow, picture, cancel.")]
+            [ToolParameter("One of: allow_avatar_files, allow_tool_setup, open_tool, quest_setup, run_tool_step, preview, plan, save_png, bake_ao, make_normal_map, make_face_shadow, picture, cancel.")]
             public string action { get; set; }
-
-            [ToolParameter("set_poiyomi_options: renderer ID from avatar_inspect.", Required = false)]
-            public string part_id { get; set; }
-
-            [ToolParameter("set_poiyomi_options: selected avatar ID verified in avatar_inspect.", Required = false)]
-            public string avatar_id { get; set; }
-
-            [ToolParameter("set_poiyomi_options: zero-based material slot, including slot 0.", Required = false)]
-            public int material_slot { get; set; }
-
-            [ToolParameter("set_poiyomi_options: copy the current material by default, or use shader_defaults to start from an explicitly named variant.", Required = false)]
-            public string mode { get; set; }
-
-            [ToolParameter("set_poiyomi_options shader_defaults: the exact installed shader name.", Required = false)]
-            public string shader { get; set; }
-
-            [ToolParameter("set_poiyomi_options: object keyed by exact shader property names. Use numbers, booleans, enum labels, color or vector arrays, texture paths, or texture objects with asset, scale and offset. Read poiyomi_options for the property's allowed type.", Required = false)]
-            public object options { get; set; }
-
-            [ToolParameter("set_poiyomi_options: report changes without opening the approval card.", Required = false)]
-            public bool plan_only { get; set; }
 
             [ToolParameter("picture: texture (the edited texture) or pieces (a numbered map of the pieces).", Required = false, DefaultValue = "texture")]
             public string view { get; set; }
@@ -472,7 +433,7 @@ namespace Avistry.Textures.McpBridge
             [ToolParameter("make_normal_map, make_face_shadow: also use the new map on the material.", Required = false, DefaultValue = "false")]
             public bool use { get; set; }
 
-            [ToolParameter("preview, plan: edit steps. A reviewed plan can include set_avatar_part_active, set_avatar_renderer_enabled and set_avatar_blend_shape using IDs from avatar_inspect.", Required = false)]
+            [ToolParameter("preview, plan: edit steps, like a batch's steps.", Required = false)]
             public object[] steps { get; set; }
 
             [ToolParameter("preview, plan: a short title the person sees.", Required = false)]
@@ -556,16 +517,12 @@ namespace Avistry.Textures.McpBridge
 
         static AgentArgs Parse(JObject p, bool top = true)
         {
-            string action = Str(p, "action");
             var a = new AgentArgs
             {
-                action = action,
+                action = Str(p, "action"),
                 part = Str(p, "part"),
                 partId = Str(p, "part_id"),
-                objectId = Str(p, "object_id"),
                 materialSlot = Int(p, "material_slot"),
-                shader = Str(p, "shader"),
-                shaderOptions = action?.Trim() == "set_poiyomi_options" ? ShaderOptions(p) : null,
                 texture = Str(p, "texture"),
                 onLayers = Str(p, "on_layers"),
                 tab = Str(p, "tab"),
@@ -833,53 +790,6 @@ namespace Avistry.Textures.McpBridge
             var list = new List<Dictionary<string, object>>();
             foreach (var item in arr) list.Add(Fields(new JObject { [name] = item }, name));
             return list;
-        }
-
-        static Dictionary<string, object> ShaderOptions(JObject p)
-        {
-            JToken token = Get(p, "options");
-            if (token == null) return null;
-            if (!(token is JObject options) || options.Count > 32)
-                throw new Problem("“options” should be an object with at most 32 shader properties.");
-            var result = new Dictionary<string, object>(StringComparer.Ordinal);
-            foreach (var option in options)
-            {
-                if (option.Value is JObject texture)
-                {
-                    if (texture.Count == 0 || texture.Count > 3)
-                        throw new Problem($"“{option.Key}” should hold texture asset, scale or offset.");
-                    var fields = new Dictionary<string, object>(StringComparer.Ordinal);
-                    foreach (var field in texture)
-                    {
-                        if (field.Key != "asset" && field.Key != "scale" && field.Key != "offset")
-                            throw new Problem($"“{option.Key}” has an unknown texture setting.");
-                        fields[field.Key] = ShaderOptionValue(field.Value, option.Key);
-                    }
-                    result[option.Key] = fields;
-                }
-                else result[option.Key] = ShaderOptionValue(option.Value, option.Key);
-            }
-            return result;
-        }
-
-        static object ShaderOptionValue(JToken token, string property)
-        {
-            if (token.Type == JTokenType.Null) return null;
-            if (token.Type == JTokenType.String) return (string)token;
-            if (token.Type == JTokenType.Boolean) return (bool)token;
-            if (TryNumber(token, out var number)) return number;
-            if (token is JArray array && array.Count >= 2 && array.Count <= 4)
-            {
-                var values = new object[array.Count];
-                for (int i = 0; i < array.Count; i++)
-                {
-                    if (!TryNumber(array[i], out double component))
-                        throw new Problem($"“{property}” should contain numeric components.");
-                    values[i] = component;
-                }
-                return values;
-            }
-            throw new Problem($"“{property}” has an unsupported shader option value.");
         }
 
         static Dictionary<string, object> Fields(JObject p, string name)

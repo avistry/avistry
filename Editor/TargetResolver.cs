@@ -37,60 +37,25 @@ namespace Avistry.Textures
 
     public static class TargetResolver
     {
-        readonly struct ShaderTexture
-        {
-            internal readonly int index, id;
-            internal readonly string name;
-            internal readonly bool canPick;
-
-            internal ShaderTexture(Shader shader, int index)
-            {
-                this.index = index;
-                name = shader.GetPropertyName(index);
-                id = Shader.PropertyToID(name);
-                canPick = shader.GetPropertyTextureDimension(index) == TextureDimension.Tex2D &&
-                          !ShaderProfiles.IsLookupTable(shader, index, name);
-            }
-        }
-
-        static readonly Dictionary<Shader, (string path, Hash128 hash, ShaderTexture[] textures)> ShaderTextures =
-            new Dictionary<Shader, (string, Hash128, ShaderTexture[])>();
-
-        static TargetResolver() => EditorApplication.projectChanged += ShaderTextures.Clear;
-
-        static ShaderTexture[] GetShaderTextures(Shader shader)
-        {
-            // A reimport can change texture names on the same Shader object before the next editor tick.
-            if (ShaderTextures.TryGetValue(shader, out var cached) &&
-                (cached.path.Length == 0 || AssetDatabase.GetAssetDependencyHash(cached.path) == cached.hash))
-                return cached.textures;
-            string path = AssetDatabase.GetAssetPath(shader);
-            Hash128 hash = path.Length == 0 ? default : AssetDatabase.GetAssetDependencyHash(path);
-            var textures = new List<ShaderTexture>();
-            int count = shader.GetPropertyCount();
-            for (int i = 0; i < count; i++)
-                if (shader.GetPropertyType(i) == ShaderPropertyType.Texture) textures.Add(new ShaderTexture(shader, i));
-            var schema = textures.ToArray();
-            ShaderTextures[shader] = (path, hash, schema);
-            return schema;
-        }
-
         public static List<TextureSlot> GetTextureSlots(Material mat)
         {
             var result = new List<TextureSlot>();
             if (mat == null || mat.shader == null) return result;
             var shader = mat.shader;
             var family = ShaderProfiles.Detect(shader);
-            foreach (var property in GetShaderTextures(shader))
+            int count = shader.GetPropertyCount();
+            for (int i = 0; i < count; i++)
             {
-                if (!property.canPick) continue;
-                string name = property.name;
-                var tex = mat.GetTexture(property.id) as Texture2D;
+                if (shader.GetPropertyType(i) != ShaderPropertyType.Texture) continue;
+                if (shader.GetPropertyTextureDimension(i) != TextureDimension.Tex2D) continue;
+                string name = shader.GetPropertyName(i);
+                var tex = mat.GetTexture(name) as Texture2D;
                 if (tex == null) continue;
+                if (ShaderProfiles.IsLookupTable(shader, i, name)) continue;
 
                 string path = AssetDatabase.GetAssetPath(tex);
                 var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-                var role = ClassifyRole(shader, property.index, name, importer, family);
+                var role = ClassifyRole(shader, i, name, importer, family);
 
                 var existing = result.FirstOrDefault(s => s.texture == tex);
                 if (existing != null)
@@ -104,9 +69,9 @@ namespace Avistry.Textures
                 var slot = new TextureSlot
                 {
                     texture = tex,
-                    displayName = ShaderProfiles.FriendlyName(name, CleanDescription(shader.GetPropertyDescription(property.index), null)),
+                    displayName = ShaderProfiles.FriendlyName(name, CleanDescription(shader.GetPropertyDescription(i), null)),
                     role = role,
-                    uvChannel = MeshUvChannel(ShaderProfiles.TextureUvMode(family, mat, name)),
+                    uvChannel = ReadUvChannel(mat, name),
                     assetPath = path,
                     importedAsSRGB = importer == null || importer.sRGBTexture,
                     family = family,
@@ -163,19 +128,18 @@ namespace Avistry.Textures
 
         internal static int ReadUvChannel(Material mat, string prop)
         {
-            return MeshUvChannel(ShaderProfiles.TextureUvMode(ShaderProfiles.Detect(mat.shader), mat, prop));
+            string uvProp = prop + "UV";
+            if (!mat.HasProperty(uvProp)) return 0;
+            int ch = Mathf.RoundToInt(mat.GetFloat(uvProp));
+            return ch >= 0 && ch <= 3 ? ch : 0;
         }
-
-        static int MeshUvChannel(int mode) => mode >= 0 && mode <= 3 ? mode : 0;
 
         internal static int? CommonUvChannel(Material mat, IReadOnlyList<string> properties)
         {
             if (properties.Count == 0) return null;
-            var family = ShaderProfiles.Detect(mat.shader);
-            int channel = ShaderProfiles.TextureUvMode(family, mat, properties[0]);
-            if (channel < 0 || channel > 3) return null;
+            int channel = ReadUvChannel(mat, properties[0]);
             for (int i = 1; i < properties.Count; i++)
-                if (ShaderProfiles.TextureUvMode(family, mat, properties[i]) != channel) return null;
+                if (ReadUvChannel(mat, properties[i]) != channel) return null;
             return channel;
         }
 
@@ -213,8 +177,12 @@ namespace Avistry.Textures
             var properties = new List<string>();
             var shader = material != null ? material.shader : null;
             if (shader == null || texture == null) return properties;
-            foreach (var property in GetShaderTextures(shader))
-                if (material.GetTexture(property.id) == texture) properties.Add(property.name);
+            for (int i = 0; i < shader.GetPropertyCount(); i++)
+            {
+                if (shader.GetPropertyType(i) != ShaderPropertyType.Texture) continue;
+                string property = shader.GetPropertyName(i);
+                if (material.GetTexture(property) == texture) properties.Add(property);
+            }
             return properties;
         }
 
@@ -255,5 +223,4 @@ namespace Avistry.Textures
             return mf != null ? mf.sharedMesh : null;
         }
     }
-
 }

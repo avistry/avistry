@@ -124,17 +124,11 @@ namespace Avistry.Textures
                     data["materials"] = MaterialRows(usage.liltoonMaterials);
                     return;
                 case CommunityTools.ThryPerf:
-                    if (!(ThryForRead(root) is ThryTextureMemory.Reading thry))
-                    {
-                        data["memory_note"] = "Thry's texture memory could not be read for this avatar.";
-                        return;
-                    }
-                    string quality = ThryTextureMemory.TextureQuality(thry);
-                    data["thry_texture_memory"] = ThryData(thry);
-                    data["memory_mib"] = Math.Round(thry.bytes / 1048576.0, 1);
-                    data["texture_rating"] = quality;
-                    data["pc_texture_rating"] = BuildPipeline.GetBuildTargetGroup(thry.activeBuildTarget) == BuildTargetGroup.Standalone ? quality : null;
-                    data["memory_note"] = ThryTextureMemory.Scope;
+                    var bytes = usage.ThryQuickMemory(out string quality);
+                    if (bytes == null) { data["memory_note"] = "Thry's quick memory figure could not be read for this avatar."; return; }
+                    data["memory_mib"] = Math.Round(bytes.Value / 1048576.0, 1);
+                    data["pc_texture_rating"] = quality;
+                    data["memory_note"] = "Thry's figure: textures plus meshes, rated against its PC texture limits. Thry keeps mesh sizes for the session, so a mesh changed since may read stale.";
                     return;
             }
         }

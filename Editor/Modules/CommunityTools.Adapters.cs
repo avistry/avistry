@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
-using UnityEditor;
 using UnityEngine;
 
 namespace Avistry.Textures
@@ -109,7 +107,6 @@ namespace Avistry.Textures
             {
                 Menu = "Thry/Shader Optimizer/Materials List";
                 ShaderName = "poiyomi";
-                PackageNames = new[] { "com.poiyomi.toon", "com.poiyomi.pro" };
                 SearchWords = "poiyomi poi thry shader lock locked material";
                 AgentWords = new[] { "The Poiyomi Toon shader with the Thry material editor. Materials are locked (optimised) before upload.",
                     "Locks materials that are still unlocked when you upload.", "The locked shader copies are uploaded.", "Avistry unlocks and re-locks Poiyomi materials around its texture edits." };
@@ -204,34 +201,15 @@ namespace Avistry.Textures
 
         sealed class LilAvatarUtilsTool : Tool
         {
-            const string WindowType = "jp.lilxyzw.avatarutils.AvatarUtils";
-
             internal LilAvatarUtilsTool() : base(LilAvatarUtils, "lilAvatarUtils", "A texture, material and animator clean-up tool. Use it for clean-up; Avistry does not repeat it.",
                 "Nothing at upload. Its window changes files only when you press a button, and that cannot be undone.",
-                "jp.lilxyzw.avatar-utils", "2.1.2", WindowType, "jp.lilxyzw.avatarutils.MaterialCleaner")
+                "jp.lilxyzw.avatar-utils", "2.1.2", "jp.lilxyzw.avatarutils.AvatarUtils", "jp.lilxyzw.avatarutils.MaterialCleaner")
             {
                 Menu = "Tools/lilAvatarUtils";
                 Page = "https://github.com/lilxyzw/lilAvatarUtils";
                 SearchWords = "lil avatar utils utilities clean cleanup textures materials";
                 AgentWords = new[] { "A window that lists the avatar's textures, materials and animators, with clean-up buttons.", "Nothing.",
                     "Nothing.", "Its clean-up buttons change files; the helper never presses them." };
-            }
-
-            internal override bool OpenOnAvatar(GameObject avatar)
-            {
-                var type = TypeOf(WindowType);
-                var target = type?.GetField("gameObject", BindingFlags.Instance | BindingFlags.Public);
-                var analysed = type?.GetField("isAnalyzed", BindingFlags.Instance | BindingFlags.NonPublic);
-                if (type == null || !typeof(EditorWindow).IsAssignableFrom(type) ||
-                    target?.FieldType != typeof(GameObject) || analysed?.FieldType != typeof(bool)) return false;
-
-                EditorApplication.ExecuteMenuItem(Menu);
-                var window = EditorWindow.GetWindow(type);
-                // The window analyses a new target on its next draw, just as when it is picked in its object field.
-                target.SetValue(window, avatar);
-                analysed.SetValue(window, false);
-                window.Repaint();
-                return true;
             }
         }
 

@@ -431,8 +431,9 @@ namespace Avistry.Textures
             if (MaterialWriter.IsPoiyomiLocked(_material))
                 notes.Add(new StudioGUI.Note { state = StudioGUI.Check.Note, text = Loc.T("Locked (optimised) Poiyomi material: texture edits work; colour settings need unlocking (Recolour does it for you).") });
             var root = TargetResolver.AvatarRoot(_renderer);
-            int cap = ToolUsage.ForPerformance(root).UploadCap;
-            if (PerfTextures.CanApplyUploadCap(slot.texture, cap))
+            var usage = ToolUsage.Of(root);
+            int cap = usage.UploadCap;
+            if (cap > 0 && Mathf.Max(slot.texture.width, slot.texture.height) > cap)
                 notes.Add(new StudioGUI.Note { state = StudioGUI.Check.Note, text = Loc.F("Avatar Optimizer caps this at {0} when you upload.", cap) });
             if (notes.Count == 0) return;
             // A real fold header (visible chevron, normal row height) in the field column, not the kit's caption line.

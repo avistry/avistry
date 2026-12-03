@@ -15,24 +15,17 @@ namespace Avistry.Textures
         const string Channel = "_UVTileDissolveUV";
         const float Threshold = .999f;
 
-        enum TileRule { Unknown, Legacy, Current }
-
         static readonly string[] PropertyNames = PropertyList();
         static readonly int EnabledId = Shader.PropertyToID(Enabled);
         static readonly Binding[] UnlockedBindings = Array.ConvertAll(PropertyNames, name => new Binding(Shader.PropertyToID(name)));
-        static readonly Dictionary<Shader, (TileRule rule, Binding[] bindings)> ShaderBindings =
-            new Dictionary<Shader, (TileRule rule, Binding[] bindings)>();
+        static readonly Dictionary<Shader, Binding[]> LockedBindings = new Dictionary<Shader, Binding[]>();
         static readonly Regex Programs = new Regex(@"(?ms)^[ \t]*CGPROGRAM\s*$(?<code>.*?)^\s*ENDCG\b");
         static readonly Regex Distort = new Regex(@"(?m)^\s*#define[ \t]+DISTORT\b");
-        const string VertexFlags = @"(?ms)^[ \t]*if\s*\((?<flags>[^\r\n]*_UVTileDissolveEnabled[^\r\n]*&&[^\r\n]*_UVTileDissolveDiscardAtMax[^\r\n]*)\)\s*\{\s*";
-        static readonly Regex LegacyVertexRule = new Regex(VertexFlags + @"float2\s+dissolveUdim\s*=\s*0\s*;" +
+        static readonly Regex VertexRule = new Regex(
+            @"(?ms)^[ \t]*if\s*\((?<flags>[^\r\n]*_UVTileDissolveEnabled[^\r\n]*&&[^\r\n]*_UVTileDissolveDiscardAtMax[^\r\n]*)\)\s*\{\s*float2\s+dissolveUdim\s*=\s*0\s*;" +
             @"(?<tiles>[^{}]+?)const float threshold\s*=\s*0\.999\s*;\s*if\s*\(isDiscardedFromDissolve\s*>\s*threshold\)[^{]*\{\s*return\s*\(VertexOut\)POI_NAN\s*;");
-        static readonly Regex CurrentVertexRule = new Regex(VertexFlags + @"float2\s+udim\s*=\s*floor\(" +
-            @"(?<tiles>[^{}]+?)if\s*\(tileAlpha\s*>\s*0\.999\s*\)\s*\{\s*" +
-            @"(?:#ifdef POI_PASS_LILFUR[^{]*?#endif\s*#else\s*)?return\s*\(VertexOut\)POI_NAN\s*;");
-        static readonly Regex FurPass = new Regex(@"(?m)^\s*#define[ \t]+POI_PASS_LILFUR\b");
 
-        static PoiyomiTileDiscard() => EditorApplication.projectChanged += ShaderBindings.Clear;
+        static PoiyomiTileDiscard() => EditorApplication.projectChanged += LockedBindings.Clear;
 
         static string[] PropertyList()
         {
@@ -67,8 +60,24 @@ namespace Avistry.Textures
             channel = 0;
             tiles = 0;
             if (!material.HasProperty(EnabledId) || material.shader == null) return false;
-            var (rule, bindings) = BindingsFor(material.shader);
-            if (bindings == null || bindings == UnlockedBindings && !material.IsKeywordEnabled("DISTORT")) return false;
+            var shader = material.shader;
+            string name = shader.name;
+            const string lockedPrefix = "Hidden/Locked/";
+            bool locked = name.StartsWith(lockedPrefix, StringComparison.OrdinalIgnoreCase);
+            var sourceName = locked ? name.Substring(lockedPrefix.Length) : name;
+            if (!sourceName.StartsWith(".poiyomi/Poiyomi 8.", StringComparison.OrdinalIgnoreCase) &&
+                !sourceName.StartsWith(".poiyomi/Poiyomi 9.", StringComparison.OrdinalIgnoreCase) &&
+                !sourceName.StartsWith(".poiyomi/Old Versions/8.", StringComparison.OrdinalIgnoreCase) &&
+                !sourceName.StartsWith(".poiyomi/Old Versions/9.", StringComparison.OrdinalIgnoreCase)) return false;
+
+            var bindings = UnlockedBindings;
+            if (locked)
+            {
+                if (!LockedBindings.TryGetValue(shader, out bindings))
+                    LockedBindings[shader] = bindings = ReadLocked(shader);
+                if (bindings == null) return false;
+            }
+            else if (!material.IsKeywordEnabled("DISTORT")) return false;
 
             MaterialPropertyBlock block = null;
             if (renderer.HasPropertyBlock())
@@ -77,8 +86,7 @@ namespace Avistry.Textures
                 renderer.GetPropertyBlock(block, slot);
                 if (block.isEmpty) renderer.GetPropertyBlock(block);
             }
-            float enabled = bindings[0].Read(material, block), atMax = bindings[1].Read(material, block);
-            if (rule == TileRule.Current ? !(enabled >= .5f && atMax >= .5f) : enabled != 1f || atMax != 1f) return false;
+            if (bindings[0].Read(material, block) != 1f || bindings[1].Read(material, block) != 1f) return false;
             float uv = bindings[2].Read(material, block);
             if (!(uv >= 0f && uv <= 3f) || uv != (int)uv) return false;
             channel = (int)uv;
@@ -93,38 +101,7 @@ namespace Avistry.Textures
             return discarded != 0;
         }
 
-        static (TileRule rule, Binding[] bindings) BindingsFor(Shader shader)
-        {
-            if (ShaderBindings.TryGetValue(shader, out var cached)) return cached;
-            const string lockedPrefix = "Hidden/Locked/";
-            string name = shader.name;
-            bool locked = name.StartsWith(lockedPrefix, StringComparison.OrdinalIgnoreCase);
-            if (locked) name = name.Substring(lockedPrefix.Length);
-            TileRule rule = TileRule.Unknown;
-            if (name.StartsWith(".poiyomi/Poiyomi 8.", StringComparison.OrdinalIgnoreCase) ||
-                name.StartsWith(".poiyomi/Poiyomi 9.", StringComparison.OrdinalIgnoreCase) ||
-                name.StartsWith(".poiyomi/Old Versions/8.", StringComparison.OrdinalIgnoreCase) ||
-                name.StartsWith(".poiyomi/Old Versions/9.", StringComparison.OrdinalIgnoreCase))
-                rule = TileRule.Legacy;
-            else if (IsCurrentShader(shader, name, locked))
-                rule = TileRule.Current;
-            var bindings = rule == TileRule.Unknown ? null : locked ? ReadLocked(shader, rule) : UnlockedBindings;
-            return ShaderBindings[shader] = (rule, bindings);
-        }
-
-        static bool IsCurrentShader(Shader shader, string name, bool locked)
-        {
-            const string toon = ".poiyomi/Poiyomi Toon", pro = ".poiyomi/Poiyomi Pro";
-            if (locked)
-                return name.StartsWith(toon + "/", StringComparison.OrdinalIgnoreCase) ||
-                       name.StartsWith(pro + "/", StringComparison.OrdinalIgnoreCase);
-            if (!name.Equals(toon, StringComparison.OrdinalIgnoreCase) && !name.Equals(pro, StringComparison.OrdinalIgnoreCase))
-                return false;
-            int label = shader.FindPropertyIndex("shader_master_label");
-            return label >= 0 && shader.GetPropertyDescription(label).IndexOf("Poiyomi 11.", StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-
-        static Binding[] ReadLocked(Shader shader, TileRule edition)
+        static Binding[] ReadLocked(Shader shader)
         {
             string path = AssetDatabase.GetAssetPath(shader);
             if (!path.StartsWith("Assets/", StringComparison.Ordinal) || !path.EndsWith(".shader", StringComparison.OrdinalIgnoreCase)) return null;
@@ -139,8 +116,8 @@ namespace Avistry.Textures
             foreach (Match pass in Programs.Matches(source))
             {
                 string code = pass.Groups["code"].Value;
-                if (!Distort.IsMatch(code) || edition == TileRule.Current && FurPass.IsMatch(code)) return null;
-                var rule = (edition == TileRule.Current ? CurrentVertexRule : LegacyVertexRule).Match(code);
+                if (!Distort.IsMatch(code)) return null;
+                var rule = VertexRule.Match(code);
                 if (!rule.Success) return null;
                 string vertex = rule.Groups["flags"].Value + rule.Groups["tiles"].Value;
                 var bindings = new Binding[PropertyNames.Length];
