@@ -57,6 +57,7 @@ namespace Avistry.Textures
 
         // Avatar and batch.
         public string avatar, avatarId;
+        public string objectId;
         public AgentArgs[] steps;
         public bool? dryRun;
 
@@ -125,6 +126,8 @@ namespace Avistry.Textures
         // Community tools.
         public string tool, component, objectPath;
         public Dictionary<string, object> settings;
+        public string shader;
+        public Dictionary<string, object> shaderOptions;
         public string[] shapeKeys;
         public string into, step;
         public Dictionary<string, object> swaps;

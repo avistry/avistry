@@ -55,10 +55,10 @@ namespace Avistry.Textures
     {
         internal Transform root;
         internal bool hasDescriptor;
-        internal readonly float[] pc = new float[PerfLimits.MetricCount];
-        internal readonly float[] mobile = new float[PerfLimits.MetricCount];
-        internal readonly PerfRank[] pcRank = new PerfRank[PerfLimits.MetricCount];
-        internal readonly PerfRank[] mobileRank = new PerfRank[PerfLimits.MetricCount];
+        internal float[] pc = new float[PerfLimits.MetricCount];
+        internal float[] mobile = new float[PerfLimits.MetricCount];
+        internal PerfRank[] pcRank = new PerfRank[PerfLimits.MetricCount];
+        internal PerfRank[] mobileRank = new PerfRank[PerfLimits.MetricCount];
         internal PerfRank pcWorst, mobileWorst;
         internal PerfRank adviceGoal;
         internal bool includeSwaps; // as last applied, so advice can total the textures the same way
@@ -79,21 +79,21 @@ namespace Avistry.Textures
         readonly Dictionary<PerfMetric, List<Component>> _components = new Dictionary<PerfMetric, List<Component>>();
         static readonly List<Component> s_none = new List<Component>();
 
-        // Renderers under the avatar to find for a mesh count, which keeps no component list; null for other counts.
-        internal Renderer[] RenderersFor(PerfMetric m)
-        {
-            if (root == null) return null;
-            switch (m)
-            {
-                case PerfMetric.SkinnedMeshes: return root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-                case PerfMetric.Meshes:
-                case PerfMetric.MaterialSlots: return root.GetComponentsInChildren<Renderer>(true);
-                default: return null;
-            }
-        }
-        internal readonly List<PerfEstimatePart> estimate = new List<PerfEstimatePart>();
+        internal List<PerfEstimatePart> estimate = new List<PerfEstimatePart>();
         internal float estimateMs;
         internal List<PerfAdviceItem> advice = new List<PerfAdviceItem>();
+
+        // Share the captured scene data and give Apply its own counts, ranks and estimate.
+        internal PerfReport CopyForSettings()
+        {
+            var copy = (PerfReport)MemberwiseClone();
+            copy.pc = (float[])pc.Clone();
+            copy.mobile = new float[PerfLimits.MetricCount];
+            copy.pcRank = new PerfRank[PerfLimits.MetricCount];
+            copy.mobileRank = new PerfRank[PerfLimits.MetricCount];
+            copy.estimate = new List<PerfEstimatePart>();
+            return copy;
+        }
         internal double seconds;
         internal DateTime when;
 
@@ -254,39 +254,72 @@ namespace Avistry.Textures
             rep.hasDescriptor = descriptor != null;
 
             var renderers = root.GetComponentsInChildren<Renderer>(true);
+            var basicMeshes = new List<Component>();
+            var skinnedMeshes = new List<Component>();
+            var slottedRenderers = new List<Component>();
             var bones = new HashSet<Transform>();
             var triCache = new Dictionary<Mesh, int>();
-            float tri = 0, skinned = 0, basic = 0, slots = 0;
+            var rendererMaterials = new List<Material>();
+            var materials = new List<Material>();
+            var androidMaterials = new List<Material>();
+            var seenMaterials = new HashSet<Material>();
+            var seenAndroidMaterials = new HashSet<Material>();
+            bool anyBounds = false;
+            var bounds = new Bounds();
+            float tri = 0, slots = 0;
             foreach (var r in renderers)
             {
                 Mesh mesh = null;
+                int boneCount = 0;
                 if (r is SkinnedMeshRenderer smr)
                 {
-                    skinned++;
+                    skinnedMeshes.Add(r);
                     mesh = smr.sharedMesh;
-                    foreach (var b in smr.bones) if (b != null) bones.Add(b);
+                    var skinBones = smr.bones;
+                    boneCount = skinBones.Length;
+                    foreach (var b in skinBones) if (b != null) bones.Add(b);
                 }
                 else if (r is MeshRenderer)
                 {
-                    basic++;
+                    basicMeshes.Add(r);
                     mesh = TargetResolver.GetSharedMesh(r);
                 }
-                int mats = r.sharedMaterials.Length;
+                r.GetSharedMaterials(rendererMaterials);
+                int mats = rendererMaterials.Count;
                 slots += mats;
+                if (mats > 0) slottedRenderers.Add(r);
+                bool shipsOnAndroid = mats > 0 && !PerfAndroid.IsEditorOnly(r);
+                foreach (var material in rendererMaterials)
+                {
+                    if (material == null) continue;
+                    if (seenMaterials.Add(material)) materials.Add(material);
+                    if (shipsOnAndroid && seenAndroidMaterials.Add(material)) androidMaterials.Add(material);
+                }
+
+                bool shown = r.enabled && r.gameObject.activeInHierarchy;
+                if (shown && (r is MeshRenderer || r is SkinnedMeshRenderer))
+                {
+                    if (anyBounds) bounds.Encapsulate(r.bounds);
+                    else { bounds = r.bounds; anyBounds = true; }
+                }
                 if (mesh == null) continue;
-                if (!triCache.TryGetValue(mesh, out int t)) triCache[mesh] = t = Triangles(mesh);
+                if (!triCache.TryGetValue(mesh, out int t))
+                {
+                    triCache[mesh] = t = Triangles(mesh);
+                    if (!mesh.isReadable && IsProjectMesh(mesh)) rep.noReadWrite.Add(mesh);
+                }
                 tri += t;
                 rep.parts.Add(new PerfPart
                 {
-                    renderer = r, triangles = t, slots = mats, bones = r is SkinnedMeshRenderer sk ? sk.bones.Length : 0,
-                    extraSlots = Mathf.Max(0, mats - mesh.subMeshCount), activeInHierarchy = r.enabled && r.gameObject.activeInHierarchy,
+                    renderer = r, triangles = t, slots = mats, bones = boneCount,
+                    extraSlots = Mathf.Max(0, mats - mesh.subMeshCount), activeInHierarchy = shown,
                 });
-                if (!mesh.isReadable && IsProjectMesh(mesh) && !rep.noReadWrite.Contains(mesh)) rep.noReadWrite.Add(mesh);
             }
+            rep.boundsSize = anyBounds ? bounds.size : Vector3.zero;
 
             rep.parts.Sort((a, b) => b.triangles.CompareTo(a.triangles));
             // Only the tools that will really act at upload: a switched-off component or upload switch trims nothing.
-            var usage = ToolUsage.Of(root);
+            var usage = ToolUsage.ForPerformance(root);
             rep.optimisers.AddRange(usage.UploadOptimisers);
 
             float pbTransforms = 0, pbChecks = 0;
@@ -357,20 +390,13 @@ namespace Avistry.Textures
             float clothVerts = 0;
             foreach (var cl in cloths) if (cl.vertices != null) clothVerts += cl.vertices.Length;
 
-            bool anyBounds = false;
-            var bounds = new Bounds();
-            foreach (var r in renderers)
-            {
-                if (!(r is SkinnedMeshRenderer || r is MeshRenderer)) continue;
-                if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
-                if (!anyBounds) { bounds = r.bounds; anyBounds = true; } else bounds.Encapsulate(r.bounds);
-            }
-            rep.boundsSize = anyBounds ? bounds.size : Vector3.zero;
-
             rep.pc[(int)PerfMetric.Triangles] = tri;
-            rep.pc[(int)PerfMetric.SkinnedMeshes] = skinned;
-            rep.pc[(int)PerfMetric.Meshes] = basic;
+            rep.pc[(int)PerfMetric.SkinnedMeshes] = skinnedMeshes.Count;
+            rep.pc[(int)PerfMetric.Meshes] = basicMeshes.Count;
             rep.pc[(int)PerfMetric.MaterialSlots] = slots;
+            rep.SetComponents(PerfMetric.SkinnedMeshes, skinnedMeshes);
+            rep.SetComponents(PerfMetric.Meshes, basicMeshes);
+            rep.SetComponents(PerfMetric.MaterialSlots, slottedRenderers);
             rep.pc[(int)PerfMetric.Bones] = bones.Count;
             rep.pc[(int)PerfMetric.PhysBones] = physBones.Count;
             rep.SetComponents(PerfMetric.PhysBones, physBones);
@@ -415,12 +441,18 @@ namespace Avistry.Textures
             rep.pc[(int)PerfMetric.ClothVertices] = clothVerts;
             rep.pc[(int)PerfMetric.PhysicsColliders] = physColliders.Length;
             rep.pc[(int)PerfMetric.Rigidbodies] = bodies.Length;
-            rep.android = PerfAndroid.Scan(root, renderers);
+            rep.android = PerfAndroid.ScanShaders(androidMaterials);
+            rep.android.removedLights = PerfAndroid.CountLive(lights);
+            rep.android.removedAudio = PerfAndroid.CountLive(audio);
+            rep.android.removedUnityConstraints = PerfAndroid.CountLive(unityConstraintList);
+            rep.android.removedCloth = PerfAndroid.CountLive(cloths);
+            rep.android.removedColliders = PerfAndroid.CountLive(physColliders);
+            rep.android.removedRigidbodies = PerfAndroid.CountLive(bodies);
             PerfAndroid.ReadQuestTools(rep);
 
             var swaps = new HashSet<Material>();
             rep.animator = PerfAnimator.Analyze(root, descriptor, swaps);
-            rep.textures = PerfTextures.Collect(renderers, swaps);
+            rep.textures = PerfTextures.CollectMaterials(materials, swaps);
             rep.textures.Sort((a, b) => b.pcMb.CompareTo(a.pcMb));
 
             sw.Stop();
@@ -462,8 +494,16 @@ namespace Avistry.Textures
                 }
         }
 
-        // Cheap second step: texture totals, ranks, runtime estimate and advice. Re-run when a switch in the window changes.
+        // Re-run when a switch in the window changes.
         internal static void Apply(PerfReport rep, bool includeSwaps, bool androidAdvice)
+        {
+            ApplyCounts(rep, includeSwaps);
+            BuildEstimate(rep);
+            rep.advice = PerfAdvice.Build(rep, androidAdvice);
+            rep.adviceGoal = PerfLimits.Goal;
+        }
+
+        internal static void ApplyCounts(PerfReport rep, bool includeSwaps)
         {
             rep.includeSwaps = includeSwaps;
             float pcMb = 0, mobMb = 0;
@@ -498,10 +538,6 @@ namespace Avistry.Textures
                 if (rep.mobileRank[i] > rep.mobileWorst) rep.mobileWorst = rep.mobileRank[i];
             }
             if (rep.noReadWrite.Count > 0) rep.pcWorst = rep.mobileWorst = PerfRank.VeryPoor;
-
-            BuildEstimate(rep);
-            rep.advice = PerfAdvice.Build(rep, androidAdvice);
-            rep.adviceGoal = PerfLimits.Goal;
         }
 
         // Relative guidance from the community benchmark (RTX 4090), not a measurement of your avatar.

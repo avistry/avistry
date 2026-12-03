@@ -213,41 +213,34 @@ namespace Avistry.Textures
                 about = true;
                 Unsure(Loc.T("Some VRCFury components, such as Full Controller or SPS, can add values that are not counted here."));
             }
-            foreach (var c in _furies)
+            foreach (var read in _furies)
             {
+                var c = read.component;
                 if (c == null || RemovedAtUpload(c)) continue;
-                using (var so = new SerializedObject(c))
+                if (read.type == "UnlimitedParameters")
                 {
-                    var content = so.FindProperty("content");
-                    string full = content != null && content.propertyType == SerializedPropertyType.ManagedReference ? content.managedReferenceFullTypename ?? "" : "";
-                    int cut = Math.Max(full.LastIndexOf('.'), full.LastIndexOf(' '));
-                    string typeName = cut >= 0 ? full.Substring(cut + 1) : full;
-                    if (typeName == "UnlimitedParameters")
-                    {
-                        about = true;
-                        Unsure(Loc.T("VRCFury's Parameter Compressor can make the real number lower."));
-                        continue;
-                    }
-                    if (typeName != "Toggle")
-                    {
-                        about = true;
-                        Unsure(Loc.T("Some VRCFury components, such as Full Controller or SPS, can add values that are not counted here."));
-                        continue;
-                    }
-                    bool slider = Bool(so, "content.slider", false);
-                    string global = Bool(so, "content.useGlobalParam", false) ? FirstString(so, "content.globalParam") : null;
-                    string name = string.IsNullOrWhiteSpace(global) ? "\0vf" + c.GetInstanceID() : global.Trim();
-                    if (!string.IsNullOrWhiteSpace(global) && FeatureRules.IsBuiltin(name)) continue;
-                    if (!declared.Add(name))
-                    {
-                        about = true;
-                        Unsure(Loc.T("A VRCFury toggle uses a value that is already in the list, so it is counted once."));
-                        continue;
-                    }
-                    int cost = slider ? 8 : 1;
-                    bits += cost;
-                    if (owners.TryGetValue(c, out var f)) { f.uploadBits += cost; f.syncedBits += cost; }
+                    about = true;
+                    Unsure(Loc.T("VRCFury's Parameter Compressor can make the real number lower."));
+                    continue;
                 }
+                if (read.type != "Toggle")
+                {
+                    about = true;
+                    Unsure(Loc.T("Some VRCFury components, such as Full Controller or SPS, can add values that are not counted here."));
+                    continue;
+                }
+                bool global = !string.IsNullOrEmpty(read.parameter);
+                string name = global ? read.parameter : "\0vf" + c.GetInstanceID();
+                if (global && FeatureRules.IsBuiltin(name)) continue;
+                if (!declared.Add(name))
+                {
+                    about = true;
+                    Unsure(Loc.T("A VRCFury toggle uses a value that is already in the list, so it is counted once."));
+                    continue;
+                }
+                int cost = read.slider ? 8 : 1;
+                bits += cost;
+                if (owners.TryGetValue(c, out var f)) { f.uploadBits += cost; f.syncedBits += cost; }
             }
             return bits;
         }

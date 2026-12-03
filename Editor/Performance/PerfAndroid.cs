@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
@@ -15,7 +17,7 @@ namespace Avistry.Textures
     internal sealed class PerfAndroidReport
     {
         internal readonly List<PerfShaderGroup> shaderGroups = new List<PerfShaderGroup>();
-        internal int materialsNeedingQuestShader;
+        internal int allowedMaterials, materialsNeedingQuestShader;
         internal int removedLights, removedAudio, removedUnityConstraints, removedCloth, removedColliders, removedRigidbodies;
 
         internal int RemovedTotal => removedLights + removedAudio + removedUnityConstraints + removedCloth + removedColliders + removedRigidbodies;
@@ -30,6 +32,21 @@ namespace Avistry.Textures
     internal static class PerfAndroid
     {
         const string QuestShaderPrefix = "VRChat/Mobile/";
+        static readonly System.Lazy<HashSet<string>> s_allowedShaders = new System.Lazy<HashSet<string>>(() =>
+        {
+            try
+            {
+                var validation = Vrc.FindType("VRC.SDKBase.Validation.AvatarValidation");
+                var names = validation?.GetField("ShaderWhiteList", BindingFlags.Public | BindingFlags.Static)?.GetValue(null) as string[];
+                return names?.Length > 0 ? new HashSet<string>(names, System.StringComparer.Ordinal) : null;
+            }
+            catch (System.Exception) { return null; }
+        });
+
+        internal static bool HasSdkShaderList => s_allowedShaders.Value != null;
+
+        internal static bool AllowsShader(string name) => s_allowedShaders.Value?.Contains(name)
+            ?? name.StartsWith(QuestShaderPrefix, System.StringComparison.Ordinal);
 
         internal static bool IsEditorOnly(Component c)
         {
@@ -38,45 +55,38 @@ namespace Avistry.Textures
             return false;
         }
 
-        static int CountLive<T>(Transform root) where T : Component
+        internal static int CountLive<T>(IEnumerable<T> components) where T : Component
         {
             int n = 0;
-            foreach (var c in root.GetComponentsInChildren<T>(true)) if (c != null && !IsEditorOnly(c)) n++;
+            foreach (var c in components) if (c != null && !IsEditorOnly(c)) n++;
             return n;
         }
 
-        internal static PerfAndroidReport Scan(Transform root, Renderer[] renderers)
+        internal static PerfAndroidReport ScanShaders(IEnumerable<Material> materials)
         {
             var rep = new PerfAndroidReport();
             var byShader = new Dictionary<string, PerfShaderGroup>();
-            var seen = new HashSet<Material>();
-            foreach (var r in renderers)
+            foreach (var material in materials)
             {
-                if (r == null || IsEditorOnly(r)) continue;
-                foreach (var m in r.sharedMaterials)
+                if (material == null) continue;
+                var shader = material.shader;
+                if (shader == null) continue;
+                string name = shader.name;
+                if (AllowsShader(name))
                 {
-                    if (m == null || m.shader == null || !seen.Add(m)) continue;
-                    string name = m.shader.name;
-                    if (name.StartsWith(QuestShaderPrefix, System.StringComparison.Ordinal)) continue;
-                    if (!byShader.TryGetValue(name, out var g))
-                    {
-                        g = new PerfShaderGroup { shader = name };
-                        byShader[name] = g;
-                        rep.shaderGroups.Add(g);
-                    }
-                    g.materials.Add(m);
-                    rep.materialsNeedingQuestShader++;
+                    rep.allowedMaterials++;
+                    continue;
                 }
+                if (!byShader.TryGetValue(name, out var group))
+                {
+                    group = new PerfShaderGroup { shader = name };
+                    byShader[name] = group;
+                    rep.shaderGroups.Add(group);
+                }
+                group.materials.Add(material);
+                rep.materialsNeedingQuestShader++;
             }
             rep.shaderGroups.Sort((a, b) => b.materials.Count.CompareTo(a.materials.Count));
-
-            rep.removedLights = CountLive<Light>(root);
-            rep.removedAudio = CountLive<AudioSource>(root);
-            foreach (var c in root.GetComponentsInChildren<UnityEngine.Animations.IConstraint>(true))
-                if (c is Component comp && comp != null && !IsEditorOnly(comp)) rep.removedUnityConstraints++;
-            rep.removedCloth = CountLive<Cloth>(root);
-            rep.removedColliders = CountLive<Collider>(root);
-            rep.removedRigidbodies = CountLive<Rigidbody>(root);
             return rep;
         }
 
@@ -112,9 +122,8 @@ namespace Avistry.Textures
         static HashSet<Object> QuestRemoved(PerfReport rep)
         {
             if (rep.root == null || !rep.hasDescriptor) return null;
-            var physBones = new List<Component>();
-            foreach (var pb in rep.physBones) physBones.Add(pb.component);
-            return ToolUsage.Of(rep.root).QuestRemovedDynamics(physBones, rep.ComponentsOf(PerfMetric.PhysBoneColliders), rep.ComponentsOf(PerfMetric.Contacts));
+            return ToolUsage.ForPerformance(rep.root).QuestRemovedDynamics(rep.physBones.Select(pb => pb.component),
+                rep.ComponentsOf(PerfMetric.PhysBoneColliders), rep.ComponentsOf(PerfMetric.Contacts));
         }
     }
 }

@@ -17,6 +17,7 @@ namespace Avistry.Textures
             { AvistryContext.Performance, "UnityEditor.ProfilerWindow" },
             { AvistryContext.Modules, "Package Manager" },
             { AvistryContext.Updates, "Refresh" },
+            { AvatarWorkbenchModule.Id, "UnityEditor.SceneView" },
         };
 
         // The checklist icon follows its last result: neutral before the first check, a cross while something is
@@ -28,7 +29,8 @@ namespace Avistry.Textures
             return Icons.TryGetValue(id ?? "", out string icon) ? icon : null;
         }
 
-        static readonly string[] Switchable = { AvistryContext.Textures, AvistryContext.Features, AvistryContext.Performance };
+        static readonly string[] Switchable =
+            { AvistryContext.Textures, AvistryContext.Features, AvistryContext.Performance, AvatarWorkbenchModule.Id };
 
         static GUIStyle s_switch, s_switchIcon, s_chip, s_avatar, s_more;
         static bool s_pro;

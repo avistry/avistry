@@ -17,6 +17,7 @@ namespace Avistry.Textures
         static readonly float[] TexCols = { 0.36f, 0.17f, 0.21f, 0.13f, 0.13f };
         static readonly float[] TexColsNarrow = { 0.5f, 0.2f, 0.3f, 0f, 0f };
         static readonly int[] WhatIfCaps = { 0, 2048, 1024, 512 };
+        [NonSerialized] ThryTextureMemory.Reading? _thryReading;
 
         // ---- Details ----
 
@@ -72,6 +73,7 @@ namespace Avistry.Textures
             StudioGUI.SubHead(Loc.T("Texture memory"));
             if (Event.current.type == EventType.Repaint) _textureY = GUILayoutUtility.GetLastRect().y;
             DrawWhatIf(list);
+            DrawThryTextureMemory();
 
             bool simple = StudioMode.Simple;
             var h = GUILayoutUtility.GetRect(0, 18, GUILayout.ExpandWidth(true));
@@ -108,6 +110,27 @@ namespace Avistry.Textures
             }
             StudioGUI.ShowMore(ref _showAllTextures, used - SimpleTextureRows, Loc.T("textures"));
         }
+
+        void DrawThryTextureMemory()
+        {
+            if (!ThryTextureMemory.Available) return;
+            string scope = Loc.T("Thry estimates texture memory before upload from the current Unity imports. Its scan includes hidden parts and any base-layer material swaps it can read.");
+            string text;
+            if (_stale || (_thryReading.HasValue && !HasCurrentThryMeasurement))
+                text = Loc.T("Updating…");
+            else if (_thryReading is ThryTextureMemory.Reading measurement)
+                text = Loc.F("{0:0.00} MiB · {1} import target", measurement.bytes / 1048576d, measurement.activeBuildTarget);
+            else
+                text = Loc.T("Thry could not measure these textures.");
+            GUILayout.Label(new GUIContent(ThryTextureMemory.Source, scope), EditorStyles.miniLabel);
+            GUILayout.Label(new GUIContent(text, scope), EditorStyles.wordWrappedMiniLabel);
+        }
+
+        bool HasCurrentThryMeasurement => !_stale && _report != null && _thryReading.HasValue &&
+            _thryReading.Value.activeBuildTarget == EditorUserBuildSettings.activeBuildTarget;
+
+        void RefreshThryTextureMemory() =>
+            _thryReading = ThryTextureMemory.TryMeasure(_report.root, out var measurement) ? measurement : null;
 
         // Edit in Textures finds its part only when the menu opens, so drawing does no lookup per row.
         void FillTextureMenu(GenericMenu menu, Texture tex)

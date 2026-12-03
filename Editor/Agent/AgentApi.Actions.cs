@@ -37,6 +37,7 @@ namespace Avistry.Textures
             SkipHandsOff = 32,
             // A request that changes nothing, so a person who allowed looking only may still use it.
             Looks = 64,
+            ReviewedPlanOnly = 128,
         }
 
         // What a handler gets: the arguments plus what the preconditions found.
@@ -99,7 +100,8 @@ namespace Avistry.Textures
             return action != null && s_index.TryGetValue((kind, action), out var hit) ? hit : null;
         }
 
-        static IEnumerable<string> ListedNames(Kind kind) => Actions.Where(e => e.kind == kind && e.Listed).Select(e => e.name);
+        static IEnumerable<string> ListedNames(Kind kind) =>
+            Actions.Where(e => e.kind == kind && e.Listed && !e.Has(Rule.ReviewedPlanOnly)).Select(e => e.name);
 
         // Edit actions that can't be a step of a batch, preview, plan or macro.
         static bool NotAStep(string action) => Find(Kind.Edit, action)?.Has(Rule.NotAStep) ?? false;
@@ -153,6 +155,14 @@ namespace Avistry.Textures
                 "", "The Textures window: target, layers, selection, open request."),
             Rd("avatars", c => ReadAvatars(c.A),
                 "", "Avatars in the open scenes and which one is current."),
+            Rd("avatar_inspect", c => ReadAvatarInspection(c.Root, c.A),
+                "kind (objects, renderers, shapes, bindings), avatar_id, object_id, part_id, query, offset, max",
+                "Find saved scene IDs, visibility, materials, blend-shape weights and authored clip bindings.", pre: Pre.Avatar),
+            Rd("avatar_reference", c => ReadAvatarReference(c.A),
+                "query, topic, offset, max", "Searches offline summaries and official links for VRChat avatar creation, platform limits, components and SDK workflows."),
+            Rd("poiyomi_options", c => ReadPoiyomiOptions(c.A),
+                "kind (material, shaders, defaults or guide), part_id, material_slot, avatar_id, shader, query, offset, max",
+                "Find installed Poiyomi variants and inspect property names, values, controls and dependencies, or look up workflow guidance."),
             Rd("parts", c => ReadParts(c.W, c.A),
                 "", "Parts (meshes) of the avatar with their materials and textures.", "the Avistry window", pre: Pre.Window),
             Rd("textures", c => ReadTextures(c.W, c.A),
@@ -238,6 +248,15 @@ namespace Avistry.Textures
                 "", "Opens the Avistry window.", rule: Rule.NotAStep),
             Ed("set_avatar", c => EditSetAvatar(c.W, c.A),
                 "avatar or avatar_id", "Chooses the avatar the modules work on.", pre: Pre.Guard),
+            Ed(PartActiveAction, c => EditReviewedAvatarPart(c.Root, c.A),
+                "object_id, enabled", "Changes a child object's active state.", "a reviewed plan and a saved scene",
+                pre: Pre.Avatar | Pre.Guard, rule: Rule.ReviewedPlanOnly),
+            Ed(RendererEnabledAction, c => EditReviewedAvatarPart(c.Root, c.A),
+                "part_id, enabled", "Changes whether a mesh renderer is enabled.", "a reviewed plan and a saved scene",
+                pre: Pre.Avatar | Pre.Guard, rule: Rule.ReviewedPlanOnly),
+            Ed(ShapeWeightAction, c => EditReviewedAvatarPart(c.Root, c.A),
+                "part_id, shape, value (0–100)", "Sets a skinned part's current blend-shape weight.",
+                "a reviewed plan and a saved scene", pre: Pre.Avatar | Pre.Guard, rule: Rule.ReviewedPlanOnly),
             Ed("set_target", c => EditSetTarget(c.W, c.A),
                 "part or part_id, material_slot, texture, on_layers", "Picks the part, material and texture to edit.", "the Avistry window", pre: Pre.Window | Pre.Guard),
             Ed("set_tab", c => EditSetTab(c.W, c.A),
@@ -357,6 +376,10 @@ namespace Avistry.Textures
                 "steps, name", "Shows the steps as a list the person can untick, then runs the ticked ones as one Ctrl+Z step."),
             Rq("save_png", c => RequestWindowWork(c.W, c.A),
                 "", "Saves a new PNG and material copy.", Win, pre: Pre.Window | Pre.Idle),
+            Rq(PoiyomiMaterialKind, c => RequestPoiyomiMaterial(c.Root, c.A),
+                "part_id, material_slot, avatar_id, options, plan_only; optional shader with mode shader_defaults",
+                "Reviews Poiyomi settings and asks to save a new material for one renderer slot. Get exact names from poiyomi_options.",
+                pre: Pre.Avatar | Pre.Idle),
             Rq("bake_ao", c => RequestWindowWork(c.W, c.A),
                 "", "Bakes ambient occlusion into a new image and layer.", Win, pre: Pre.Window | Pre.Idle),
             Rq("make_normal_map", c => RequestWindowWork(c.W, c.A),

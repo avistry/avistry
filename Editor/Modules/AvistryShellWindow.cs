@@ -50,7 +50,8 @@ namespace Avistry.Textures
             if (Event.current.type == EventType.Repaint) EditorStyles.toolbar.Draw(bar, false, false, false, false);
             shell.DrawBar(new Rect(0, 0, Mathf.Min(bar.width, shell.BarWidth(position.width)), ModuleBar.Height));
             ModuleBar.DrawRight(bar, shell);
-            agent.Draw(new Rect(0, ModuleBar.Height, position.width, agentH), AvatarTextureWindow.AutoFind(false), null);
+            agent.Draw(new Rect(0, ModuleBar.Height, position.width, agentH), null, null,
+                static () => AvatarTextureWindow.AutoFind(false));
             shell.DrawBody(content);
             AgentBar.DrawCover(content);
         }
@@ -66,6 +67,7 @@ namespace Avistry.Textures
             id == AvistryContext.Features ? typeof(FeaturesWindow)
             : id == AvistryContext.Performance ? typeof(PerformanceWindow)
             : id == AvistryContext.Updates ? typeof(UpdatesWindow)
+            : id == AvatarWorkbenchModule.Id ? typeof(AvatarWorkbenchWindow)
             : typeof(ModulesWindow);
 
         // Focuses a window already showing the module, else switches a window of the preferred type to it, else

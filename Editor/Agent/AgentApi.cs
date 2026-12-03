@@ -19,7 +19,15 @@ namespace Avistry.Textures
         static bool s_personRuns;
         static int s_scopeGroup;
 
-        internal static AgentResult Read(string action, AgentArgs a = null) => Run(Kind.Read, action, a);
+        internal static AgentResult Read(string action, AgentArgs a = null)
+        {
+            s_readDepth++;
+            try { return Run(Kind.Read, action, a); }
+            finally
+            {
+                if (--s_readDepth == 0) s_readSnapshot = null;
+            }
+        }
         internal static AgentResult Edit(string action, AgentArgs a = null) => Run(Kind.Edit, action, a);
         internal static AgentResult Request(string action, AgentArgs a = null) => Run(Kind.Request, action, a);
 
@@ -68,7 +76,8 @@ namespace Avistry.Textures
         }
 
         // Folder names can hold spaces (a person's name), so a path runs to a quote or the end of the line.
-        static readonly Regex s_path = new Regex(@"(?:[A-Za-z]:[\\/]|\\\\|/(?:Users|home|mnt|var|private|Volumes|tmp)/)[^""'’”\r\n]*", RegexOptions.Compiled);
+        // The last letter of an HTTP(S) scheme followed by :// is not a Windows drive.
+        static readonly Regex s_path = new Regex(@"(?:[A-Za-z](?!(?i:(?<=\bhttp|\bhttps))://):[\\/]|\\\\|/(?:Users|home|mnt|var|private|Volumes|tmp)/)[^""'’”\r\n]*", RegexOptions.Compiled);
 
         static string Scrub(string s) => string.IsNullOrEmpty(s) ? s : s_path.Replace(s, "<path>");
 

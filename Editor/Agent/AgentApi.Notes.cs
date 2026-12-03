@@ -17,6 +17,13 @@ namespace Avistry.Textures
 
         static AvistryHelperNotes FindNotes(Transform root)
         {
+            if (root == null) return null;
+            var snapshot = ReadSnapshot(root);
+            return snapshot == null ? FindNotesAsset(root) : snapshot.Notes();
+        }
+
+        static AvistryHelperNotes FindNotesAsset(Transform root)
+        {
             string key = AvatarKeyOf(root);
             if (key == null) return null;
             if (s_notesCache.TryGetValue(key, out var cached) && cached != null) return cached;
