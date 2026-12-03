@@ -60,7 +60,10 @@ namespace Avistry.Textures
             var item = go.AddComponent(tItem);
             using (var so = new SerializedObject(item))
             {
-                if (!SetString(so, b.controls[0].name, "Control.name", "PortableControl.Name", "PortableControl.name") ||
+                // Newer Menu Items use a separate label when they build the VRChat menu.
+                bool wroteLabel = SetString(so, b.controls[0].name, "label");
+                bool wroteControlName = SetString(so, b.controls[0].name, "Control.name", "PortableControl.Name", "PortableControl.name");
+                if ((!wroteLabel && !wroteControlName) ||
                     !SetString(so, b.paramName, "Control.parameter.name", "PortableControl.Parameter", "PortableControl.parameter"))
                 { error = Loc.T("the Modular Avatar Menu Item has fields Avistry does not know"); return false; }
                 if (so.FindProperty("Control.type") != null) so.FindProperty("Control.type").intValue = Vrc.Toggle;

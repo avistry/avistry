@@ -13,6 +13,7 @@ namespace Avistry.Textures
         readonly Transform _root;
         readonly Dictionary<string, List<Vrc.MenuControl>> _menuByParam = new Dictionary<string, List<Vrc.MenuControl>>();
         readonly Dictionary<string, string> _alias = new Dictionary<string, string>(); // 2nd axis parameter -> primary
+        readonly Dictionary<string, int> _findingCounts = new Dictionary<string, int>();
 
         internal FeatureBuilder(Component descriptor, int version)
         {
@@ -114,7 +115,8 @@ namespace Avistry.Textures
 
         internal Finding AddFinding(FindingSeverity severity, string code, string text, Feature feature = null, Object ping = null, Material material = null)
         {
-            int nth = System.Linq.Enumerable.Count(_g.findings, x => x.code == code);
+            _findingCounts.TryGetValue(code, out int nth);
+            _findingCounts[code] = nth + 1;
             var finding = new Finding { severity = severity, code = code, text = text, feature = feature, ping = ping, material = material, nth = nth, meaning = FindingMeaning.Plain(code) };
             _g.findings.Add(finding);
             return finding;

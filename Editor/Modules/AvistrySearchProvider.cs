@@ -116,6 +116,12 @@ namespace Avistry.Textures
             Page(hits, words, AvistryContext.Features, "Checks", Loc.T("Checks"), "checks problems errors parameters menu memory");
             Page(hits, words, AvistryContext.Features, "Create", Loc.T("Create"), "create add new switch toggle clothing outfit hide show fade");
             Page(hits, words, AvistryContext.Performance, null, Loc.T("Performance"), "performance rank poor quest lighter fps polygons materials bones lag");
+            Page(hits, words, AvatarWorkbenchModule.Id, "preview", Loc.T("Preview"), "avatar compare original pose lighting scrub frame");
+            Page(hits, words, AvatarWorkbenchModule.Id, "checkpoints", Loc.T("Checkpoints"), "avatar save snapshot compare review restore");
+            Page(hits, words, AvatarWorkbenchModule.Id, "motion", Loc.T("Motion"), "physbone eye gesture expression outfit fit");
+            Page(hits, words, AvatarWorkbenchModule.Id, "platforms", Loc.T("PC and Quest"), "avatar pair menus parameters outfits texture cap");
+            Page(hits, words, AvatarWorkbenchModule.Id, "assets", Loc.T("Assets"), "colour roles asset usage animation rename batch texture export");
+            Page(hits, words, AvatarWorkbenchModule.Id, "helper", Loc.T("Helper plans"), "ai review before after approve rerun roll back");
             Page(hits, words, AvistryContext.Modules, null, Loc.T("Modules"), "modules turn on off tools");
             Page(hits, words, AvistryContext.Updates, null, Loc.T("Updates"), "updates version new install stable dev");
             Page(hits, words, AvistryContext.UploadCheck, null, Loc.T("Before you upload"), "upload check publish vrchat problems");

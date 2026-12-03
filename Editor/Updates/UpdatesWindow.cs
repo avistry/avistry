@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Avistry.Updater;
 using UnityEditor;
 using UnityEngine;
 
@@ -28,7 +29,9 @@ namespace Avistry.Textures
 
         [SerializeField] Vector2 _scroll;
         [SerializeField] bool _showNotes, _settingsOpen, _otherOpen, _historyOpen, _versionsAll;
-        [NonSerialized] List<(string title, string body)> _notes;
+        [NonSerialized] List<(string title, List<(string text, bool heading)> lines)> _notes;
+        [NonSerialized] List<UpdateFiles.Backup> _backups;
+        [NonSerialized] double _backupRefreshAt;
         [NonSerialized] bool _statusIsProblem;
         [NonSerialized] double _nextTick;
         [NonSerialized] IModuleHost _host;
@@ -37,6 +40,7 @@ namespace Avistry.Textures
         public void Activate(IModuleHost host)
         {
             _host = host;
+            _backupRefreshAt = 0;
             UpdateCheck.Changed += OnChanged;
             _wasBusy = UpdateCheck.Busy || ReleaseFeed.Downloading;
             EditorApplication.update += Tick;
@@ -119,7 +123,7 @@ namespace Avistry.Textures
             return sb.ToString().Trim();
         }
 
-        static List<(string title, string body)> InstalledNotes()
+        static List<(string title, List<(string text, bool heading)> lines)> InstalledNotes()
         {
             string pj = AssetDatabase.GUIDToAssetPath("1edb04b6be5e7464bacfc5093dc8a3ed");
             string path = string.IsNullOrEmpty(pj) ? "" : Path.GetDirectoryName(pj).Replace('\\', '/') + "/CHANGELOG.md";
@@ -136,7 +140,23 @@ namespace Avistry.Textures
                 all.RemoveAt(i);
                 all.Insert(0, first);
             }
-            return all;
+            var notes = new List<(string, List<(string, bool)>)>(all.Count);
+            foreach (var (title, body) in all)
+            {
+                var lines = new List<(string, bool)>();
+                foreach (var line in body.Split('\n'))
+                {
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    if (line.StartsWith("### ", StringComparison.Ordinal)) lines.Add((line.Substring(4), true));
+                    else
+                    {
+                        string trimmed = line.TrimStart();
+                        lines.Add((trimmed.StartsWith("- ", StringComparison.Ordinal) ? "• " + trimmed.Substring(2) : line, false));
+                    }
+                }
+                notes.Add((title, lines));
+            }
+            return notes;
         }
 
         public void OnGUI(Rect area)
@@ -163,16 +183,12 @@ namespace Avistry.Textures
                 if (GUILayout.Button(Loc.T("Back to updates"), EditorStyles.miniButton, GUILayout.ExpandWidth(false))) BackToList();
             });
             if (_notes.Count == 0) StudioGUI.HintLine(Loc.T("No notes were found."));
-            foreach (var (title, body) in _notes)
+            foreach (var (title, lines) in _notes)
             {
                 EditorGUILayout.Space(6);
                 EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
-                foreach (var line in body.Split('\n'))
-                {
-                    if (line.Trim().Length == 0) continue;
-                    if (line.StartsWith("### ", StringComparison.Ordinal)) EditorGUILayout.LabelField(line.Substring(4), EditorStyles.miniBoldLabel);
-                    else EditorGUILayout.LabelField(line.TrimStart().StartsWith("- ", StringComparison.Ordinal) ? "• " + line.TrimStart().Substring(2) : line, EditorStyles.wordWrappedLabel);
-                }
+                foreach (var (text, heading) in lines)
+                    EditorGUILayout.LabelField(text, heading ? EditorStyles.miniBoldLabel : EditorStyles.wordWrappedLabel);
             }
             StudioGUI.EndPage();
         }
@@ -217,6 +233,7 @@ namespace Avistry.Textures
         // A finished check or install is reported once, as a toast, so the result is seen even when the page is scrolled.
         void OnChanged()
         {
+            _backupRefreshAt = 0;
             bool busy = UpdateCheck.Busy || ReleaseFeed.Downloading;
             if (_wasBusy && !busy)
             {
@@ -363,6 +380,17 @@ namespace Avistry.Textures
 
         const int VersionRows = 3;
 
+        List<UpdateFiles.Backup> HistoryBackups(bool layout)
+        {
+            double now = EditorApplication.timeSinceStartup;
+            if (_backups == null || layout && now >= _backupRefreshAt)
+            {
+                _backups = UpdateInstaller.Backups();
+                _backupRefreshAt = now + 1;
+            }
+            return _backups;
+        }
+
         // Versions, backups and details in one closed card. Skip and Stay on sit in the ⋯ of the row they are about.
         void DrawHistory(string installed, ReleaseInfo newest, UpdateRoute route)
         {
@@ -377,7 +405,7 @@ namespace Avistry.Textures
                     for (int i = 0; i < shown; i++) DrawVersionRow(all[i], installed, newest, route);
                 StudioGUI.ShowMore(ref _versionsAll, all.Count - VersionRows, Loc.T("versions"));
 
-                var backups = UpdateInstaller.Backups();
+                var backups = HistoryBackups(Event.current.type == EventType.Layout);
                 StudioGUI.SubHead(Loc.T("Backups"));
                 if (backups.Count == 0) StudioGUI.HintLine(Loc.T("No backups yet. Each update keeps one so you can go back."));
                 using (new EditorGUI.DisabledScope(UpdateInstaller.Busy || route != UpdateRoute.Install))
@@ -398,6 +426,7 @@ namespace Avistry.Textures
                 }
                 DrawDetails(newest, route);
             }
+            else _backups = null;
             StudioGUI.EndCard();
         }
 

@@ -1395,6 +1395,8 @@ namespace Avistry.Textures
             ClearPreparedIslandOwners();
             _fillVal = null; _fillCovered = null; _fillQueue = null; _fillBytes = null;
             _fillMirrorBytes = null;
+            _connectedFillRuns = null;
+            _connectedFillGrowth = null;
         }
 
         static void Release(RenderTexture rt)

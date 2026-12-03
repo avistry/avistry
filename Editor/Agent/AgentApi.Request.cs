@@ -29,6 +29,8 @@ namespace Avistry.Textures
             public AgentAccess.Request request;
             public TrustCard card;
             public AgentArgs[] steps;
+            public ReviewedPlan review;
+            public PoiyomiMaterialChange poiyomiMaterial;
             public string name, label, undoName;
             public AgentResult kept;
         }
