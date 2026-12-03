@@ -104,7 +104,85 @@ namespace Avistry.Textures
                 ("note", "page is the menu path; the top page is an empty string.")));
         }
 
-        static PerfReport PerfOf(Transform root) => PerfMeasure.Measure(root);
+        static int s_readDepth;
+        static AvatarReadSnapshot s_readSnapshot;
+
+        // Nested reads share a capture during one call. The next call sees any scene or asset edits.
+        sealed class AvatarReadSnapshot
+        {
+            internal readonly Transform root;
+            PerfReport _capture;
+            PerfReport[] _reports;
+            List<UploadItem> _upload;
+            bool _notesRead;
+            AvistryHelperNotes _notes;
+            bool _thryRead;
+            ThryTextureMemory.Reading? _thry;
+
+            internal AvatarReadSnapshot(Transform root) { this.root = root; }
+
+            PerfReport Capture() => _capture ??= PerfScan.Run(root);
+
+            internal PerfReport Measure(PerfSettings settings)
+            {
+                _reports ??= new PerfReport[4];
+                int index = (settings.swaps ? 1 : 0) | (settings.androidAdvice ? 2 : 0);
+                if (_reports[index] != null) return _reports[index];
+                var report = Capture().CopyForSettings();
+                PerfMeasure.Reapply(report, settings);
+                return _reports[index] = report;
+            }
+
+            internal List<UploadItem> Upload() =>
+                _upload ??= UploadCheckView.CheckWithCapture(root, () => Capture().CopyForSettings());
+
+            internal AvistryHelperNotes Notes()
+            {
+                if (!_notesRead)
+                {
+                    _notes = FindNotesAsset(root);
+                    _notesRead = true;
+                }
+                return _notes;
+            }
+
+            internal ThryTextureMemory.Reading? Thry()
+            {
+                if (!_thryRead)
+                {
+                    if (ThryTextureMemory.TryMeasure(root, out var reading)) _thry = reading;
+                    _thryRead = true;
+                }
+                return _thry;
+            }
+        }
+
+        static AvatarReadSnapshot ReadSnapshot(Transform root)
+        {
+            if (s_readDepth == 0) return null;
+            if (s_readSnapshot == null || s_readSnapshot.root != root)
+                s_readSnapshot = new AvatarReadSnapshot(root);
+            return s_readSnapshot;
+        }
+
+        static PerfReport PerfForRead(Transform root, PerfSettings settings) =>
+            ReadSnapshot(root)?.Measure(settings) ?? PerfMeasure.Measure(root, settings);
+
+        static PerfReport PerfOf(Transform root) => PerfForRead(root, PerfSettings.Saved());
+
+        static List<UploadItem> UploadItems(Transform root) => ReadSnapshot(root)?.Upload() ?? UploadCheckView.Check(root);
+
+        static ThryTextureMemory.Reading? ThryForRead(Transform root)
+        {
+            var snapshot = ReadSnapshot(root);
+            if (snapshot != null) return snapshot.Thry();
+            return ThryTextureMemory.TryMeasure(root, out var reading) ? reading : (ThryTextureMemory.Reading?)null;
+        }
+
+        static Dictionary<string, object> ThryData(ThryTextureMemory.Reading reading) =>
+            D(("bytes", reading.bytes), ("build_target", reading.activeBuildTarget.ToString()),
+                ("source", ThryTextureMemory.Source), ("version", CommunityTools.VersionOf(CommunityTools.ThryPerf)),
+                ("scope", ThryTextureMemory.Scope));
 
         static List<(PerfMetric m, bool quest)> PerfMetrics()
         {
@@ -135,6 +213,8 @@ namespace Avistry.Textures
                 ("pc_reason", Scrub(PerfLimits.RankReasons(rep, false))), ("quest_reason", Scrub(PerfLimits.RankReasons(rep, true))),
                 ("rows", rows), ("advice", advice), ("advice_truncated", rep.advice.Count > MaxAdviceRows));
             if (rep.coverage.Count > 0) data["not_counted"] = NoteList(rep.coverage);
+            if (ThryForRead(root) is ThryTextureMemory.Reading thry)
+                data["thry_texture_memory"] = ThryData(thry);
             if (a.cap.HasValue)
             {
                 var w = PerfTextures.Simulate(rep.textures, rep.includeSwaps, a.cap.Value);
@@ -148,7 +228,7 @@ namespace Avistry.Textures
         {
             var d = DescriptorOrFail(a.action, root, out var fail);
             if (d == null) return fail;
-            var items = UploadCheckView.Check(root);
+            var items = UploadItems(root);
             var rows = items.Take(MaxUploadRows).Select(i => (object)D(("code", i.code), ("group", ModWord(i.group)), ("text", Scrub(i.text)))).ToList();
             return AgentResult.Ok(a.action, D(("rows", rows), ("count", items.Count), ("truncated", items.Count > MaxUploadRows)));
         }
@@ -179,7 +259,7 @@ namespace Avistry.Textures
         static object UploadSummary(Transform root)
         {
             if (Vrc.DescriptorOn(root) == null) return null;
-            var items = UploadCheckView.Check(root);
+            var items = UploadItems(root);
             return D(("count", items.Count), ("first", items.Take(5).Select(i => (object)D(("code", i.code), ("text", Scrub(i.text)))).ToList()));
         }
 
@@ -302,27 +382,35 @@ namespace Avistry.Textures
         {
             var d = DescriptorOrFail(a.action, root, out var fail);
             if (d == null) return fail;
+            fail = ReadSettingsEdit(a, out var edit);
+            if (fail != null) return fail;
+            var g = FreshGraph(d);
+            if (g == null || g.failed) return NoGraph(a.action);
+            var f = g.FindById(a.featureId.Trim());
+            if (f == null) return Fail(a.action, AgentResult.Codes.NotFound, "No switch has that feature_id.", "Use avistry_read features for the ids.");
+            return InScope(open, "change " + Clip(Vrc.Plain(f.label) ?? "switch"), s_goAhead, () =>
+            {
+                var r = FeatureActions.EditSettings(g, f, edit);
+                return r.ok ? ModSuccess(a.action, r, new[] { f }, null) : ModFailure(a.action, r);
+            });
+        }
+
+        static AgentResult ReadSettingsEdit(AgentArgs a, out FeatureActions.SettingsEdit edit)
+        {
+            edit = default;
             if (string.IsNullOrWhiteSpace(a.featureId)) return Invalid(a.action, "Give feature_id.", "Use avistry_read features for the ids.");
             if (!a.defaultValue.HasValue && !a.saved.HasValue && a.menuName == null)
                 return Invalid(a.action, "Give at least one of default_value, saved or menu_name.");
             if (a.defaultValue.HasValue && (float.IsNaN(a.defaultValue.Value) || float.IsInfinity(a.defaultValue.Value) || a.defaultValue.Value < 0 || a.defaultValue.Value > 255))
                 return Invalid(a.action, "default_value is a number from 0 to 1 (a switch or slider) or the option number (a pick-one set).");
             if (a.menuName != null && a.menuName.Trim().Length == 0) return Invalid(a.action, "menu_name can't be empty.");
-            var g = FreshGraph(d);
-            if (g == null || g.failed) return NoGraph(a.action);
-            var f = g.FindById(a.featureId.Trim());
-            if (f == null) return Fail(a.action, AgentResult.Codes.NotFound, "No switch has that feature_id.", "Use avistry_read features for the ids.");
-            var edit = new FeatureActions.SettingsEdit
+            edit = new FeatureActions.SettingsEdit
             {
                 setDefault = a.defaultValue.HasValue, defaultValue = a.defaultValue ?? 0,
                 setSaved = a.saved.HasValue, saved = a.saved ?? false,
                 setName = a.menuName != null, menuName = a.menuName != null ? Clip(a.menuName.Trim()) : null,
             };
-            return InScope(open, "change " + Clip(Vrc.Plain(f.label) ?? "switch"), s_goAhead, () =>
-            {
-                var r = FeatureActions.EditSettings(g, f, edit);
-                return r.ok ? ModSuccess(a.action, r, new[] { f }, null) : ModFailure(a.action, r);
-            });
+            return null;
         }
 
         // A menu item belongs to the switches that use it; a hands off mark on one of them (or its parent) protects it.
