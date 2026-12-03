@@ -86,12 +86,12 @@ namespace Avistry.Textures
 
         internal float Height(float width) => BannerHeight(width) + StripHeight + TrialHeight;
 
-        internal void Draw(Rect r, AvatarTextureWindow undoWindow, Action<string> toast, Func<AvatarTextureWindow> findUndoWindow = null)
+        internal void Draw(Rect r, AvatarTextureWindow undoWindow, Action<string> toast)
         {
             float banner = BannerHeight(r.width);
             if (banner > 0f) DrawBanner(new Rect(r.x, r.y, r.width, banner));
             float strip = StripHeight;
-            if (strip > 0f) DrawStrip(new Rect(r.x, r.y + banner, r.width, strip), undoWindow, toast, findUndoWindow);
+            if (strip > 0f) DrawStrip(new Rect(r.x, r.y + banner, r.width, strip), undoWindow, toast);
             float trial = TrialHeight;
             if (trial > 0f) DrawTrial(new Rect(r.x, r.y + banner + strip, r.width, trial));
         }
@@ -138,11 +138,7 @@ namespace Avistry.Textures
             for (int i = 0; i < n; i++)
             {
                 var row = new Rect(0, i * RowH, view.width, RowH);
-                if (plan)
-                {
-                    using (new EditorGUI.DisabledScope(card.enabled != null && !card.enabled[i]))
-                        card.ticks[i] = GUI.Toggle(row, card.ticks[i], new GUIContent(card.rows[i], card.rows[i]), s_toggle);
-                }
+                if (plan) card.ticks[i] = GUI.Toggle(row, card.ticks[i], card.rows[i], s_toggle);
                 else GUI.Label(row, card.rows[i], s_row);
             }
             GUI.EndScrollView();
@@ -229,7 +225,7 @@ namespace Avistry.Textures
             toast?.Invoke(Loc.T("The AI helper is switched off. You can switch it on again in Settings › Connect an AI helper…."));
         }
 
-        void DrawStrip(Rect r, AvatarTextureWindow undoWindow, Action<string> toast, Func<AvatarTextureWindow> findUndoWindow)
+        void DrawStrip(Rect r, AvatarTextureWindow undoWindow, Action<string> toast)
         {
             if (Event.current.type == EventType.Repaint)
             {
@@ -257,7 +253,6 @@ namespace Avistry.Textures
             if (log.Count == 0) return;
             var last = log[log.Count - 1];
             double age = EditorApplication.timeSinceStartup - last.time;
-            undoWindow ??= findUndoWindow?.Invoke();
             bool canUndo = AgentApi.CanUndoLast(undoWindow);
             int key = (log.Count * 10000 + (age < 60 ? (int)age / 5 : 100 + (int)age / 60)) * 2 + (canUndo ? 1 : 0);
             if (key != _stripKey || _stripLang != Loc.Current)

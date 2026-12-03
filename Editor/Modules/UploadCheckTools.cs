@@ -39,7 +39,7 @@ namespace Avistry.Textures
                 items.Add(item);
             }
 
-            if (!androidProject && u.Quest == ToolUsage.QuestState.Converts && !u.QuestTargetUnreadable)
+            if (!androidProject && CommunityTools.IsReady(CommunityTools.QuestTools) && u.Quest != ToolUsage.QuestState.NotSetUp)
                 items.Add(new UploadItem
                 {
                     code = "tools.quest_pc", group = StudioGUI.Priority.GoodToKnow,
@@ -65,7 +65,7 @@ namespace Avistry.Textures
                 return row;
             }
             // With Apply on Build off the converter does not run; the NDMF row already says so, so this one stays red.
-            if (u.Quest == ToolUsage.QuestState.NdmfOff || u.QuestTargetUnreadable) return row;
+            if (u.Quest == ToolUsage.QuestState.NdmfOff) return row;
             if (u.Quest == ToolUsage.QuestState.ForcedPc)
             {
                 row.text += " " + Loc.T("VRCQuestTools is set to PC on this avatar (Platform Target Settings), so it does not convert them.");

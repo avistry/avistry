@@ -27,7 +27,6 @@ namespace Avistry.Textures
         [SerializeField] ModulesView _modules;
         [SerializeField] UpdatesView _updates;
         [SerializeField] UploadCheckView _upload;
-        [SerializeField] AvatarWorkbenchView _workbench;
 
         [NonSerialized] IModuleHost _host;
         [NonSerialized] string _home, _activeView;
@@ -74,7 +73,6 @@ namespace Avistry.Textures
                 case AvistryContext.Modules: return Modules;
                 case AvistryContext.Updates: return Updates;
                 case AvistryContext.UploadCheck: return UploadCheck;
-                case AvatarWorkbenchModule.Id: return _workbench ??= new AvatarWorkbenchView();
                 default: return null;
             }
         }

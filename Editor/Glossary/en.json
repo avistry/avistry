@@ -6333,34 +6333,13 @@
       "id": "(none)"
     },
     {
-      "id": "{0:0.##} MB textures"
-    },
-    {
       "id": "{0:0.0} MB"
     },
     {
       "id": "{0:0.0} mm"
     },
     {
-      "id": "{0:0.00} MiB · {1} import target"
-    },
-    {
-      "id": "{0:0.00} s"
-    },
-    {
-      "id": "{0:0} material slots"
-    },
-    {
-      "id": "{0:0} PhysBones"
-    },
-    {
       "id": "{0:0} px"
-    },
-    {
-      "id": "{0:0} triangles"
-    },
-    {
-      "id": "{0:N0} points move in more than one selected shape. Look closely at the combined expression."
     },
     {
       "id": "{0}"
@@ -6369,67 +6348,19 @@
       "id": "{0}  ({1:0}% of this texture has real colour)"
     },
     {
-      "id": "{0}  {1} → {2}"
-    },
-    {
       "id": "{0} · {1:0.#}%"
-    },
-    {
-      "id": "{0} · {1:R} → {2:R}"
     },
     {
       "id": "{0} · {1}"
     },
     {
-      "id": "{0} · {1} · PC {2} · Quest {3}"
-    },
-    {
-      "id": "{0} · {1} · wearing {2:0.##}, without {3:0.##}"
-    },
-    {
-      "id": "{0} · {1} → {2}"
-    },
-    {
-      "id": "{0} · {1} × {2} · {3:0.##} MB"
-    },
-    {
       "id": "{0} · {1} controls"
-    },
-    {
-      "id": "{0} · {1} triangles"
-    },
-    {
-      "id": "{0} · #{1}"
-    },
-    {
-      "id": "{0} · A {1:0.00}"
-    },
-    {
-      "id": "{0} · Current build target: {1}"
-    },
-    {
-      "id": "{0} · item {1}"
-    },
-    {
-      "id": "{0} · Missing component: {1}"
-    },
-    {
-      "id": "{0} · New component: {1}"
     },
     {
       "id": "{0} · Slot {1} · {2}"
     },
     {
-      "id": "{0} · slot {1} · {2}   {3} → {4}"
-    },
-    {
-      "id": "{0} ({1:R})"
-    },
-    {
       "id": "{0} ({1} of 8 used)"
-    },
-    {
-      "id": "{0} ({1}, default {2:R}, {3}, {4}, {5} bits, width setting {6})"
     },
     {
       "id": "{0} ({1})"
@@ -6460,12 +6391,6 @@
     },
     {
       "id": "{0} {1} → {2} (cut {3})"
-    },
-    {
-      "id": "{0} → {1}"
-    },
-    {
-      "id": "{0} added triangles · {1} added textures · {2} added PhysBones"
     },
     {
       "id": "{0} adds a lot of light on top of this texture (from “{1}”), so paint here may barely show on the model. Edit that texture instead to change the look."
@@ -6508,9 +6433,6 @@
     },
     {
       "id": "{0} bones"
-    },
-    {
-      "id": "{0} can reduce this count at upload. The current count is measured before it runs."
     },
     {
       "id": "{0} cannot be set to {1}."
@@ -6675,9 +6597,6 @@
       "id": "{0} materials were unlocked for recolouring. Poiyomi relocks them at upload; if another optimizer stops that, you'll get \"Unlocked Shaders were found\". Lock them again when you're done."
     },
     {
-      "id": "{0} menu items"
-    },
-    {
       "id": "{0} menu items change this material."
     },
     {
@@ -6783,16 +6702,10 @@
       "id": "{0} s ago"
     },
     {
-      "id": "{0} saved assignments could not be matched."
-    },
-    {
       "id": "{0} selected"
     },
     {
       "id": "{0} setting{1} differ"
-    },
-    {
-      "id": "{0} shapes selected"
     },
     {
       "id": "{0} slots"
@@ -6819,9 +6732,6 @@
       "id": "{0} switches are hidden. Bring back puts them back."
     },
     {
-      "id": "{0} synced parameter bits"
-    },
-    {
       "id": "{0} textures"
     },
     {
@@ -6837,13 +6747,7 @@
       "id": "{0} uses a renamed copy of the setting, so it was left as it is."
     },
     {
-      "id": "{0} uses in renderer slots and assigned animation clips"
-    },
-    {
       "id": "{0} versions found"
-    },
-    {
-      "id": "{0} weight"
     },
     {
       "id": "{0}–{1} of {2}"
@@ -7098,25 +7002,10 @@
       "id": "4. Try and create"
     },
     {
-      "id": "A · Current"
-    },
-    {
       "id": "A blend tree in the {0} controller is its own file, so it was not edited."
     },
     {
-      "id": "A clip has no supported bone or blend-shape curves to preview."
-    },
-    {
-      "id": "A collider is outside this avatar or uses an unsupported type."
-    },
-    {
       "id": "A Colour Match layer holds up to 8 pairs. Remove one first, or add another Colour Match layer."
-    },
-    {
-      "id": "A component references an object outside the avatar."
-    },
-    {
-      "id": "A destination changed. Review the export paths again."
     },
     {
       "id": "A folder cannot go inside itself."
@@ -7215,28 +7104,10 @@
       "id": "A normal map is made from a colour texture. Pick the main texture in Pick."
     },
     {
-      "id": "A PhysBone reference could not be copied."
-    },
-    {
-      "id": "A PhysBone reference points outside this avatar."
-    },
-    {
-      "id": "A PhysBone setting is unavailable in this SDK."
-    },
-    {
       "id": "A pick-one set needs at least two options."
     },
     {
       "id": "A preview of the colour for greys"
-    },
-    {
-      "id": "A Quest menu copy is missing its controls."
-    },
-    {
-      "id": "A queued texture is missing."
-    },
-    {
-      "id": "A readable VRChat avatar is required to scan outfit switches."
     },
     {
       "id": "A saved value no switch uses. Safe to ignore."
@@ -7260,9 +7131,6 @@
       "id": "A small picture shown next to the name in your VRChat menu."
     },
     {
-      "id": "A source texture changed. Scan the avatar again."
-    },
-    {
       "id": "A switch on {0}"
     },
     {
@@ -7272,9 +7140,6 @@
       "id": "A tool that does not load often causes missing scripts."
     },
     {
-      "id": "A uses the current settings. B uses the values below."
-    },
-    {
       "id": "A VRCFury toggle uses a value that is already in the list, so it is counted once."
     },
     {
@@ -7282,9 +7147,6 @@
     },
     {
       "id": "A–Z order/By tier"
-    },
-    {
-      "id": "A/B PhysBone comparison"
     },
     {
       "id": "About this part"
@@ -7380,16 +7242,10 @@
       "id": "Add blend"
     },
     {
-      "id": "Add body shape"
-    },
-    {
       "id": "Add colour"
     },
     {
       "id": "Add every piece of a part to this group"
-    },
-    {
-      "id": "Add fitted outfit switch"
     },
     {
       "id": "Add it"
@@ -7426,9 +7282,6 @@
     },
     {
       "id": "Add picks to a colour set"
-    },
-    {
-      "id": "Add role"
     },
     {
       "id": "Add selected"
@@ -7480,9 +7333,6 @@
     },
     {
       "id": "Add to colour set"
-    },
-    {
-      "id": "Add to queue"
     },
     {
       "id": "Add to recording"
@@ -7558,9 +7408,6 @@
     },
     {
       "id": "Added by tools"
-    },
-    {
-      "id": "Added costs compare one switch with Off, or an outfit choice with the first choice."
     },
     {
       "id": "Added Material Swap to {0}."
@@ -7708,9 +7555,6 @@
     },
     {
       "id": "AI helper is working"
-    },
-    {
-      "id": "Aim both at target"
     },
     {
       "id": "Aim for"
@@ -7884,9 +7728,6 @@
       "id": "Amount of paint"
     },
     {
-      "id": "An avatar descriptor is needed to add the switch."
-    },
-    {
       "id": "An Avistry Textures window has unsaved layers."
     },
     {
@@ -7920,9 +7761,6 @@
       "id": "Android after VRCQuestTools"
     },
     {
-      "id": "Android removes {0} unsupported components."
-    },
-    {
       "id": "Android: {0}"
     },
     {
@@ -7939,18 +7777,6 @@
     },
     {
       "id": "Animated marks and resting look on {0} materials"
-    },
-    {
-      "id": "Animation clip"
-    },
-    {
-      "id": "Animation layer {0} controller"
-    },
-    {
-      "id": "Animation layer {0} type"
-    },
-    {
-      "id": "Animation layer {0} uses default"
     },
     {
       "id": "Animation layers: {0}"
@@ -7978,9 +7804,6 @@
     },
     {
       "id": "Animator"
-    },
-    {
-      "id": "Animator controller"
     },
     {
       "id": "Animator layers"
@@ -8034,13 +7857,7 @@
       "id": "Apply"
     },
     {
-      "id": "Apply B settings"
-    },
-    {
       "id": "Apply checked edits"
-    },
-    {
-      "id": "Apply eye rotations"
     },
     {
       "id": "Apply face limit"
@@ -8049,25 +7866,7 @@
       "id": "Apply material tint"
     },
     {
-      "id": "Apply outfit colours"
-    },
-    {
-      "id": "Apply PhysBone settings"
-    },
-    {
       "id": "Apply piece limit"
-    },
-    {
-      "id": "Apply rotations"
-    },
-    {
-      "id": "Apply selected fit values…"
-    },
-    {
-      "id": "Apply selected switch names…"
-    },
-    {
-      "id": "Apply settings"
     },
     {
       "id": "Apply style pack"
@@ -8077,9 +7876,6 @@
     },
     {
       "id": "Apply this blend later"
-    },
-    {
-      "id": "Apply this Eye Look state"
     },
     {
       "id": "Apply to material"
@@ -8097,34 +7893,13 @@
       "id": "Arrow"
     },
     {
-      "id": "Ask the AI Helper to plan an avatar scene edit, switch setting or menu name."
-    },
-    {
       "id": "Asks first, works on Avistry copies, and you can undo it with Ctrl+Z."
     },
     {
       "id": "Asks you first: save a new PNG, make maps, see a picture of your texture, and change the avatar's own menu, switches and helper notes (once per avatar until Unity closes)."
     },
     {
-      "id": "Asset or part"
-    },
-    {
-      "id": "Asset usage"
-    },
-    {
-      "id": "Assets"
-    },
-    {
       "id": "Assets folder (.unitypackage)"
-    },
-    {
-      "id": "Assign role"
-    },
-    {
-      "id": "Assign two different eye bones inside this avatar."
-    },
-    {
-      "id": "Assigned animation clip"
     },
     {
       "id": "Assigning to the avatar…"
@@ -8178,9 +7953,6 @@
       "id": "Avatar ▾"
     },
     {
-      "id": "Avatar comparison"
-    },
-    {
       "id": "Avatar Optimizer and d4rk Avatar Optimizer are both on this avatar. They do the same work at upload; keep one."
     },
     {
@@ -8191,9 +7963,6 @@
     },
     {
       "id": "Avatar root"
-    },
-    {
-      "id": "Avatar workbench"
     },
     {
       "id": "Avatar: {0}"
@@ -8340,18 +8109,6 @@
       "id": "Avistry's own writer was used because {0}."
     },
     {
-      "id": "Axis icon {0}"
-    },
-    {
-      "id": "Axis label {0}"
-    },
-    {
-      "id": "Axis parameters"
-    },
-    {
-      "id": "B · Proposed"
-    },
-    {
       "id": "B, E, G, Shift+G and J also work in the Scene view while On the model is on."
     },
     {
@@ -8430,9 +8187,6 @@
       "id": "Before"
     },
     {
-      "id": "Before and after"
-    },
-    {
       "id": "Before you upload"
     },
     {
@@ -8475,12 +8229,6 @@
       "id": "Blend mode"
     },
     {
-      "id": "Blend shape {0}"
-    },
-    {
-      "id": "Blend shape name"
-    },
-    {
       "id": "Blend tree entries: {0}"
     },
     {
@@ -8508,12 +8256,6 @@
       "id": "Body and face shapes"
     },
     {
-      "id": "Body part"
-    },
-    {
-      "id": "Body shape"
-    },
-    {
       "id": "Bolt head"
     },
     {
@@ -8527,12 +8269,6 @@
     },
     {
       "id": "Both axes"
-    },
-    {
-      "id": "Both clips key {0} of the same properties. {1} values differ here. The second clip takes priority."
-    },
-    {
-      "id": "Both copies follow the same motion and keep their linked colliders. Peak and settling are measured at the chain tip."
     },
     {
       "id": "Both halves of the face share the same part of the texture (mirrored UVs), so one map can't hold both sides; the shadow may look patchy there."
@@ -8691,16 +8427,10 @@
       "id": "button"
     },
     {
-      "id": "Button"
-    },
-    {
       "id": "By bone…"
     },
     {
       "id": "Calligraphy"
-    },
-    {
-      "id": "Camera angle"
     },
     {
       "id": "Can't be flattened: {0}"
@@ -8728,12 +8458,6 @@
     },
     {
       "id": "Capping at {0} takes texture memory from {1} MB to {2} MB on PC ({3} for texture memory alone; your avatar's rank also depends on the other counts)."
-    },
-    {
-      "id": "Capture"
-    },
-    {
-      "id": "Capture cancelled."
     },
     {
       "id": "Category"
@@ -8820,9 +8544,6 @@
       "id": "Change the limit…"
     },
     {
-      "id": "Change the selected scene component to the B values? Ctrl+Z restores A."
-    },
-    {
       "id": "Change the selection: by bone, the other side, or grow and shrink it."
     },
     {
@@ -8898,12 +8619,6 @@
       "id": "Check again"
     },
     {
-      "id": "Check changes"
-    },
-    {
-      "id": "Check for crossings"
-    },
-    {
       "id": "Check for new versions?"
     },
     {
@@ -8916,13 +8631,7 @@
       "id": "Check now"
     },
     {
-      "id": "Check overlap"
-    },
-    {
       "id": "Check that these are the same parts, only renamed or moved. Avistry copies the animations it changes, so your originals stay as they are."
-    },
-    {
-      "id": "Check the paired Quest avatar"
     },
     {
       "id": "Check tools again"
@@ -8967,9 +8676,6 @@
       "id": "Checked: {0}. Nothing was changed."
     },
     {
-      "id": "Checking {0} for Android"
-    },
-    {
       "id": "Checking edits ({0} of {1})…"
     },
     {
@@ -8979,28 +8685,16 @@
       "id": "Checking…"
     },
     {
-      "id": "Checkpoint name"
-    },
-    {
-      "id": "Checkpoints"
-    },
-    {
       "id": "Checks"
     },
     {
       "id": "Checks can fix it: {0}"
     },
     {
-      "id": "Checks for surface crossings at the current pose. Dense parts are sampled."
-    },
-    {
       "id": "Chips"
     },
     {
       "id": "Choose a {0} layer on the picked part to paste these settings."
-    },
-    {
-      "id": "Choose a body part inside the selected avatar."
     },
     {
       "id": "Choose a brush"
@@ -9010,9 +8704,6 @@
     },
     {
       "id": "Choose a chapter"
-    },
-    {
-      "id": "Choose a clip that only animates pose, shape weights or part visibility."
     },
     {
       "id": "Choose a colour or mask texture before opening a saved edit."
@@ -9030,15 +8721,6 @@
       "id": "Choose a different source material."
     },
     {
-      "id": "Choose a face part with blend shapes to test blinks, smiles and mouth shapes."
-    },
-    {
-      "id": "Choose a folder inside Assets."
-    },
-    {
-      "id": "Choose a garment and body shapes inside this avatar."
-    },
-    {
       "id": "Choose a group with differences to copy."
     },
     {
@@ -9046,9 +8728,6 @@
     },
     {
       "id": "Choose a matching part before applying this edit."
-    },
-    {
-      "id": "Choose a mesh renderer from each of the paired avatars."
     },
     {
       "id": "Choose a part and a material first."
@@ -9075,13 +8754,7 @@
       "id": "Choose a reference texture or add pairs from the Scene view."
     },
     {
-      "id": "Choose a saved checkpoint for this avatar."
-    },
-    {
       "id": "Choose a saved colour set first."
-    },
-    {
-      "id": "Choose a separate avatar with a VRChat descriptor in an open scene."
     },
     {
       "id": "Choose a shader effect to mask, then add a texture you can paint."
@@ -9102,18 +8775,6 @@
       "id": "Choose a whole material first."
     },
     {
-      "id": "Choose an avatar"
-    },
-    {
-      "id": "Choose an avatar first."
-    },
-    {
-      "id": "Choose an avatar to compare platforms or check an outfit."
-    },
-    {
-      "id": "Choose an enabled PhysBone inside the selected avatar."
-    },
-    {
       "id": "Choose at least one matching edit to apply."
     },
     {
@@ -9126,25 +8787,16 @@
       "id": "Choose Brush, then turn on Smooth across joins."
     },
     {
-      "id": "Choose clips below to test gestures from blend trees or conditional states."
-    },
-    {
       "id": "Choose Draw a new gradient first."
     },
     {
       "id": "Choose Everything or Pieces first."
     },
     {
-      "id": "Choose folder and export"
-    },
-    {
       "id": "Choose how the next Find colours pairs the palettes."
     },
     {
       "id": "Choose how to pair colours"
-    },
-    {
-      "id": "Choose matching parts and review which blend-shape values to copy."
     },
     {
       "id": "Choose pieces or faces without leaving Paint."
@@ -9160,9 +8812,6 @@
     },
     {
       "id": "Choose the avatar root to find this edit's target."
-    },
-    {
-      "id": "Choose the clothing and body shapes it needs. Try both states before adding the switch."
     },
     {
       "id": "Choose the colour this slider ends on."
@@ -9202,9 +8851,6 @@
     },
     {
       "id": "Circle"
-    },
-    {
-      "id": "Circular crop guide"
     },
     {
       "id": "Clear"
@@ -9471,9 +9117,6 @@
       "id": "Clip {0}: {1} changes"
     },
     {
-      "id": "Clip position"
-    },
-    {
       "id": "Clip to layer below"
     },
     {
@@ -9504,9 +9147,6 @@
       "id": "Close gaps (px)"
     },
     {
-      "id": "Close processed preview"
-    },
-    {
       "id": "Close this tool"
     },
     {
@@ -9529,12 +9169,6 @@
     },
     {
       "id": "Clothing and hair cast shading too"
-    },
-    {
-      "id": "Clothing intersections"
-    },
-    {
-      "id": "Clothing part"
     },
     {
       "id": "Cloud"
@@ -9573,9 +9207,6 @@
       "id": "Colour code"
     },
     {
-      "id": "Colour copies assigned. Ctrl+Z restores the slots."
-    },
-    {
       "id": "Colour for greys"
     },
     {
@@ -9603,13 +9234,7 @@
       "id": "Colour one piece of the model, then the next: each group keeps its own colour. Changes the texture (save it in Save). Click a piece to add it, click again to take it out. Shift+click adds, Ctrl+click removes."
     },
     {
-      "id": "Colour property"
-    },
-    {
       "id": "Colour ramp"
-    },
-    {
-      "id": "Colour roles"
     },
     {
       "id": "Colour set options: new, rename, duplicate, delete, save texture colours"
@@ -9681,18 +9306,6 @@
       "id": "Compare"
     },
     {
-      "id": "Compare avatar versions, test motion and outfits, and prepare PC and Quest."
-    },
-    {
-      "id": "Compare fit values"
-    },
-    {
-      "id": "Compare PC and Quest"
-    },
-    {
-      "id": "Compare with"
-    },
-    {
       "id": "Compares the two colours as you see them in the Scene (lighting, glow and material settings included) and adjusts this texture until they look the same"
     },
     {
@@ -9732,9 +9345,6 @@
       "id": "Continue learning"
     },
     {
-      "id": "Control type"
-    },
-    {
       "id": "Converts its {0} material(s) to mobile Toon Standard materials with new textures up to 1024 pixels."
     },
     {
@@ -9745,12 +9355,6 @@
     },
     {
       "id": "Copied {0} lighting settings from \"{1}\" to \"{2}\"."
-    },
-    {
-      "id": "Copied {0} outfit fit values."
-    },
-    {
-      "id": "Copied {0} switch names."
     },
     {
       "id": "Copied from: {0}"
@@ -9774,9 +9378,6 @@
       "id": "Copy"
     },
     {
-      "id": "Copy {0} selected names to new Quest menu copies."
-    },
-    {
       "id": "Copy {0} setting{1} from “{2}”"
     },
     {
@@ -9787,9 +9388,6 @@
     },
     {
       "id": "Copy defaults to this layer"
-    },
-    {
-      "id": "Copy fit"
     },
     {
       "id": "Copy id"
@@ -9807,25 +9405,7 @@
       "id": "Copy name"
     },
     {
-      "id": "Copy names"
-    },
-    {
-      "id": "Copy outfit fit"
-    },
-    {
-      "id": "Copy outfit fit values?"
-    },
-    {
-      "id": "Copy Quest outfit fit"
-    },
-    {
-      "id": "Copy Quest switch names"
-    },
-    {
       "id": "Copy report"
-    },
-    {
-      "id": "Copy selected switch names to Quest"
     },
     {
       "id": "Copy settings"
@@ -9838,9 +9418,6 @@
     },
     {
       "id": "Copy summary"
-    },
-    {
-      "id": "Copy switch names?"
     },
     {
       "id": "Copy the other material's shadow colours, lighting and (optionally) rim / shine and outline colour onto this material"
@@ -9879,13 +9456,7 @@
       "id": "Could not choose the menu page. Pick it on the Menu Installer."
     },
     {
-      "id": "Could not complete the action ({0})."
-    },
-    {
       "id": "Could not copy '{0}'."
-    },
-    {
-      "id": "Could not copy {0}."
     },
     {
       "id": "Could not count contacts with this SDK version."
@@ -9895,9 +9466,6 @@
     },
     {
       "id": "Could not create the menu page."
-    },
-    {
-      "id": "Could not encode the texture as PNG."
     },
     {
       "id": "Could not hide '{0}': {1} Nothing was changed."
@@ -9922,12 +9490,6 @@
     },
     {
       "id": "Could not reach the update server. Check your internet connection and try again later."
-    },
-    {
-      "id": "Could not read the new texture file {0}."
-    },
-    {
-      "id": "Could not read the selected shapes: {0}"
     },
     {
       "id": "Could not remove it: {0}"
@@ -10023,9 +9585,6 @@
       "id": "Create this mask and open it in Paint."
     },
     {
-      "id": "Created {0} texture copies."
-    },
-    {
       "id": "Created a mask picture for \"{0}\". White = effect on, black = off. It's all white right now, so nothing looks different yet; paint black where it should be off."
     },
     {
@@ -10045,9 +9604,6 @@
     },
     {
       "id": "Cross"
-    },
-    {
-      "id": "Crouch"
     },
     {
       "id": "Crunch compression is on. It shrinks downloads but smears detail; Poiyomi's docs advise against it for avatar textures."
@@ -10074,16 +9630,10 @@
       "id": "Current"
     },
     {
-      "id": "Current avatar"
-    },
-    {
       "id": "Current edit"
     },
     {
       "id": "Current layer"
-    },
-    {
-      "id": "Current pose"
     },
     {
       "id": "Current selection"
@@ -10119,9 +9669,6 @@
       "id": "d4rk Avatar Optimizer is on this avatar, but its Apply on upload is off, so it changes nothing at upload."
     },
     {
-      "id": "Dark club"
-    },
-    {
       "id": "Dark parts stick out"
     },
     {
@@ -10129,9 +9676,6 @@
     },
     {
       "id": "Darken"
-    },
-    {
-      "id": "Daylight"
     },
     {
       "id": "Decal {0}"
@@ -10159,9 +9703,6 @@
     },
     {
       "id": "Deep checks"
-    },
-    {
-      "id": "Default value"
     },
     {
       "id": "Delete"
@@ -10218,9 +9759,6 @@
       "id": "Desaturate"
     },
     {
-      "id": "Destination folder"
-    },
-    {
       "id": "Destination:"
     },
     {
@@ -10261,12 +9799,6 @@
     },
     {
       "id": "did not load"
-    },
-    {
-      "id": "Differences found: {0}"
-    },
-    {
-      "id": "Direct gesture clips"
     },
     {
       "id": "Direction"
@@ -10437,9 +9969,6 @@
       "id": "Drag to draw a gradient: linear, circle or ellipse (Shift+G). Each one is an editable layer."
     },
     {
-      "id": "Drag to orbit · Middle-drag to pan · Scroll to zoom"
-    },
-    {
       "id": "Drag to set the length and direction of the gradient."
     },
     {
@@ -10551,9 +10080,6 @@
       "id": "Edit all sharing parts"
     },
     {
-      "id": "Edit avatar part"
-    },
-    {
       "id": "Edit blend"
     },
     {
@@ -10561,9 +10087,6 @@
     },
     {
       "id": "Edit changed. Redraw gradient."
-    },
-    {
-      "id": "Edit colour roles"
     },
     {
       "id": "Edit in Recolour"
@@ -10650,9 +10173,6 @@
       "id": "Emotes and poses"
     },
     {
-      "id": "Empty"
-    },
-    {
       "id": "Empty states"
     },
     {
@@ -10663,12 +10183,6 @@
     },
     {
       "id": "Enable an RGB channel to see these blends."
-    },
-    {
-      "id": "Enable bone-based Eye Look on the avatar and pick its configured eyes to save a state."
-    },
-    {
-      "id": "Enable Streaming Mip Maps"
     },
     {
       "id": "Enable the assigned normal map. Unity may keep it enabled after Undo."
@@ -10707,9 +10221,6 @@
       "id": "Enter Play mode"
     },
     {
-      "id": "Enter Play Mode, then run the comparison. B values are kept for this Unity session."
-    },
-    {
       "id": "Enter the range on each axis from 0 to 1."
     },
     {
@@ -10729,9 +10240,6 @@
     },
     {
       "id": "Error: {0}"
-    },
-    {
-      "id": "Estimated rank: {0}"
     },
     {
       "id": "Every material except skin and eyes (found by name and by Poiyomi's Skin lighting). You can still tick them yourself."
@@ -10797,34 +10305,7 @@
       "id": "Expand all"
     },
     {
-      "id": "Export avatar capture"
-    },
-    {
-      "id": "Export texture queue"
-    },
-    {
-      "id": "Export turntable"
-    },
-    {
       "id": "Export…"
-    },
-    {
-      "id": "Exported {0} PNG copies."
-    },
-    {
-      "id": "Exports 24 PNG frames around the live avatar's current pose."
-    },
-    {
-      "id": "Expression combinations"
-    },
-    {
-      "id": "Expression parameters"
-    },
-    {
-      "id": "Expressions"
-    },
-    {
-      "id": "Expressions menu"
     },
     {
       "id": "Extend ends"
@@ -10834,15 +10315,6 @@
     },
     {
       "id": "Extra scripts on steps (state behaviours)"
-    },
-    {
-      "id": "Eye alignment"
-    },
-    {
-      "id": "Eye Look"
-    },
-    {
-      "id": "Eye Look state"
     },
     {
       "id": "Eyedropper"
@@ -10855,9 +10327,6 @@
     },
     {
       "id": "eyes"
-    },
-    {
-      "id": "Eyes"
     },
     {
       "id": "F1"
@@ -10873,9 +10342,6 @@
     },
     {
       "id": "Face loop"
-    },
-    {
-      "id": "Face part"
     },
     {
       "id": "Face shadow"
@@ -10912,9 +10378,6 @@
     },
     {
       "id": "Fast (64 directions)"
-    },
-    {
-      "id": "Feedback"
     },
     {
       "id": "Files the helper made stay, because Undo can't remove them:"
@@ -10962,9 +10425,6 @@
       "id": "Find"
     },
     {
-      "id": "Find a shape"
-    },
-    {
       "id": "Find colours"
     },
     {
@@ -10978,9 +10438,6 @@
     },
     {
       "id": "Find the main colours and replace the pairs below."
-    },
-    {
-      "id": "Find uses in this avatar"
     },
     {
       "id": "Finding drafts…"
@@ -11037,13 +10494,7 @@
       "id": "Finish the toggle preview or recording first."
     },
     {
-      "id": "First clip"
-    },
-    {
       "id": "Fit"
-    },
-    {
-      "id": "Fit both"
     },
     {
       "id": "Fit the texture in view"
@@ -11163,18 +10614,6 @@
       "id": "Found {0}. Checked with {1}."
     },
     {
-      "id": "Four-axis puppet"
-    },
-    {
-      "id": "Frame"
-    },
-    {
-      "id": "Frame {0} of {1}"
-    },
-    {
-      "id": "Frame crossing {0}"
-    },
-    {
       "id": "Frame gradient"
     },
     {
@@ -11194,9 +10633,6 @@
     },
     {
       "id": "Front ↔ back"
-    },
-    {
-      "id": "Full avatar rank estimate · PC {0} · Android {1}"
     },
     {
       "id": "Full output at (%)"
@@ -11220,12 +10656,6 @@
       "id": "Galaxy"
     },
     {
-      "id": "Garment"
-    },
-    {
-      "id": "Garment: {0}"
-    },
-    {
       "id": "Generate this image from your avatar."
     },
     {
@@ -11245,9 +10675,6 @@
     },
     {
       "id": "Give it a name in step 2."
-    },
-    {
-      "id": "Give the checkpoint a name."
     },
     {
       "id": "Give the group one colour and keep its light and shadow. Works on white and grey."
@@ -11412,9 +10839,6 @@
       "id": "Grain size (px)"
     },
     {
-      "id": "Gravity"
-    },
-    {
       "id": "Green"
     },
     {
@@ -11496,9 +10920,6 @@
       "id": "has a painted layer mask"
     },
     {
-      "id": "Head turn"
-    },
-    {
       "id": "Heads up: \"{0}\" is shared. Replacing it changes {1}, {2} other parts, and any other avatars or prefabs that use it."
     },
     {
@@ -11509,9 +10930,6 @@
     },
     {
       "id": "Help"
-    },
-    {
-      "id": "Helper plans"
     },
     {
       "id": "Hex, RGB, HSL or HSV"
@@ -11760,9 +11178,6 @@
       "id": "I've got it"
     },
     {
-      "id": "Icon"
-    },
-    {
       "id": "Icon (optional)"
     },
     {
@@ -11791,9 +11206,6 @@
     },
     {
       "id": "Images: {0}{1}."
-    },
-    {
-      "id": "Immobile"
     },
     {
       "id": "Import lilToon (from VCC or BOOTH), then it fixes itself."
@@ -11860,9 +11272,6 @@
     },
     {
       "id": "Install"
-    },
-    {
-      "id": "Install a compatible NDM Framework version to inspect the processed avatar."
     },
     {
       "id": "Install Gesture Manager or Av3Emulator to test switches in Play mode."
@@ -12321,37 +11730,19 @@
       "id": "Leave other colours alone"
     },
     {
-      "id": "Leave Play mode before changing checkpoints."
-    },
-    {
       "id": "Leave Play mode first."
     },
     {
       "id": "Leave Play mode with the Play button. Changes made during Play mode are not kept."
     },
     {
-      "id": "Left"
-    },
-    {
       "id": "Left ↔ right"
-    },
-    {
-      "id": "Left eye"
-    },
-    {
-      "id": "Left eye · {0}"
-    },
-    {
-      "id": "Left hand · first clip"
     },
     {
       "id": "Left out {0}."
     },
     {
       "id": "Left out: real GPU time, shaders, overdraw, particles and lights."
-    },
-    {
-      "id": "Left rotation"
     },
     {
       "id": "left unlocked because another switch would stop working if it were locked."
@@ -12411,9 +11802,6 @@
       "id": "Lighter or darker"
     },
     {
-      "id": "Lighting"
-    },
-    {
       "id": "Lighting Type: Multilayer Math. Shadow colours 1–3 and the border colour follow; the Shadow Color texture doesn't."
     },
     {
@@ -12466,9 +11854,6 @@
     },
     {
       "id": "Limit"
-    },
-    {
-      "id": "Limit Android size to {0}px"
     },
     {
       "id": "Limit new brush and Fill marks to part of the texture. The blue outline shows the area."
@@ -12531,9 +11916,6 @@
       "id": "Lists the parts of the selected avatar, or of the open scenes when nothing is selected. You can also drag a part here."
     },
     {
-      "id": "Live avatar"
-    },
-    {
       "id": "Live preview on the avatar"
     },
     {
@@ -12541,18 +11923,6 @@
     },
     {
       "id": "Loading saved templates…"
-    },
-    {
-      "id": "local"
-    },
-    {
-      "id": "Local position"
-    },
-    {
-      "id": "Local rotation"
-    },
-    {
-      "id": "Local scale"
     },
     {
       "id": "Lock"
@@ -12595,9 +11965,6 @@
     },
     {
       "id": "Locomotion"
-    },
-    {
-      "id": "Longest side"
     },
     {
       "id": "Look again"
@@ -12693,12 +12060,6 @@
       "id": "Main to white"
     },
     {
-      "id": "Make {0} texture copies for you to review and assign to Quest materials."
-    },
-    {
-      "id": "Make a fitted outfit switch"
-    },
-    {
       "id": "Make a group first, then these colour it."
     },
     {
@@ -12726,12 +12087,6 @@
       "id": "Make an editable copy"
     },
     {
-      "id": "Make Android texture copies?"
-    },
-    {
-      "id": "Make copies"
-    },
-    {
       "id": "Make copy"
     },
     {
@@ -12745,9 +12100,6 @@
     },
     {
       "id": "Make normal map"
-    },
-    {
-      "id": "Make selected texture copies…"
     },
     {
       "id": "Make the biggest pictures in the list below smaller: click one, then lower Max Size in the Inspector. Thry shows VRAM per texture; lilAvatarUtils and Avatar Optimizer can cap texture sizes at upload."
@@ -12954,12 +12306,6 @@
       "id": "Material settings…"
     },
     {
-      "id": "Material slot"
-    },
-    {
-      "id": "Material slot {0}"
-    },
-    {
       "id": "Material slots"
     },
     {
@@ -13014,12 +12360,6 @@
       "id": "Menu"
     },
     {
-      "id": "Menu {0} · {1}"
-    },
-    {
-      "id": "Menu {0} · PC {1} · Quest {2}"
-    },
-    {
       "id": "Menu and links"
     },
     {
@@ -13038,9 +12378,6 @@
       "id": "Menu memory: {0} slots now, up to {1} after"
     },
     {
-      "id": "Menu name"
-    },
-    {
       "id": "Menu name: {0}"
     },
     {
@@ -13048,9 +12385,6 @@
     },
     {
       "id": "Menu: {0}"
-    },
-    {
-      "id": "Menus, parameter settings and outfit switches match in this scan."
     },
     {
       "id": "Merge “{0}” into “{1}”? Both layers' paint stays editable. Choose which name and “Only recolour existing paint” setting to keep. Ctrl+Z restores the separate layers."
@@ -13065,9 +12399,6 @@
       "id": "Merge preview"
     },
     {
-      "id": "Merge static parts that always appear together. d4rk Avatar Optimizer can do this with Merge Static Meshes as Skinned enabled."
-    },
-    {
       "id": "Merged layer"
     },
     {
@@ -13078,9 +12409,6 @@
     },
     {
       "id": "Merged through {0}"
-    },
-    {
-      "id": "Mesh"
     },
     {
       "id": "Mesh particle polygons"
@@ -13119,16 +12447,7 @@
       "id": "Mirrors left ↔ right and up ↔ down together."
     },
     {
-      "id": "missing"
-    },
-    {
       "id": "Missing"
-    },
-    {
-      "id": "Missing part: {0}"
-    },
-    {
-      "id": "Missing texture"
     },
     {
       "id": "mixed ({0} on, {1} off)"
@@ -13227,9 +12546,6 @@
       "id": "Mostly symmetric ({0}%). Parts without a match on the other side aren't mirrored."
     },
     {
-      "id": "Motion"
-    },
-    {
       "id": "Mouse back / forward"
     },
     {
@@ -13320,19 +12636,7 @@
       "id": "NDMF Console did not open. Use Tools > NDM Framework > Show NDMF Console."
     },
     {
-      "id": "NDMF could not process the preview. See the Unity Console."
-    },
-    {
-      "id": "NDMF did not leave an avatar in the isolated preview scene."
-    },
-    {
-      "id": "NDMF does not recognize this avatar copy."
-    },
-    {
       "id": "NDMF is off in Play mode, so Modular Avatar switches are not built (Tools > NDM Framework > Apply on Play)."
-    },
-    {
-      "id": "NDMF reported a processing error. See the Unity Console."
     },
     {
       "id": "NDMF's Apply on Build is off, so {0} will not run when you upload."
@@ -13404,12 +12708,6 @@
       "id": "New paint layer on selected pieces"
     },
     {
-      "id": "New palette"
-    },
-    {
-      "id": "New part: {0}"
-    },
-    {
       "id": "New to Unity? Click a part of your avatar in the Hierarchy to start."
     },
     {
@@ -13420,9 +12718,6 @@
     },
     {
       "id": "Newer than checked"
-    },
-    {
-      "id": "Next"
     },
     {
       "id": "Next choice. Focus this field and press an arrow key, or hold Shift while scrolling here."
@@ -13449,12 +12744,6 @@
       "id": "Nice to have"
     },
     {
-      "id": "No"
-    },
-    {
-      "id": "No animation could be sampled for this choice."
-    },
-    {
       "id": "No animation had a path to change."
     },
     {
@@ -13476,19 +12765,10 @@
       "id": "No backups yet. Each update keeps one so you can go back."
     },
     {
-      "id": "No baseline"
-    },
-    {
       "id": "No brush matches this search."
     },
     {
-      "id": "No changes found in the checked settings."
-    },
-    {
       "id": "No clear face row here. Use Face to select individual triangles."
-    },
-    {
-      "id": "No colour changes to apply."
     },
     {
       "id": "No colours found on “{0}”."
@@ -13498,15 +12778,6 @@
     },
     {
       "id": "No compatible material slots on this avatar."
-    },
-    {
-      "id": "No current slots match the saved roles."
-    },
-    {
-      "id": "No different values with matching blend-shape names were found."
-    },
-    {
-      "id": "No direct clip found"
     },
     {
       "id": "No drafts match this avatar."
@@ -13537,9 +12808,6 @@
     },
     {
       "id": "No matching pieces"
-    },
-    {
-      "id": "No matching renderer slots or animation bindings were found on this avatar."
     },
     {
       "id": "No material"
@@ -13573,9 +12841,6 @@
     },
     {
       "id": "No other textures on this avatar's materials"
-    },
-    {
-      "id": "No outfit switches were found."
     },
     {
       "id": "No paint area is set."
@@ -13617,16 +12882,10 @@
       "id": "no pieces"
     },
     {
-      "id": "No previewable switches were found in the processed controllers."
-    },
-    {
       "id": "No problems found."
     },
     {
       "id": "No release has been published yet."
-    },
-    {
-      "id": "No reviewed plan for this avatar"
     },
     {
       "id": "No saved drafts in this project"
@@ -13650,9 +12909,6 @@
       "id": "No such control."
     },
     {
-      "id": "No surface crossings found in this sample."
-    },
-    {
       "id": "No switch matches \"{0}\" with the filter {1}."
     },
     {
@@ -13668,9 +12924,6 @@
       "id": "No texture is bigger than this, so nothing would change."
     },
     {
-      "id": "No texture or shader fixes were found in this scan."
-    },
-    {
       "id": "No texture yet"
     },
     {
@@ -13684,9 +12937,6 @@
     },
     {
       "id": "none"
-    },
-    {
-      "id": "None"
     },
     {
       "id": "None of the included materials can be saved: locked Poiyomi materials ignore colour changes until you unlock them."
@@ -13926,9 +13176,6 @@
       "id": "Numbers to reach {0}"
     },
     {
-      "id": "Object active"
-    },
-    {
       "id": "off"
     },
     {
@@ -14043,9 +13290,6 @@
       "id": "One checklist of what to fix first."
     },
     {
-      "id": "One eye is farther from the target. Check the rotation values before saving."
-    },
-    {
       "id": "One layer per toggle is the slowest way to build them. As one direct blend tree they cost roughly 75% less in the community benchmark. The optimisers can combine them at upload."
     },
     {
@@ -14085,16 +13329,7 @@
       "id": "Only matters if you upload a Quest/Android version."
     },
     {
-      "id": "Only on PC · {0}"
-    },
-    {
-      "id": "Only on Quest · {0}"
-    },
-    {
       "id": "Only on selected pieces"
-    },
-    {
-      "id": "Only one choice is available."
     },
     {
       "id": "Only Poiyomi materials need this."
@@ -14289,9 +13524,6 @@
       "id": "Opened saved edit “{0}” (1 layer)."
     },
     {
-      "id": "Opening snapshot"
-    },
-    {
       "id": "Opens {0} at {1}. Opening it changes nothing; any button inside it is yours to press."
     },
     {
@@ -14376,9 +13608,6 @@
       "id": "Original"
     },
     {
-      "id": "Original prefab"
-    },
-    {
       "id": "Original texture"
     },
     {
@@ -14400,9 +13629,6 @@
       "id": "Outfit"
     },
     {
-      "id": "Outfit · PC {0} · Quest {1}"
-    },
-    {
       "id": "Outfit {0}"
     },
     {
@@ -14412,28 +13638,13 @@
       "id": "Outfit 2"
     },
     {
-      "id": "Outfit choice"
-    },
-    {
-      "id": "Outfit fit"
-    },
-    {
       "id": "Outfit name"
-    },
-    {
-      "id": "Outfit part"
-    },
-    {
-      "id": "Outfit performance"
     },
     {
       "id": "outfit set"
     },
     {
       "id": "Outfit set"
-    },
-    {
-      "id": "Outfit switches could not be read for one of the avatars."
     },
     {
       "id": "Outline"
@@ -14457,19 +13668,10 @@
       "id": "Outline width mask"
     },
     {
-      "id": "Output"
-    },
-    {
-      "id": "outside this scan"
-    },
-    {
       "id": "Over the Poor limit on PC, VRChat shows a fallback avatar"
     },
     {
       "id": "Overlay"
-    },
-    {
-      "id": "Override for this slot"
     },
     {
       "id": "Overview"
@@ -14610,12 +13812,6 @@
       "id": "Paper texture in the paint (chalk, pencil)"
     },
     {
-      "id": "Parameter"
-    },
-    {
-      "id": "Parameter {0} · PC {1} · Quest {2}"
-    },
-    {
       "id": "Parameter driver entries: {0}"
     },
     {
@@ -14629,12 +13825,6 @@
     },
     {
       "id": "Part to resize"
-    },
-    {
-      "id": "Part uses this mesh"
-    },
-    {
-      "id": "Part with body shapes"
     },
     {
       "id": "Particle collision"
@@ -14688,31 +13878,13 @@
       "id": "Pastel recolour"
     },
     {
-      "id": "Pause"
-    },
-    {
       "id": "PBR mask (metal/AO/smooth)"
     },
     {
       "id": "PC"
     },
     {
-      "id": "PC and Quest"
-    },
-    {
-      "id": "PC and Quest pair"
-    },
-    {
-      "id": "PC avatar"
-    },
-    {
-      "id": "PC outfit part"
-    },
-    {
       "id": "PC: {0}"
-    },
-    {
-      "id": "Peak {0:0.0} cm · Settling {1}"
     },
     {
       "id": "Pen"
@@ -14746,9 +13918,6 @@
     },
     {
       "id": "Performance is switched off, so the rank was not checked."
-    },
-    {
-      "id": "PhysBone"
     },
     {
       "id": "PhysBone colliders"
@@ -15036,9 +14205,6 @@
       "id": "Plane rotation (°)"
     },
     {
-      "id": "Play"
-    },
-    {
       "id": "Play mode builds '{0}' the way an upload does. Then flip it from the tester's menu."
     },
     {
@@ -15052,9 +14218,6 @@
     },
     {
       "id": "PNG and update"
-    },
-    {
-      "id": "PNG name"
     },
     {
       "id": "PNG only"
@@ -15099,12 +14262,6 @@
       "id": "Poor is hidden by default on Android, so most Quest and phone users see your fallback avatar. Worth improving."
     },
     {
-      "id": "Pose preset"
-    },
-    {
-      "id": "Pose presets require a humanoid rig. You can scrub a compatible animation clip."
-    },
-    {
       "id": "Position (%)"
     },
     {
@@ -15144,31 +14301,16 @@
       "id": "Preview {0} × {1} px · Source {2} × {3} px"
     },
     {
-      "id": "Preview is unavailable."
-    },
-    {
       "id": "Preview merge from base…"
-    },
-    {
-      "id": "Preview notes"
     },
     {
       "id": "Preview queued…"
     },
     {
-      "id": "Preview scene edits"
-    },
-    {
       "id": "Preview size"
     },
     {
-      "id": "Preview the paired Quest avatar"
-    },
-    {
       "id": "Preview: may differ for layered or Write Defaults off switches."
-    },
-    {
-      "id": "Previous"
     },
     {
       "id": "Previous choice. Focus this field and press an arrow key, or hold Shift while scrolling here."
@@ -15183,25 +14325,13 @@
       "id": "Procedural"
     },
     {
-      "id": "Processed avatar preview"
-    },
-    {
-      "id": "Processed default"
-    },
-    {
       "id": "Progress reset."
-    },
-    {
-      "id": "Pull"
     },
     {
       "id": "Pure white and pure black stay as they are; colours in between move. Keeps highlights and shadows crisp."
     },
     {
       "id": "Put ‘{0}’ back on your avatar instead of the saved copy. The saved files stay in your project. Ctrl+Z undoes it."
-    },
-    {
-      "id": "Put a new copy of this checkpoint beside this avatar?"
     },
     {
       "id": "Put back the real shader"
@@ -15249,15 +14379,6 @@
       "id": "Quality"
     },
     {
-      "id": "Quest avatar"
-    },
-    {
-      "id": "Quest fix queue"
-    },
-    {
-      "id": "Quest outfit part"
-    },
-    {
       "id": "Quick recolour of whole materials (shadows, rim, outline… follow along)"
     },
     {
@@ -15300,9 +14421,6 @@
       "id": "R/G/B/A = decals 1–4"
     },
     {
-      "id": "Radial puppet"
-    },
-    {
       "id": "Raise this layer’s opacity above 0% before matching on the model."
     },
     {
@@ -15312,13 +14430,7 @@
       "id": "Rank"
     },
     {
-      "id": "Rank includes the whole avatar. Clip sampling estimates visible parts and textures."
-    },
-    {
       "id": "Re-measure, e.g. after moving or posing the avatar"
-    },
-    {
-      "id": "Reach"
     },
     {
       "id": "Read"
@@ -15486,15 +14598,6 @@
       "id": "Refresh"
     },
     {
-      "id": "Refresh gestures"
-    },
-    {
-      "id": "Refresh preview"
-    },
-    {
-      "id": "Refresh selected edits"
-    },
-    {
       "id": "Refresh the tools and texture preview while keeping your layers."
     },
     {
@@ -15522,13 +14625,7 @@
       "id": "remembered"
     },
     {
-      "id": "Remembered"
-    },
-    {
       "id": "Remembered between worlds"
-    },
-    {
-      "id": "Remove"
     },
     {
       "id": "Remove '{0}' completely?"
@@ -15541,9 +14638,6 @@
     },
     {
       "id": "Remove Animator components on props and clothes; only the avatar root needs one."
-    },
-    {
-      "id": "Remove assignment"
     },
     {
       "id": "Remove audio sources you do not need."
@@ -15586,9 +14680,6 @@
     },
     {
       "id": "Remove physics colliders and rigidbodies you do not need. Use PhysBone colliders for body parts."
-    },
-    {
-      "id": "Remove preview note"
     },
     {
       "id": "Remove stop"
@@ -15687,12 +14778,6 @@
       "id": "Rendered pixels from {0} layers. Separate them to edit the original layers."
     },
     {
-      "id": "Renderer enabled"
-    },
-    {
-      "id": "Renderer visibility"
-    },
-    {
       "id": "Rendering at full resolution…"
     },
     {
@@ -15738,34 +14823,13 @@
       "id": "Reset skill progress…"
     },
     {
-      "id": "Reset state preview"
-    },
-    {
       "id": "Reset the Since line"
     },
     {
       "id": "Reset your skill progress?"
     },
     {
-      "id": "Restore"
-    },
-    {
-      "id": "Restore as a copy"
-    },
-    {
-      "id": "Restore as scene copy"
-    },
-    {
-      "id": "Restore avatar checkpoint"
-    },
-    {
       "id": "Restore Avistry layers"
-    },
-    {
-      "id": "Restore checkpoint setting"
-    },
-    {
-      "id": "Restore copy"
     },
     {
       "id": "Restore layer"
@@ -15792,16 +14856,7 @@
       "id": "Restore the Scene view before reloading Avistry."
     },
     {
-      "id": "Restore this change from a new scene copy."
-    },
-    {
       "id": "Restored {0} of {1} copied settings."
-    },
-    {
-      "id": "Restored a new scene copy. Use Undo to remove it."
-    },
-    {
-      "id": "Restored the selected setting. Use Undo to revert it."
     },
     {
       "id": "Retry preview"
@@ -15828,22 +14883,7 @@
       "id": "Review all edits…"
     },
     {
-      "id": "Review and add switch"
-    },
-    {
-      "id": "Review and export PNGs"
-    },
-    {
-      "id": "Review checkpoint changes"
-    },
-    {
       "id": "Review layers"
-    },
-    {
-      "id": "Review outfit colour changes"
-    },
-    {
-      "id": "Review proposed changes"
     },
     {
       "id": "Review report"
@@ -15864,22 +14904,7 @@
       "id": "RGBA colour mask"
     },
     {
-      "id": "Right"
-    },
-    {
-      "id": "Right eye"
-    },
-    {
-      "id": "Right eye · {0}"
-    },
-    {
-      "id": "Right hand · second clip"
-    },
-    {
       "id": "Right or middle drag"
-    },
-    {
-      "id": "Right rotation"
     },
     {
       "id": "Right-click for colour codes."
@@ -15933,15 +14958,6 @@
       "id": "Rivets"
     },
     {
-      "id": "Role"
-    },
-    {
-      "id": "Role name"
-    },
-    {
-      "id": "Rotate"
-    },
-    {
       "id": "Rotate colours"
     },
     {
@@ -15966,25 +14982,7 @@
       "id": "Run"
     },
     {
-      "id": "Run installed NDMF passes?"
-    },
-    {
-      "id": "Run local preview…"
-    },
-    {
-      "id": "Run motion comparison"
-    },
-    {
       "id": "Run nothing"
-    },
-    {
-      "id": "Run preview"
-    },
-    {
-      "id": "Run selected"
-    },
-    {
-      "id": "Run the comparison in unpaused Unity Play Mode."
     },
     {
       "id": "Run the ticked steps as one Ctrl+Z step"
@@ -16017,9 +15015,6 @@
       "id": "Save"
     },
     {
-      "id": "Save a checkpoint"
-    },
-    {
       "id": "Save a draft first"
     },
     {
@@ -16035,9 +15030,6 @@
       "id": "Save cancelled. Nothing was written."
     },
     {
-      "id": "Save checkpoint"
-    },
-    {
       "id": "Save colour version"
     },
     {
@@ -16050,16 +15042,7 @@
       "id": "Save layer preset"
     },
     {
-      "id": "Save material copies"
-    },
-    {
-      "id": "Save note"
-    },
-    {
       "id": "Save or keep your colour change first."
-    },
-    {
-      "id": "Save preview note"
     },
     {
       "id": "Save reusable layers as a template"
@@ -16071,37 +15054,16 @@
       "id": "Save texture colours as a set"
     },
     {
-      "id": "Save the animation clip as an asset before adding a note."
-    },
-    {
-      "id": "Save the avatar in a scene before making a checkpoint."
-    },
-    {
-      "id": "Save the avatar's assets before running the processed preview."
-    },
-    {
       "id": "Save the coloured parts as a new PNG."
     },
     {
-      "id": "Save the hierarchy and copies of materials, animations and expression assets. Meshes, textures and shaders stay linked."
-    },
-    {
       "id": "Save the result as a new PNG"
-    },
-    {
-      "id": "Save the scene and avatar before assigning roles to its material slots."
-    },
-    {
-      "id": "Save the scene object referenced by {0} before making a checkpoint."
     },
     {
       "id": "Save the source texture as a project asset before saving a draft."
     },
     {
       "id": "Save these settings as your own brush (kept on this computer, not in the project)"
-    },
-    {
-      "id": "Save this avatar's scene before adding notes."
     },
     {
       "id": "Save this brush"
@@ -16119,9 +15081,6 @@
       "id": "Save your edit? You'll get: a new image ({0}.png, 2048 px), a copy of the material that your avatar will use, and a saved edit so you can continue later. Your original texture is not changed. Ctrl+Z puts the material back."
     },
     {
-      "id": "saved"
-    },
-    {
       "id": "Saved"
     },
     {
@@ -16135,9 +15094,6 @@
     },
     {
       "id": "Saved {0}"
-    },
-    {
-      "id": "Saved {0} as the preview baseline."
     },
     {
       "id": "Saved {0}.png."
@@ -16188,12 +15144,6 @@
       "id": "saved texture"
     },
     {
-      "id": "Saved to {0}."
-    },
-    {
-      "id": "Saved: {0}    Current: {1}"
-    },
-    {
       "id": "Saves {0} MB on PC if capped at {1}."
     },
     {
@@ -16227,12 +15177,6 @@
       "id": "Scan all materials on this avatar again"
     },
     {
-      "id": "Scan for Quest fixes"
-    },
-    {
-      "id": "Scan outfit switches"
-    },
-    {
       "id": "Scatter"
     },
     {
@@ -16258,12 +15202,6 @@
     },
     {
       "id": "Search your switches, e.g. jacket"
-    },
-    {
-      "id": "Seated"
-    },
-    {
-      "id": "Second clip"
     },
     {
       "id": "Second colour"
@@ -16359,9 +15297,6 @@
       "id": "Select pieces or faces first"
     },
     {
-      "id": "Select prefab"
-    },
-    {
       "id": "Select the Avatar Descriptor"
     },
     {
@@ -16428,12 +15363,6 @@
       "id": "Selected pieces (orange)"
     },
     {
-      "id": "Selected scene edits"
-    },
-    {
-      "id": "Selected shape weights apply after the clips."
-    },
-    {
       "id": "Selection"
     },
     {
@@ -16461,16 +15390,10 @@
       "id": "Separate the merged layer to change its original settings."
     },
     {
-      "id": "Set {0} selected blend-shape values on the Quest scene object."
-    },
-    {
       "id": "Set by: {0}"
     },
     {
       "id": "Set colour"
-    },
-    {
-      "id": "Set Eye Look rotations"
     },
     {
       "id": "Set icon"
@@ -16554,12 +15477,6 @@
       "id": "Shader mask texture…"
     },
     {
-      "id": "Shaders to review for Quest"
-    },
-    {
-      "id": "Shaders unsupported on Quest"
-    },
-    {
       "id": "Shades"
     },
     {
@@ -16608,9 +15525,6 @@
       "id": "Shape"
     },
     {
-      "id": "Shape {0}"
-    },
-    {
       "id": "Shape amount when off"
     },
     {
@@ -16621,9 +15535,6 @@
     },
     {
       "id": "Shape slider"
-    },
-    {
-      "id": "Shape weight"
     },
     {
       "id": "Shape, dynamics, colour and pen settings of this brush"
@@ -16695,9 +15606,6 @@
       "id": "Show 1 working change"
     },
     {
-      "id": "Show all differences"
-    },
-    {
       "id": "Show all parts"
     },
     {
@@ -16705,9 +15613,6 @@
     },
     {
       "id": "Show Avistry tool controls"
-    },
-    {
-      "id": "Show both parts in the live preview to check them."
     },
     {
       "id": "Show details"
@@ -16851,9 +15756,6 @@
       "id": "Showing the original texture. Turn Compare off to see your edits."
     },
     {
-      "id": "Showing the outfit saved with this note."
-    },
-    {
       "id": "shown when on"
     },
     {
@@ -16945,12 +15847,6 @@
     },
     {
       "id": "Slider (0 to 100%)"
-    },
-    {
-      "id": "Slot {0} · {1}"
-    },
-    {
-      "id": "Slot colour"
     },
     {
       "id": "Smear / Soften (blur / smudge)"
@@ -17058,9 +15954,6 @@
       "id": "Source part"
     },
     {
-      "id": "Source size"
-    },
-    {
       "id": "Source texture unavailable"
     },
     {
@@ -17113,9 +16006,6 @@
     },
     {
       "id": "Spread out from the start point in an oval."
-    },
-    {
-      "id": "Spring"
     },
     {
       "id": "Square"
@@ -17373,12 +16263,6 @@
       "id": "Steps (states)"
     },
     {
-      "id": "Stiffness"
-    },
-    {
-      "id": "Still moving"
-    },
-    {
       "id": "Still over your goal of {0}: it needs {1} MB or less."
     },
     {
@@ -17400,9 +16284,6 @@
       "id": "Stop colour"
     },
     {
-      "id": "Stop comparison"
-    },
-    {
       "id": "Stop painting in the Scene view"
     },
     {
@@ -17412,9 +16293,6 @@
       "id": "Stop Play mode to test a switch."
     },
     {
-      "id": "Stop preview"
-    },
-    {
       "id": "Stop recording"
     },
     {
@@ -17422,9 +16300,6 @@
     },
     {
       "id": "Stop the test first."
-    },
-    {
-      "id": "Straight"
     },
     {
       "id": "Straight line from the last point (Paint)"
@@ -17451,12 +16326,6 @@
       "id": "Stuck on Poiyomi's temporary editing shader"
     },
     {
-      "id": "Studio"
-    },
-    {
-      "id": "Style"
-    },
-    {
       "id": "Style pack"
     },
     {
@@ -17479,9 +16348,6 @@
     },
     {
       "id": "Style pack saved."
-    },
-    {
-      "id": "Submenu"
     },
     {
       "id": "Subtract"
@@ -17541,9 +16407,6 @@
       "id": "Switch it on to measure your avatar. It only reads your avatar unless you press Add on a fix."
     },
     {
-      "id": "Switch name"
-    },
-    {
       "id": "Switch on"
     },
     {
@@ -17583,9 +16446,6 @@
       "id": "Switch to OKLab"
     },
     {
-      "id": "Switch to try"
-    },
-    {
       "id": "switched by {0}"
     },
     {
@@ -17622,16 +16482,7 @@
       "id": "Take away from the selection (the same as holding Ctrl)."
     },
     {
-      "id": "Take back"
-    },
-    {
-      "id": "Take back “{0}” in one Undo step?"
-    },
-    {
       "id": "Take back everything the helper did since the trial started"
-    },
-    {
-      "id": "Take back plan"
     },
     {
       "id": "Take care:"
@@ -17652,25 +16503,10 @@
       "id": "Takes back this step and every helper step after it"
     },
     {
-      "id": "Target"
-    },
-    {
       "id": "Target as seen on the model"
     },
     {
-      "id": "Target distance"
-    },
-    {
-      "id": "Target error   Left {0:F1}°   Right {1:F1}°"
-    },
-    {
-      "id": "Target left or right"
-    },
-    {
       "id": "Target point picked on “{0}”."
-    },
-    {
-      "id": "Target up or down"
     },
     {
       "id": "Technical"
@@ -17712,13 +16548,7 @@
       "id": "texture colour on {0}"
     },
     {
-      "id": "Texture exports"
-    },
-    {
       "id": "Texture memory"
-    },
-    {
-      "id": "Texture to export"
     },
     {
       "id": "Texture view"
@@ -17775,9 +16605,6 @@
       "id": "That piece sits outside this texture. Drag over a piece on this texture."
     },
     {
-      "id": "That setting changed after review. Check changes again."
-    },
-    {
       "id": "That spot is not part of the model, so there is no colour area to mask."
     },
     {
@@ -17826,13 +16653,7 @@
       "id": "The animations use a value the controller does not have, so VRChat skips it."
     },
     {
-      "id": "The avatar already has these values."
-    },
-    {
       "id": "The avatar already wears the original material."
-    },
-    {
-      "id": "The avatar changed. Review the colour changes again."
     },
     {
       "id": "The avatar has no {0} bone."
@@ -17853,16 +16674,7 @@
       "id": "The avatar has no parts with materials."
     },
     {
-      "id": "The avatar is gone."
-    },
-    {
       "id": "The avatar itself cannot be switched. Choose a part inside it."
-    },
-    {
-      "id": "The avatar needs a menu page with a free slot."
-    },
-    {
-      "id": "The avatar or its NDMF processor is unavailable."
     },
     {
       "id": "The avatar's FX controller could not be edited."
@@ -17887,9 +16699,6 @@
     },
     {
       "id": "The button changes how Unity reads the image (not the picture), for every material that uses it."
-    },
-    {
-      "id": "The capture could not be saved ({0})."
     },
     {
       "id": "The change applies to every part that uses this copy."
@@ -18000,9 +16809,6 @@
       "id": "The fill point is outside the open texture."
     },
     {
-      "id": "The fit values changed. Compare them again."
-    },
-    {
       "id": "The folder '{0}' is gone from the menu."
     },
     {
@@ -18010,9 +16816,6 @@
     },
     {
       "id": "The FX controller already has '{0}' with another type."
-    },
-    {
-      "id": "The garment must be a child of the selected avatar."
     },
     {
       "id": "The glow (Emission) on this material makes it brighter than the target, whatever the texture says. Lower or switch off its Emission, or match the emission texture instead."
@@ -18034,12 +16837,6 @@
     },
     {
       "id": "The included parts changed or could not be identified. Check the parts in Pick, then save again."
-    },
-    {
-      "id": "The installed passes run on a temporary avatar copy for the current Unity build target."
-    },
-    {
-      "id": "The intersection check could not read these parts ({0})."
     },
     {
       "id": "The item is not on that menu page any more."
@@ -18156,9 +16953,6 @@
       "id": "The menu page {0} has {1} items. VRChat shows only {2}."
     },
     {
-      "id": "The menu page could not be copied."
-    },
-    {
       "id": "The menu page has room for {0} more items, but {1} switches were asked for. Choose a page with more room."
     },
     {
@@ -18166,9 +16960,6 @@
     },
     {
       "id": "The menu page it came from is gone. Bring it back by adding a menu item by hand."
-    },
-    {
-      "id": "The menu structure could not be copied safely. Compare it again."
     },
     {
       "id": "The merge preview could not be rendered. Your layers are unchanged."
@@ -18193,9 +16984,6 @@
     },
     {
       "id": "The next stroke starts a new paint layer. Click to pick another layer."
-    },
-    {
-      "id": "The note could not be saved ({0})."
     },
     {
       "id": "The object it was on is gone, or Modular Avatar is not installed."
@@ -18237,9 +17025,6 @@
       "id": "The pack or avatar changed. Review the edits again before applying."
     },
     {
-      "id": "The paired menus changed. Compare the avatars again."
-    },
-    {
       "id": "The parameter '{0}' already exists with another type."
     },
     {
@@ -18267,15 +17052,6 @@
       "id": "The parts sharing this texture changed. Check Pick and try again."
     },
     {
-      "id": "The PC and Quest avatars must be separate scene objects."
-    },
-    {
-      "id": "The PC avatar has no expressions menu."
-    },
-    {
-      "id": "The PC avatar has no parameter list."
-    },
-    {
       "id": "The picked slot gets a new material with its existing textures and render settings. Ctrl+Z restores the previous material."
     },
     {
@@ -18294,31 +17070,7 @@
       "id": "The pose changed. Press Check again or paint a stroke to update the mirror."
     },
     {
-      "id": "The preview could not draw this pose ({0})."
-    },
-    {
-      "id": "The preview could not read this avatar ({0})."
-    },
-    {
       "id": "The preview did not load"
-    },
-    {
-      "id": "The preview uses the bone and shape curves from mixed clips."
-    },
-    {
-      "id": "The processed avatar is outside its isolated preview."
-    },
-    {
-      "id": "The Quest avatar could not use the new menu."
-    },
-    {
-      "id": "The Quest avatar has no expressions menu."
-    },
-    {
-      "id": "The Quest avatar has no parameter list."
-    },
-    {
-      "id": "The Quest menu changed. Compare it again."
     },
     {
       "id": "The recipient or pack changed. Review the selected edits again."
@@ -18339,25 +17091,10 @@
       "id": "The saved material slot is missing on this part."
     },
     {
-      "id": "The saved scene reference for {0} is unavailable."
-    },
-    {
       "id": "The saved texture properties or UV channel don't match this material."
     },
     {
-      "id": "The scene change could not be previewed ({0})."
-    },
-    {
-      "id": "The SDK did not produce a measurable chain with two real transforms."
-    },
-    {
       "id": "The second '{0}' goes from the value list. The first one stays."
-    },
-    {
-      "id": "The selected outfits changed. Compare them again."
-    },
-    {
-      "id": "The selected shapes move separate points in the recorded shape frames."
     },
     {
       "id": "The shader uses this texture both as colour and as a mask in different places."
@@ -18376,9 +17113,6 @@
     },
     {
       "id": "The starter texture couldn't be created. Check the Console and try again."
-    },
-    {
-      "id": "The starting avatar needs a VRChat descriptor in an open scene."
     },
     {
       "id": "The style pack file is missing. Open it again from its new location."
@@ -18450,9 +17184,6 @@
       "id": "The textures this material uses. Colour textures are the usual choice."
     },
     {
-      "id": "The thumbnail guide could not be drawn ({0})."
-    },
-    {
       "id": "The update server is busy. Avistry will try again later."
     },
     {
@@ -18486,19 +17217,10 @@
       "id": "The VRChat Avatars SDK was not found"
     },
     {
-      "id": "The VRChat SDK is needed to compare PhysBones."
-    },
-    {
       "id": "The VRChat SDK is not in this project, so menus and switches were not checked."
     },
     {
-      "id": "The VRChat SDK lists the shaders Android avatars support. VRCQuestTools can convert other materials for Quest."
-    },
-    {
       "id": "There are no copied settings left to restore."
-    },
-    {
-      "id": "There is no applied plan to take back."
     },
     {
       "id": "These are the files Avistry made. It never deletes them."
@@ -18517,9 +17239,6 @@
     },
     {
       "id": "These materials have no differences in settings Avistry can copy."
-    },
-    {
-      "id": "These PhysBone fields are unavailable in this SDK version."
     },
     {
       "id": "These play by themselves and are not in any menu."
@@ -18571,12 +17290,6 @@
     },
     {
       "id": "This cannot be changed here."
-    },
-    {
-      "id": "This check needs two readable parts."
-    },
-    {
-      "id": "This check supports up to ten shapes on a face part with 250,000 vertices or fewer."
     },
     {
       "id": "This clears what you've read and done on this computer. Your textures, layers and saves aren't touched."
@@ -18837,9 +17550,6 @@
       "id": "This new texture uses about {0:0.#} MB of texture memory ({1}×{2}), the same as the one it replaces."
     },
     {
-      "id": "This note refers to a clip or checkpoint that is unavailable."
-    },
-    {
       "id": "This object has no part with a mesh to edit."
     },
     {
@@ -18921,12 +17631,6 @@
       "id": "This piece"
     },
     {
-      "id": "This plan review has closed."
-    },
-    {
-      "id": "This plan was taken back."
-    },
-    {
       "id": "This point is outside the open texture. Click a piece inside the texture."
     },
     {
@@ -18963,9 +17667,6 @@
       "id": "This saved file is missing from the project."
     },
     {
-      "id": "This SDK version does not expose the expected PhysBone fields."
-    },
-    {
       "id": "This shader can't be used for style pack apply."
     },
     {
@@ -18979,9 +17680,6 @@
     },
     {
       "id": "This slider does nothing in VRChat because the material was locked without it ({0}). Press Fix, then Mark as Animated in the Materials tab."
-    },
-    {
-      "id": "This slot has no editable colour properties."
     },
     {
       "id": "This slot has no material."
@@ -19035,9 +17733,6 @@
       "id": "This texture isn't mapped by part UVs (panosphere / world / screen…), so piece selection and painting won't line up."
     },
     {
-      "id": "This texture needs a manual import change."
-    },
-    {
       "id": "This texture scrolls (Pan), so painting lines up only with its starting position."
     },
     {
@@ -19063,15 +17758,6 @@
     },
     {
       "id": "This works on colour textures (the main texture or a glow texture)."
-    },
-    {
-      "id": "Thry could not measure these textures."
-    },
-    {
-      "id": "Thry estimates texture memory before upload from the current Unity imports. Its scan includes hidden parts and any base-layer material swaps it can read."
-    },
-    {
-      "id": "Thumbnail"
     },
     {
       "id": "Tick all"
@@ -19102,9 +17788,6 @@
     },
     {
       "id": "Tiling/offset is not 1×1 ({0:0.##}×{1:0.##}), so the texture repeats or shifts on the model; piece outlines may not match."
-    },
-    {
-      "id": "Tilt"
     },
     {
       "id": "Tilt has not been reported yet. Stroke direction is used until the pen is tilted."
@@ -19155,9 +17838,6 @@
       "id": "To white"
     },
     {
-      "id": "Toggle"
-    },
-    {
       "id": "Toggle layer"
     },
     {
@@ -19170,19 +17850,10 @@
       "id": "Tone Curve"
     },
     {
-      "id": "Too few Play Mode frames were sampled. Try again with a higher Game view frame rate."
-    },
-    {
       "id": "Too many copies with the same name."
     },
     {
-      "id": "Took back the plan: {0}"
-    },
-    {
       "id": "Tool controls"
-    },
-    {
-      "id": "Tools can make working copies when you ask."
     },
     {
       "id": "Tools we work with"
@@ -19192,9 +17863,6 @@
     },
     {
       "id": "Top layer"
-    },
-    {
-      "id": "top menu"
     },
     {
       "id": "Tracking and layers"
@@ -19212,9 +17880,6 @@
       "id": "Transparent gradient keys leave the texture untouched."
     },
     {
-      "id": "Transparent PNG"
-    },
-    {
       "id": "Tri-mask (matcap/rim/emission)"
     },
     {
@@ -19228,9 +17893,6 @@
     },
     {
       "id": "Try"
-    },
-    {
-      "id": "Try a switch by sampling its visibility, material swaps and blend shapes."
     },
     {
       "id": "Try again"
@@ -19249,12 +17911,6 @@
     },
     {
       "id": "Try on avatar"
-    },
-    {
-      "id": "Try wearing"
-    },
-    {
-      "id": "Try without"
     },
     {
       "id": "Turn all on"
@@ -19326,9 +17982,6 @@
       "id": "Turns on reflections."
     },
     {
-      "id": "Turntable frames"
-    },
-    {
       "id": "Two clicks in the Scene view: first the colour to change on this part, then the colour it should become, on any part of the avatar"
     },
     {
@@ -19342,9 +17995,6 @@
     },
     {
       "id": "Two selected edits change the same texture on this part. Select one."
-    },
-    {
-      "id": "Two-axis puppet"
     },
     {
       "id": "Two-tone (split colour)"
@@ -19377,9 +18027,6 @@
       "id": "Undo (strokes, layers, saves to the avatar)"
     },
     {
-      "id": "Undo restores the avatar. Working copies already created stay in the project."
-    },
-    {
       "id": "Undo the helper's last step"
     },
     {
@@ -19402,30 +18049,6 @@
     },
     {
       "id": "Unity constraints x 0.003 ms, VRChat constraints x 0.00025 ms"
-    },
-    {
-      "id": "Unity could not create a checkpoint folder."
-    },
-    {
-      "id": "Unity could not create the temporary preview folder."
-    },
-    {
-      "id": "Unity could not import a PNG copy."
-    },
-    {
-      "id": "Unity could not make an independent copy of {0}."
-    },
-    {
-      "id": "Unity could not remove the temporary preview folder {0}."
-    },
-    {
-      "id": "Unity could not save a material copy."
-    },
-    {
-      "id": "Unity could not save the avatar prefab."
-    },
-    {
-      "id": "Unity could not save the palette."
     },
     {
       "id": "Unity couldn't import the face shadow map."
@@ -19527,9 +18150,6 @@
       "id": "Unselect everything."
     },
     {
-      "id": "Up"
-    },
-    {
       "id": "Up ↔ down"
     },
     {
@@ -19546,9 +18166,6 @@
     },
     {
       "id": "Update checks are off. Use Check now to look once."
-    },
-    {
-      "id": "Update the selected avatar's '{0}' Eye Look state? Ctrl+Z restores it."
     },
     {
       "id": "Update to {0}"
@@ -19570,9 +18187,6 @@
     },
     {
       "id": "Updates…"
-    },
-    {
-      "id": "Updating…"
     },
     {
       "id": "Use ‘{0}’"
@@ -19615,9 +18229,6 @@
     },
     {
       "id": "Use layers in Paint to recolour this texture."
-    },
-    {
-      "id": "Use live outfit"
     },
     {
       "id": "Use normal map"
@@ -19678,9 +18289,6 @@
     },
     {
       "id": "Use the texture view to draw a gradient across these shared pixels."
-    },
-    {
-      "id": "Use the top bar or select an avatar root in the Hierarchy."
     },
     {
       "id": "Use this colour"
@@ -19815,15 +18423,6 @@
       "id": "View"
     },
     {
-      "id": "View position"
-    },
-    {
-      "id": "Visibility"
-    },
-    {
-      "id": "Visible"
-    },
-    {
       "id": "Vivid"
     },
     {
@@ -19929,12 +18528,6 @@
       "id": "Wear and grunge"
     },
     {
-      "id": "Wear by default"
-    },
-    {
-      "id": "Wearing"
-    },
-    {
       "id": "Weight"
     },
     {
@@ -20022,13 +18615,7 @@
       "id": "With template"
     },
     {
-      "id": "With the SDK unavailable, Avistry checks shader names for the VRChat/Mobile/ prefix."
-    },
-    {
       "id": "Within layer limit"
-    },
-    {
-      "id": "Without"
     },
     {
       "id": "Without a glow map, the whole part glows. Open Glow colour to change its brightness."
@@ -20046,9 +18633,6 @@
       "id": "Work on the avatar you have selected in the Hierarchy."
     },
     {
-      "id": "Working…"
-    },
-    {
       "id": "Worth a look"
     },
     {
@@ -20064,13 +18648,7 @@
       "id": "Write Defaults is mixed in this controller. A part it changed may keep its last animated look."
     },
     {
-      "id": "Write PNG copies"
-    },
-    {
       "id": "Writing files…"
-    },
-    {
-      "id": "Yes"
     },
     {
       "id": "You are editing a part of {0}. Other modules show {1}."

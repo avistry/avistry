@@ -68,11 +68,9 @@ namespace Avistry.Textures
             aaoOptimizeTexture;
         internal Component aaoMaxTextureSize; // one on the root wins over one lower down
         internal int? aaoMaxTextureSizeValue; // pixels: 4096, 2048, 1024, 512, 256, 128 or 64
-        bool _aaoHasNestedTextureCaps;
 
         internal Component d4rk; // the first switched-on one
-        internal bool? d4rkApplyOnUpload, d4rkMergeSkinnedMeshes, d4rkMergeStaticMeshesAsSkinned,
-            d4rkDeleteUnusedGameObjects, d4rkOptimizeFXLayer;
+        internal bool? d4rkApplyOnUpload, d4rkMergeSkinnedMeshes, d4rkOptimizeFXLayer;
         // d4rk's machine-wide preference that optimises every upload that has no d4rk component.
         internal bool? d4rkNoComponentDefault;
 
@@ -80,7 +78,6 @@ namespace Avistry.Textures
         internal bool? vrcfuryUseInUpload; // Tools > VRCFury > Enable VRCFury for uploads; resets when Unity restarts
 
         internal Component questConverter, questPlatformTarget;
-        Component _questRootMaterialConversion;
         internal string questBuildTarget; // "Auto", "PC" or "Android"
         internal string questNdmfPhase;   // the converter's "Transforming", "Optimizing" or "Auto"
 
@@ -94,7 +91,7 @@ namespace Avistry.Textures
 
         internal List<Material> liltoonMaterials; // null when lilToon's own check is missing
 
-        // Play testers in the open scenes, switched on or off.
+        // Play testers found as scene roots in the open scenes, switched on or off.
         internal readonly List<Component> gestureManagers = new List<Component>(), av3Emulators = new List<Component>();
 
         internal readonly List<Conflict> conflicts = new List<Conflict>();
@@ -110,7 +107,9 @@ namespace Avistry.Textures
         bool? _ndmfSeen, _vrcfurySeen, _d4rkSeen;
         static PropertyInfo s_ndmfApplyOnBuild;
         static bool s_ndmfLooked;
-        bool _diagnosticsRead;
+        bool _thryRead;
+        long? _thryBytes;
+        string _thryQuality;
 
         static ToolUsage()
         {
@@ -124,20 +123,8 @@ namespace Avistry.Textures
 
         static void OnChanges(ref ObjectChangeEventStream stream) => s_changes++;
 
-        internal static void Invalidate(Transform root) => s_cache.Remove(root.GetInstanceID());
-
         /// <summary>The tools on this avatar, cached until the scene, the installed tools or a tool's upload switch changes.</summary>
         internal static ToolUsage Of(Transform root)
-        {
-            var usage = ForPerformance(root);
-            if (root != null)
-                try { usage.ReadDiagnostics(); }
-                catch { Invalidate(root); throw; }
-            return usage;
-        }
-
-        // Performance needs component settings. Reading shader locks and finding scene testers can wait for their own views.
-        internal static ToolUsage ForPerformance(Transform root)
         {
             if (root == null) return s_empty;
             bool? ndmf = ReadNdmf(), vrcfury = ReadVrcfury(), d4rkDefault = ReadD4rkDefault();
@@ -199,11 +186,10 @@ namespace Avistry.Textures
 
         /// <summary>
         /// Avatar Optimizer's texture cap in pixels when its Max Texture Size is on the avatar root and will run; else 0.
-        /// A closer cap can override the root for a branch, so the whole-avatar estimate only uses a uniform cap.
+        /// A cap lower down only covers its own branch, which a whole-avatar total cannot show.
         /// </summary>
         internal int UploadCap =>
-            _aaoHasNestedTextureCaps || aaoMaxTextureSize == null || aaoMaxTextureSize.transform != root
-            || !Acts(CommunityTools.Aao) ? 0 : aaoMaxTextureSizeValue ?? 0;
+            aaoMaxTextureSize == null || aaoMaxTextureSize.transform != root || !Acts(CommunityTools.Aao) ? 0 : aaoMaxTextureSizeValue ?? 0;
 
         /// <summary>The optimisers that will really trim this avatar at upload; a switched-off component or upload switch trims nothing.</summary>
         internal IReadOnlyList<string> UploadOptimisers
@@ -224,7 +210,7 @@ namespace Avistry.Textures
 
         /// <summary>Whether VRCQuestTools converts this avatar at upload, and if not why.</summary>
         internal QuestState Quest =>
-            questConverter == null && _questRootMaterialConversion == null ? QuestState.NotSetUp
+            questConverter == null ? QuestState.NotSetUp
             : !Acts(CommunityTools.QuestTools) ? QuestState.NdmfOff
             : QuestForcedPlatform == "PC" ? QuestState.ForcedPc
             : QuestState.Converts;
@@ -236,7 +222,7 @@ namespace Avistry.Textures
         /// Whether VRCQuestTools converts the avatar when built now: its settings say Android, or they say Auto and the
         /// editor's build target is Android.
         /// </summary>
-        internal bool QuestConvertsNow => Quest == QuestState.Converts && !QuestTargetUnreadable
+        internal bool QuestConvertsNow => Quest == QuestState.Converts
             && (questBuildTarget == "Android" || EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android);
 
         const string QuestMaterialSettingsType = "KRT.VRCQuestTools.Components.MaterialConversionSettings";
@@ -283,9 +269,8 @@ namespace Avistry.Textures
             var removed = new HashSet<UnityEngine.Object>();
             var keep = new HashSet<UnityEngine.Object>();
             bool listed = false;
-            if (questConverter != null)
+            using (var so = new SerializedObject(questConverter))
             {
-                using var so = new SerializedObject(questConverter);
                 var dynamics = so.FindProperty("removeAvatarDynamics");
                 if (dynamics == null || dynamics.propertyType != SerializedPropertyType.Boolean) return null;
                 foreach (var name in new[] { "physBonesToKeep", "physBoneCollidersToKeep", "contactsToKeep" })
@@ -345,16 +330,10 @@ namespace Avistry.Textures
             u.ReadD4rk();
             u.ReadQuest();
             u.vrchatSdk = Vrc.Available;
+            u.ReadMaterials();
+            u.FindTesters();
+            u.FindConflicts();
             return u;
-        }
-
-        void ReadDiagnostics()
-        {
-            if (_diagnosticsRead) return;
-            ReadMaterials();
-            FindTesters();
-            FindConflicts();
-            _diagnosticsRead = true;
         }
 
         // Relative to the avatar root, so an avatar that is hidden in the scene while being edited still reads right.
@@ -383,13 +362,7 @@ namespace Avistry.Textures
             var maxType = PerfScan.TypeNamed(MaxTextureSizeType);
             if (maxType == null) return;
             foreach (var c in On(CommunityTools.Aao))
-            {
-                if (!maxType.IsInstanceOfType(c)) continue;
-                if (aaoMaxTextureSize == null || c.transform == root) aaoMaxTextureSize = c;
-                if (c.transform != root) _aaoHasNestedTextureCaps = true;
-            }
-            foreach (var c in Off(CommunityTools.Aao))
-                if (maxType.IsInstanceOfType(c) && c.transform != root) _aaoHasNestedTextureCaps = true;
+                if (maxType.IsInstanceOfType(c) && (aaoMaxTextureSize == null || c.transform == root)) aaoMaxTextureSize = c;
             if (aaoMaxTextureSize != null)
                 Read(aaoMaxTextureSize, so =>
                 {
@@ -409,17 +382,14 @@ namespace Avistry.Textures
             {
                 d4rkApplyOnUpload = Bool(so, "settings.ApplyOnUpload");
                 d4rkMergeSkinnedMeshes = Bool(so, "settings.MergeSkinnedMeshes");
-                d4rkMergeStaticMeshesAsSkinned = Bool(so, "settings.MergeStaticMeshesAsSkinned");
-                d4rkDeleteUnusedGameObjects = Bool(so, "settings.DeleteUnusedGameObjects");
                 d4rkOptimizeFXLayer = Bool(so, "settings.OptimizeFXLayer");
             });
         }
 
         void ReadQuest()
         {
-            questConverter = OnQuestRoot(QuestConverterType);
-            _questRootMaterialConversion = OnQuestRoot(QuestMaterialSettingsType);
-            questPlatformTarget = OnQuestRoot(QuestPlatformType);
+            questConverter = First(CommunityTools.QuestTools, QuestConverterType);
+            questPlatformTarget = First(CommunityTools.QuestTools, QuestPlatformType);
             if (questPlatformTarget != null)
                 Read(questPlatformTarget, so =>
                 {
@@ -428,24 +398,14 @@ namespace Avistry.Textures
                     int i = p.enumValueIndex;
                     if (i >= 0 && i < p.enumNames.Length) questBuildTarget = p.enumNames[i];
                 });
-            var primary = questConverter != null ? questConverter : _questRootMaterialConversion;
-            if (primary != null)
-                Read(primary, so =>
+            if (questConverter != null)
+                Read(questConverter, so =>
                 {
                     var p = so.FindProperty("ndmfPhase");
                     if (p == null || p.propertyType != SerializedPropertyType.Enum) return;
                     int i = p.enumValueIndex;
                     if (i >= 0 && i < p.enumNames.Length) questNdmfPhase = p.enumNames[i];
                 });
-
-            Component OnQuestRoot(string typeName)
-            {
-                var type = PerfScan.TypeNamed(typeName);
-                if (type == null) return null;
-                foreach (var c in On(CommunityTools.QuestTools))
-                    if (c.transform == root && type.IsInstanceOfType(c)) return c;
-                return null;
-            }
         }
 
         void ReadMaterials()
@@ -534,30 +494,28 @@ namespace Avistry.Textures
             }
         }
 
-        /// <summary>Play testers in the loaded scenes, including inactive testers and ones nested under scene groups.</summary>
+        /// <summary>Every Play tester that is a root object of an open scene, switched on or off. Empty when none is installed. readyOnly false also counts a tester whose tool is not marked ready but whose type loads.</summary>
         internal static List<(Component tester, string id)> SceneTesters(bool readyOnly = true)
         {
             var found = new List<(Component, string)>();
+            var types = new List<(Type type, string id)>();
             foreach (var tool in CommunityTools.All)
             {
                 var type = tool.TesterType != null && (!readyOnly || tool.Ready) ? CommunityTools.TypeOf(tool.TesterType) : null;
-                if (type == null || !typeof(Component).IsAssignableFrom(type)) continue;
-                foreach (var item in UnityEngine.Object.FindObjectsByType(type, FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
-                    if (item is Component tester && IsLoadedScene(tester.gameObject.scene))
-                        found.Add((tester, tool.Id));
+                if (type != null) types.Add((type, tool.Id));
             }
+            if (types.Count == 0) return found;
+            foreach (var go in SceneRoots())
+                foreach (var (type, id) in types)
+                {
+                    var c = go.GetComponent(type);
+                    if (c != null) found.Add((c, id));
+                }
             return found;
         }
 
-        static bool IsLoadedScene(Scene scene)
-        {
-            for (int i = 0; i < SceneManager.sceneCount; i++)
-                if (SceneManager.GetSceneAt(i) == scene) return scene.isLoaded;
-            return false;
-        }
-
         /// <summary>A disabled tester component, or one on a hidden object, cannot flip anything.</summary>
-        internal static bool TesterSwitchedOn(Component c) => c != null && c.gameObject.activeInHierarchy && (!(c is Behaviour b) || b.enabled);
+        internal static bool TesterSwitchedOn(Component c) => c != null && c.gameObject.activeSelf && (!(c is Behaviour b) || b.enabled);
 
         /// <summary>Whether a switched-on Play tester of that tool (a CommunityTools id) is in the open scenes.</summary>
         internal bool HasPlayTester(string id)
@@ -595,6 +553,34 @@ namespace Avistry.Textures
                 if (scene.IsValid() && scene.isLoaded) list.AddRange(scene.GetRootGameObjects());
             }
             return list;
+        }
+
+        /// <summary>
+        /// Thry Avatar Performance Tools' quick memory figure for this avatar (textures plus meshes, in bytes) and its
+        /// PC texture rating ("Excellent" to "VeryPoor"), read through its public static QuickCalc without opening a
+        /// window. Null when the tool is not ready or the call fails. Thry keeps mesh sizes for the whole session, so a
+        /// mesh edited since can read stale.
+        /// </summary>
+        internal long? ThryQuickMemory(out string quality)
+        {
+            if (!_thryRead)
+            {
+                _thryRead = true;
+                var calc = CommunityTools.IsReady(CommunityTools.ThryPerf) ? Method("Thry.AvatarHelpers.TextureVRAM", "QuickCalc", typeof(GameObject)) : null;
+                var rate = calc != null ? Method("Thry.AvatarHelpers.TextureVRAM", "GetTextureQuality", typeof(long), typeof(bool)) : null;
+                if (calc != null && root != null)
+                    try
+                    {
+                        if (calc.Invoke(null, new object[] { root.gameObject }) is long bytes)
+                        {
+                            _thryBytes = bytes;
+                            _thryQuality = rate?.Invoke(null, new object[] { bytes, false })?.ToString();
+                        }
+                    }
+                    catch (Exception) { }
+            }
+            quality = _thryQuality;
+            return _thryBytes;
         }
 
         static MethodInfo Method(string typeName, string name, params Type[] args)

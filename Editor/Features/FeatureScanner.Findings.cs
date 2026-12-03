@@ -17,9 +17,8 @@ namespace Avistry.Textures
             CheckIntToggles();
             CheckWriteDefaults();
             CheckPoiyomi();
-            var twins = FeatureScanner.FindTwins(_descriptor);
-            CheckTwins(twins);
-            CheckAnimations(twins.Count > 0);
+            CheckTwins();
+            CheckAnimations();
             AttachDuplicateFixes();
             foreach (var f in _g.features)
                 if (f.controls.Count > 0 && f.layers.Count == 0 && f.treeChildren.Count == 0 && !f.builtAtUpload && !_g.hasComponents && f.owner != OwnerKind.System && f.kind != FeatureKind.Internal)
@@ -180,16 +179,15 @@ namespace Avistry.Textures
         }
 
         // PC and Quest lists must match position by position, name and type [plan 7.5].
-        void CheckTwins(List<Component> twins)
+        void CheckTwins()
         {
-            if (twins.Count == 0) return;
             var mine = Vrc.GetParameters(_descriptor);
             if (mine == null) return;
-            var a = Vrc.ReadParams(mine);
-            foreach (var other in twins)
+            foreach (var other in FeatureScanner.FindTwins(_descriptor))
             {
                 var theirs = Vrc.GetParameters(other);
                 if (theirs == null || theirs == mine) continue;
+                var a = Vrc.ReadParams(mine);
                 var b = Vrc.ReadParams(theirs);
                 for (int i = 0; i < System.Math.Min(a.Count, b.Count); i++)
                 {

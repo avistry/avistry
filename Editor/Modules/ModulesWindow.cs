@@ -205,28 +205,19 @@ namespace Avistry.Textures
 
         void DrawModulesAndTools()
         {
-            bool showingTools = _section == 1;
-            var tools = showingTools ? CommunityTools.All : null;
-            var usage = showingTools ? Usage() : null;
+            var tools = CommunityTools.All;
+            var usage = Usage();
+            int found = 0, used = 0;
+            foreach (var t in tools)
+            {
+                if (t.Found) found++;
+                if (OnAvatar(usage, t.Id)) used++;
+            }
             var all = ModuleRegistry.All;
-            string summary;
-            if (showingTools)
-            {
-                int found = 0, used = 0;
-                foreach (var t in tools)
-                {
-                    if (t.Found) found++;
-                    if (OnAvatar(usage, t.Id)) used++;
-                }
-                summary = used > 0 ? Loc.F("{0} of {1} found, {2} on this avatar", found, tools.Count, used)
-                    : Loc.F("{0} of {1} found", found, tools.Count);
-            }
-            else
-            {
-                int on = 0;
-                foreach (var m in all) if (ModuleRegistry.IsEnabled(m.Id)) on++;
-                summary = Loc.F("{0} of {1} on", on, all.Count);
-            }
+            int on = 0;
+            foreach (var m in all) if (ModuleRegistry.IsEnabled(m.Id)) on++;
+            string summary = _section != 1 ? Loc.F("{0} of {1} on", on, all.Count)
+                : used > 0 ? Loc.F("{0} of {1} found, {2} on this avatar", found, tools.Count, used) : Loc.F("{0} of {1} found", found, tools.Count);
             bool open = StudioGUI.Card(ref _toolsOpen, Loc.T("Modules and tools"), summary, null, FillCardMenu);
             if (open)
             {
@@ -234,7 +225,7 @@ namespace Avistry.Textures
                 GUILayout.Space(2);
                 if (_section == 0)
                     for (int i = 0; i < all.Count; i++) DrawModuleRow(all[i]);
-                else DrawTools(tools ?? CommunityTools.All, showingTools ? usage : Usage());
+                else DrawTools(tools, usage);
             }
             StudioGUI.EndCard();
         }
