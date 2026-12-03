@@ -62,10 +62,11 @@ namespace Avistry.Textures
         {
             var current = CurrentRoot();
             var list = new List<object>();
-            foreach (var t in SceneAvatars())
+            var avatars = SceneAvatars();
+            foreach (var t in avatars)
                 list.Add(D(("avatar", t.name), ("avatar_id", AvatarId(t)), ("current", t == current),
                     ("files_allowed", AgentAccess.AvatarFilesAllowed(AvatarKeyOf(t)))));
-            if (current != null && !SceneAvatars().Contains(current))
+            if (current != null && !avatars.Contains(current))
                 list.Add(D(("avatar", current.name), ("avatar_id", AvatarId(current)), ("current", true),
                     ("files_allowed", AgentAccess.AvatarFilesAllowed(AvatarKeyOf(current)))));
             return AgentResult.Ok(a.action, list);
@@ -114,13 +115,14 @@ namespace Avistry.Textures
                     ("unsaved", w.AutoUnsaved))))) data[kv.Key] = kv.Value;
             if (root != null)
             {
+                data["avatar_id"] = SceneObjectId(root);
                 data["switches"] = SafeSummary(() => FeatureSummary(root));
                 data["performance"] = SafeSummary(() => PerfSummary(root));
                 data["upload_check"] = SafeSummary(() => UploadSummary(root));
                 data["notes"] = SafeSummary(() => NotesSummary(root, (a.query ?? "") + " " + (w?.AutoRenderer != null ? w.AutoRenderer.name : "")));
             }
             data["next"] = root == null ? "Choose an avatar: avistry_read avatars, then avistry_edit set_avatar."
-                : "Use avistry_read actions to see every action. Notes marked pinned are the person's wishes.";
+                : "Use avistry_read avatar_inspect for scene objects and blend shapes, or actions for the full list. Read pinned notes before editing.";
             return AgentResult.Ok(a.action, data);
         }
 
@@ -136,7 +138,7 @@ namespace Avistry.Textures
         }
 
         // Runs edit steps as one Undo step. Any failing step rolls back the steps before it; dry_run always rolls back.
-        static AgentResult EditBatch(AgentArgs a)
+        static AgentResult EditBatch(AgentArgs a, Func<int, AgentArgs, AgentResult> beforeStep = null)
         {
             const string action = "batch";
             if (s_batchDepth > 0) return Invalid(action, "A batch can't hold another batch.");
@@ -149,6 +151,9 @@ namespace Avistry.Textures
                 if (s.Length == 0) return Invalid(action, $"Step {i} has no action.");
                 if (NotAStep(s))
                     return Invalid(action, $"Step {i}: {s} can't run inside a batch.");
+                if (beforeStep == null && (Find(Kind.Edit, s)?.Has(Rule.ReviewedPlanOnly) ?? false))
+                    return Fail(action, AgentResult.Codes.NeedsApproval, "Avatar scene edits require a reviewed plan.",
+                        "Send literal steps to avistry_request plan.");
                 // Undo can't take back new files, so a dry run that makes them would leave them behind.
                 if ((a.dryRun ?? false) && KeepsFiles(s))
                     return Invalid(action, $"Step {i}: {s} makes files, so it can't be part of a dry run.");
@@ -186,7 +191,12 @@ namespace Avistry.Textures
                         step.action = step.action.Trim();
                         AgentLive.Step(i);
                         AgentResult r;
-                        try { r = ResolveRefs(i, step, named) ?? AgentAccess.Gate(step.action, true) ?? Invoke(Kind.Edit, step.action, step) ?? Fail(step.action, AgentResult.Codes.Unsupported, "This tool has no action called that.", "Check the action word."); }
+                        try
+                        {
+                            r = ResolveRefs(i, step, named) ?? AgentAccess.Gate(step.action, true) ?? beforeStep?.Invoke(i, step)
+                                ?? Invoke(Kind.Edit, step.action, step)
+                                ?? Fail(step.action, AgentResult.Codes.Unsupported, "This tool has no action called that.", "Check the action word.");
+                        }
                         catch (Exception ex)
                         {
                             Debug.LogWarning("[Avistry] An AI helper batch step failed: " + ex.GetType().Name + " " + Scrub(ex.Message));

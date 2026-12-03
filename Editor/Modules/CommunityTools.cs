@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using System.Threading;
 using UnityEditor;
 using UnityEngine;
 using PackageInfo = UnityEditor.PackageManager.PackageInfo;
@@ -74,6 +75,8 @@ namespace Avistry.Textures
             /// <summary>Whether the tool will change this avatar at upload.</summary>
             internal virtual bool Acts(ToolUsage u) => u.Has(Id);
 
+            internal virtual bool OpenOnAvatar(GameObject avatar) => false;
+
             /// <summary>Fills in this tool's upload step: build order and any sentence that depends on the avatar.</summary>
             internal virtual void Shape(ToolEffects.Step s, ToolUsage u, IReadOnlyList<Component> on) { }
 
@@ -87,7 +90,9 @@ namespace Avistry.Textures
             internal int VersionVsVerified => VersionDiffers(Version, Verified);
 
             // Ready and the version Avistry's facts were read from: the facts hold as written.
-            internal bool VerifiedHere => Ready && VersionVsVerified == 0;
+            internal bool VerifiedHere => Ready && MajorMinor(Version, out int major, out int minor)
+                && MajorMinor(Verified, out int checkedMajor, out int checkedMinor)
+                && major == checkedMajor && minor == checkedMinor;
 
             protected Tool(string id, string name, string use, string effect, string package, string verified, params string[] types)
             {
@@ -104,6 +109,11 @@ namespace Avistry.Textures
         };
 
         static bool s_dirty = true;
+        static int s_assemblyEpoch;
+        static int s_scannedAssemblyEpoch = -1;
+        static int s_cachedAssemblyEpoch = -1;
+        static Assembly[] s_assemblies = Array.Empty<Assembly>();
+        static readonly Dictionary<string, Type> s_types = new Dictionary<string, Type>(StringComparer.Ordinal);
 
         // Changes whenever a rescan finds a different answer; lets other caches know to rebuild.
         internal static int VersionCounter { get; private set; }
@@ -112,16 +122,26 @@ namespace Avistry.Textures
 
         static CommunityTools()
         {
-            EditorApplication.projectChanged += Invalidate;
+            AppDomain.CurrentDomain.AssemblyLoad += (_, args) =>
+            {
+                if (!args.LoadedAssembly.IsDynamic) Interlocked.Increment(ref s_assemblyEpoch);
+            };
+            UnityEditor.PackageManager.Events.registeredPackages += _ => Invalidate();
         }
 
         internal static IReadOnlyList<Tool> All
         {
             get
             {
+                if (s_scannedAssemblyEpoch != Volatile.Read(ref s_assemblyEpoch)) s_dirty = true;
                 // While a delayed rescan is queued the last answer is shown, so OnGUI never runs the scan. Some packages
                 // assign EditorApplication.delayCall instead of adding to it, which drops the queued rescan; then scan here.
-                if (s_dirty && (!s_queued || EditorApplication.timeSinceStartup - s_queuedAt > 2)) { bool late = s_queued; s_queued = false; Scan(); if (late) EditorApplication.delayCall += NotifyIfChanged; }
+                if (s_dirty && (s_scannedAssemblyEpoch < 0 || !s_queued || EditorApplication.timeSinceStartup - s_queuedAt > 2))
+                {
+                    s_queued = false;
+                    Scan();
+                    if (s_notified != VersionCounter) EditorApplication.delayCall += NotifyIfChanged;
+                }
                 return s_tools;
             }
         }
@@ -139,7 +159,7 @@ namespace Avistry.Textures
         // A package id as people know it: the tool's name when it is one of ours.
         internal static string NameOfPackage(string package)
         {
-            foreach (var t in s_tools) if (t.PackageId == package) return t.Name;
+            foreach (var t in s_tools) if (Array.IndexOf(t.PackageNames, package) >= 0) return t.Name;
             return package == "com.vrchat.avatars" ? "VRChat Avatars SDK" : package == "com.vrchat.base" ? "VRChat Base SDK" : package;
         }
 
@@ -201,6 +221,8 @@ namespace Avistry.Textures
         {
             var tool = Find(id);
             if (tool == null || !tool.Ready) return false;
+            if (avatar != null)
+                try { if (tool.OpenOnAvatar(avatar)) return true; } catch (Exception) { }
             if (avatar != null && tool.DirectOpenType != null)
             {
                 var direct = Static(tool.DirectOpenType, tool.DirectOpenMethod);
@@ -258,15 +280,13 @@ namespace Avistry.Textures
         static void Scan()
         {
             s_dirty = false;
+            s_scannedAssemblyEpoch = Volatile.Read(ref s_assemblyEpoch);
             var packages = new Dictionary<string, PackageInfo>();
             try
             {
                 foreach (var p in PackageInfo.GetAllRegisteredPackages()) packages[p.name] = p;
             }
             catch (Exception) { }
-
-            var assemblies = new List<Assembly>();
-            foreach (var a in AppDomain.CurrentDomain.GetAssemblies()) if (!a.IsDynamic) assemblies.Add(a);
 
             bool changed = false;
             foreach (var tool in s_tools)
@@ -275,7 +295,12 @@ namespace Avistry.Textures
                 foreach (var name in tool.PackageNames)
                     if (packages.TryGetValue(name, out package)) break;
                 string version = package?.version;
-                var type = FindType(assemblies, tool.TypeNames);
+                Type type = null;
+                foreach (string typeName in tool.TypeNames)
+                {
+                    type = TypeOf(typeName);
+                    if (type != null) break;
+                }
                 if (type != null && version == null)
                     try { version = PackageInfo.FindForAssembly(type.Assembly)?.version; } catch (Exception) { }
                 bool compiled = type != null;
@@ -285,13 +310,21 @@ namespace Avistry.Textures
                 if (shaderOnly) compiled = true;
                 var missing = found && !compiled ? MissingDependencies(package, packages) : Array.Empty<string>();
 
-                if (tool.Found != found || tool.Compiled != compiled || tool.Version != version || tool.Missing.Length != missing.Length) changed = true;
+                if (tool.Found != found || tool.Compiled != compiled || tool.Version != version || MissingChanged(tool.Missing, missing)) changed = true;
                 tool.Found = found;
                 tool.Compiled = compiled;
                 tool.Version = version;
                 tool.Missing = missing;
             }
             if (changed) VersionCounter++;
+        }
+
+        static bool MissingChanged(string[] previous, string[] next)
+        {
+            if (previous.Length != next.Length) return true;
+            for (int i = 0; i < previous.Length; i++)
+                if (previous[i] != next[i]) return true;
+            return false;
         }
 
         // Poiyomi ships as an Assets import, so its shaders (".poiyomi/" names) also show it is installed.
@@ -330,24 +363,62 @@ namespace Avistry.Textures
         // A type of an optional tool by its full name, or null; for reflection calls into a tool that is ready.
         internal static Type TypeOf(string fullName)
         {
-            var assemblies = new List<Assembly>();
-            foreach (var a in AppDomain.CurrentDomain.GetAssemblies()) if (!a.IsDynamic) assemblies.Add(a);
-            return FindType(assemblies, new[] { fullName });
+            if (string.IsNullOrEmpty(fullName)) return null;
+            lock (s_types)
+            {
+                int epoch = Volatile.Read(ref s_assemblyEpoch);
+                if (s_cachedAssemblyEpoch != epoch)
+                {
+                    s_assemblies = AppDomain.CurrentDomain.GetAssemblies();
+                    s_types.Clear();
+                    s_cachedAssemblyEpoch = epoch;
+                }
+                if (!s_types.TryGetValue(fullName, out var type))
+                {
+                    type = FindType(fullName);
+                    s_types.Add(fullName, type);
+                }
+                return type;
+            }
         }
 
-        static Type FindType(List<Assembly> assemblies, string[] names)
+        static Type FindType(string fullName)
         {
-            foreach (var name in names)
-                foreach (var a in assemblies)
+            foreach (var a in s_assemblies)
+            {
+                if (a.IsDynamic) continue;
+                try
                 {
-                    try
-                    {
-                        var t = a.GetType(name, false);
-                        if (t != null) return t;
-                    }
-                    catch (Exception) { }
+                    var t = a.GetType(fullName, false);
+                    if (t != null) return t;
                 }
+                catch (Exception) { }
+            }
             return null;
+        }
+    }
+
+    // Imported shaders can expose a tool installed under Assets. Texture reimports cannot change that inventory.
+    internal sealed class CommunityToolImports : AssetPostprocessor
+    {
+        static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+        {
+            if (MayChangeInventory(imported) || MayChangeInventory(deleted) ||
+                MayChangeInventory(moved) || MayChangeInventory(movedFrom)) CommunityTools.Invalidate();
+        }
+
+        static bool MayChangeInventory(string[] paths)
+        {
+            foreach (string path in paths)
+            {
+                string extension = Path.GetExtension(path);
+                if (extension.Length == 0 ||
+                    extension.Equals(".shader", StringComparison.OrdinalIgnoreCase) ||
+                    extension.Equals(".shadergraph", StringComparison.OrdinalIgnoreCase) ||
+                    extension.Equals(".dll", StringComparison.OrdinalIgnoreCase) ||
+                    path.EndsWith("/package.json", StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
         }
     }
 }

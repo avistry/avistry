@@ -23,6 +23,7 @@ namespace Avistry.Textures
         {
             public string[] rows;
             public bool[] ticks;
+            public bool[] enabled;
             public string numbers;
         }
 
@@ -385,6 +386,9 @@ namespace Avistry.Textures
             for (int i = 0; i < steps.Length; i++)
             {
                 string s = steps[i].action.Trim();
+                if (IsAvatarSceneEdit(s))
+                    return Fail(action, AgentResult.Codes.NeedsApproval, "Avatar scene edits require a reviewed plan.",
+                        "Send literal steps to avistry_request plan for an isolated preview.");
                 // Undo can't take back new files, so Skip could not put things back as they were.
                 if (KeepsFiles(s))
                     return Invalid(action, $"Step {i}: {s} makes files, so it can't be previewed.", "Use plan for steps that make files, or run them with edit batch after asking.");
@@ -421,12 +425,21 @@ namespace Avistry.Textures
         // Null when the preview's steps were taken back; otherwise why they were left alone.
         static string TakeBackPreview(AvatarTextureWindow w, PendingWork work)
         {
-            if (work.undoName == null) return "Unity did not record an Undo step for them.";
+            return TakeBackExact(w, work.undoName);
+        }
+
+        static string TakeBackExact(AvatarTextureWindow w, string undoName)
+        {
+            if (undoName == null) return "Unity did not record an Undo step for them.";
             Undo.FlushUndoRecordObjects();
-            if (!ReadUndoTimeline() || s_appliedUndo.Count == 0 || s_appliedUndo[s_appliedUndo.Count - 1] != work.undoName)
+            if (!IsTopUndo(undoName))
                 return "Something else was changed after them.";
             return UndoSteps(w, 1) == 1 ? null : "Unity did not take them back.";
         }
+
+        static bool IsTopUndo(string name) =>
+            name != null && name.StartsWith(HelperUndoPrefix, StringComparison.Ordinal) &&
+            ReadUndoTimeline() && s_appliedUndo.Count != 0 && s_appliedUndo[s_appliedUndo.Count - 1] == name;
 
         static void SkipPreview(AgentAccess.Request req, PendingWork work)
         {
@@ -458,15 +471,23 @@ namespace Avistry.Textures
             const string action = PlanKind;
             var bad = CheckSteps(action, a.steps) ?? OpenRequestFail(action);
             if (bad != null) return bad;
-            var steps = a.steps;
+            var steps = a.steps.Select(ClonePlanStep).ToArray();
             string label = string.IsNullOrEmpty(a.name) ? Loc.F("{0} steps", steps.Length) : Clip(a.name);
             var rows = new string[steps.Length];
             var ticks = new bool[steps.Length];
             for (int i = 0; i < steps.Length; i++) { rows[i] = StepWords(i, steps[i]); ticks[i] = true; }
+            bad = MakeReviewedPlan(steps, out var review);
+            if (bad != null) return bad;
+            if (review != null)
+                for (int i = 0; i < steps.Length; i++)
+                {
+                    rows[i] = string.Join(" · ", review.entries[i].Rows);
+                    ticks[i] = review.entries[i].HasChange;
+                }
             var work = new PendingWork
             {
-                kind = PlanKind, label = label, steps = steps, name = a.name,
-                card = new TrustCard { rows = rows, ticks = ticks },
+                kind = PlanKind, label = label, steps = steps, name = a.name, review = review,
+                card = new TrustCard { rows = rows, ticks = ticks, enabled = review == null ? null : (bool[])ticks.Clone() },
             };
             return BeginRequest(work, Say("Your AI helper suggests {0}: {1}. Untick any step you don't want, then Run.", Loc.F("{0} steps", steps.Length), label), null,
                 "Waiting for the person to tick the steps and click Run in Unity.", D(("steps", steps.Length)));
@@ -513,6 +534,8 @@ namespace Avistry.Textures
             if (work.steps == null || work.card == null) return Fail(action, AgentResult.Codes.Expired, "The plan was dropped when Unity reloaded its scripts.", "Ask again.");
             var steps = work.steps;
             var ticks = work.card.ticks;
+            if (work.card.enabled != null)
+                ticks = ticks.Select((tick, i) => tick && work.card.enabled[i]).ToArray();
             var map = new int[steps.Length];
             var ran = new List<object>();
             var skipped = new List<object>();
@@ -529,22 +552,40 @@ namespace Avistry.Textures
                 return none;
             }
             var chosen = new List<AgentArgs>();
+            var chosenReview = work.review == null ? null : new List<ReviewedStep>();
+            if (work.review != null)
+            {
+                var invalid = ValidateReviewedPlan(work.review, steps, ticks);
+                if (invalid != null) return invalid;
+            }
             for (int i = 0; i < steps.Length; i++)
             {
                 if (!ticks[i]) continue;
-                string problem = RemapRefs(i, steps[i], map, steps, ticks);
+                var step = ClonePlanStep(steps[i]);
+                string problem = RemapRefs(i, step, map, steps, ticks);
                 if (problem != null)
                 {
                     var f = Invalid(action, problem, "Nothing ran. Ask the person again with a plan where the steps do not depend on each other.");
                     f.data = data;
                     return f;
                 }
-                chosen.Add(steps[i]);
+                chosen.Add(step);
+                chosenReview?.Add(work.review.entries[i]);
             }
             AgentResult res;
             s_personRuns = true;
-            try { res = EditBatch(new AgentArgs { action = "batch", steps = chosen.ToArray(), name = work.name }); }
-            finally { s_personRuns = false; }
+            try
+            {
+                Func<int, AgentArgs, AgentResult> guard = chosenReview == null
+                    ? null
+                    : (i, step) => CheckReviewedStep(work.review, chosenReview[i], step);
+                res = EditBatch(new AgentArgs { action = "batch", steps = chosen.ToArray(), name = work.name }, guard);
+            }
+            finally
+            {
+                s_sceneEditApproval = default;
+                s_personRuns = false;
+            }
             if (res.data is Dictionary<string, object> batch)
             {
                 // The batch numbers its steps from 0 again; give them back their place in the person's list.
@@ -556,6 +597,8 @@ namespace Avistry.Textures
             AgentResult outcome;
             if (res.ok)
             {
+                if (chosenReview != null)
+                    RememberReviewedPlan(work, chosenReview.ToArray(), ran.Cast<int>().Select(i => steps[i]).ToArray(), res.undo);
                 outcome = Done(action, data, res.changed != null && res.changed.Length > 0 ? res.changed[0] : null);
                 outcome.undo = res.undo;
                 outcome.check = res.check;

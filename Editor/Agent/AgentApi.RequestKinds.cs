@@ -73,6 +73,7 @@ namespace Avistry.Textures
                 { OpenToolKind, new RequestKind { onAllow = FinishOpenTool } },
                 { QuestSetupKind, new RequestKind { edits = true, busy = true, onAllow = (req, work) => FinishQuestSetup(work) } },
                 { ToolStepKind, new RequestKind { edits = true, busy = true, onAllow = FinishToolStep } },
+                { PoiyomiMaterialKind, new RequestKind { edits = true, busy = true, onAllow = FinishPoiyomiMaterial } },
                 { PreviewKind, new RequestKind
                     {
                         buttons = RequestButtons.ApplyOrSkip,

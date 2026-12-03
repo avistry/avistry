@@ -15,6 +15,16 @@ namespace Avistry.Textures
         const string MaShapeChanger = "nadena.dev.modular_avatar.core.ModularAvatarShapeChanger";
         const string MaAvatarRoot = "$$$AVATAR_ROOT$$$"; // AvatarObjectReference's path for the avatar root
         const string VrcFury = "VF.Model.VRCFury";
+        const string FuryComponent = "VF.Component.VRCFuryComponent";
+        const string FuryObjectToggle = "VF.Model.StateAction.ObjectToggleAction";
+
+        sealed class FuryRead
+        {
+            internal Component component;
+            internal string type, title, parameter;
+            internal bool slider;
+            internal int visibility;
+        }
 
         readonly List<Feature> _compFeatures = new List<Feature>();
         readonly List<string> _physicsParams = new List<string>(); // PhysBone and contact parameter prefixes
@@ -22,7 +32,9 @@ namespace Avistry.Textures
         // Shape keys a Shape Changer set to Delete, keyed by the part's object; the value is the Shape Changer.
         readonly Dictionary<(GameObject, string), Component> _deletedShapes = new Dictionary<(GameObject, string), Component>();
         // Kept for the upload estimate and the Merge Animator note, which run after the features are built.
-        readonly List<Component> _maItems = new List<Component>(), _maParams = new List<Component>(), _furies = new List<Component>();
+        readonly List<Component> _maItems = new List<Component>(), _maParams = new List<Component>();
+        readonly Dictionary<Transform, string> _maFolderNames = new Dictionary<Transform, string>();
+        readonly List<FuryRead> _furies = new List<FuryRead>();
         readonly List<Component> _mergeAnimators = new List<Component>();
         int _furyOther; // VRCFury components that are not VF.Model.VRCFury, such as SPS sockets
 
@@ -39,7 +51,8 @@ namespace Avistry.Textures
             else if (n == MaShapeChanger) k = CompKind.MaShape;
             else if (n.StartsWith(MaNamespace, StringComparison.Ordinal)) k = CompKind.MaOther;
             else if (n == VrcFury) k = CompKind.Fury;
-            else if (t.Assembly.GetName().Name == "VRCFury" && n != "VF.Model.VRCFuryTest") k = CompKind.FuryOther;
+            else if (n.StartsWith("VF.", StringComparison.Ordinal) && n != "VF.Model.VRCFuryTest"
+                && (Vrc.FindType(FuryComponent)?.IsAssignableFrom(t) ?? t.Assembly.GetName().Name == "VRCFury")) k = CompKind.FuryOther;
             else if (n.EndsWith(".VRCPhysBone", StringComparison.Ordinal) || n.EndsWith(".VRCContactReceiver", StringComparison.Ordinal)) k = CompKind.Physics;
             else k = CompKind.None;
             s_compKinds[t] = k;
@@ -70,8 +83,8 @@ namespace Avistry.Textures
                         if (c.GetType().FullName == MaNamespace + "core.ModularAvatarParameters") maParams.Add(c);
                         else if (c.GetType().FullName == MaNamespace + "core.ModularAvatarMergeAnimator") _mergeAnimators.Add(c);
                         break;
-                    case CompKind.Fury: furies.Add(c); break;
-                    case CompKind.FuryOther: _furyOther++; break;
+                    case CompKind.Fury: furies.Add(ReadFury(c)); break;
+                    case CompKind.FuryOther: if (!RemovedAtUpload(c)) _furyOther++; break;
                     case CompKind.Physics:
                         using (var so = new SerializedObject(c))
                         {
@@ -81,7 +94,7 @@ namespace Avistry.Textures
                         break;
                 }
             }
-            _g.hasComponents = items.Count > 0 || furies.Count > 0 || maOther || toggles.Count > 0 || shapes.Count > 0;
+            _g.hasComponents = items.Count > 0 || furies.Count > 0 || _furyOther > 0 || maOther || toggles.Count > 0 || shapes.Count > 0;
             if (!_g.hasComponents) return;
 
             foreach (var list in shapes.Values) foreach (var c in list) NoteDeletedShapes(c);
@@ -198,17 +211,18 @@ namespace Avistry.Textures
 
         Feature FromMaItem(Component c, Dictionary<GameObject, Component> toggles, Dictionary<GameObject, List<Component>> shapes)
         {
-            string name; int type; string param;
+            string name, legacyName; int type; string param;
             using (var so = new SerializedObject(c))
             {
-                name = FirstString(so, "Control.name", "PortableControl.Name", "PortableControl.name");
+                legacyName = FirstString(so, "Control.name", "PortableControl.Name", "PortableControl.name");
+                if (string.IsNullOrWhiteSpace(legacyName)) legacyName = c.gameObject.name;
+                name = MaDisplayName(so, c.gameObject.name, legacyName);
                 param = FirstString(so, "Control.parameter.name", "PortableControl.Parameter", "PortableControl.parameter") ?? "";
                 bool portable = so.FindProperty("Control.type") == null && so.FindProperty("PortableControl.Type") != null;
                 type = FirstInt(so, Vrc.Toggle, "Control.type", "PortableControl.Type");
                 if (portable) type = type == 0 ? Vrc.Button : type == 1 ? Vrc.Toggle : type == 2 ? Vrc.SubMenu : type == 3 ? Vrc.TwoAxis : type == 4 ? Vrc.FourAxis : Vrc.Radial;
             }
             if (type == Vrc.SubMenu) return null; // a folder: its items are listed on their own
-            if (string.IsNullOrWhiteSpace(name)) name = c.gameObject.name;
             var f = new Feature
             {
                 kind = type == Vrc.Radial || type == Vrc.TwoAxis || type == Vrc.FourAxis ? FeatureKind.Slider : FeatureKind.Switch,
@@ -238,8 +252,15 @@ namespace Avistry.Textures
                         if (list != null) f.changes.blendshapes += list.arraySize;
                     }
                 }
-            f.id = "ma" + Hash(Hierarchy(_root, c.transform) + "|" + name);
+            // Existing records used the serialized control name before MA added a separate display label.
+            f.id = "ma" + Hash(Hierarchy(_root, c.transform) + "|" + legacyName);
             return f;
+        }
+
+        static string MaDisplayName(SerializedObject so, string objectName, string legacyName)
+        {
+            string label = FirstString(so, "label");
+            return label == null ? legacyName : string.IsNullOrWhiteSpace(label) ? objectName : label;
         }
 
         // Folder names come from the MA menu items above this one, the same way the player sees them.
@@ -249,38 +270,77 @@ namespace Avistry.Textures
             var itemType = Vrc.FindType(MaMenuItem);
             for (var p = t.parent; p != null && p != _root && itemType != null; p = p.parent)
             {
-                var item = p.GetComponent(itemType);
-                if (item == null) continue;
-                using (var so = new SerializedObject(item))
+                if (!_maFolderNames.TryGetValue(p, out var label))
                 {
-                    string n = FirstString(so, "Control.name", "PortableControl.Name", "PortableControl.name");
-                    parts.Insert(0, string.IsNullOrWhiteSpace(n) ? p.name : n.Trim());
+                    var item = p.GetComponent(itemType);
+                    if (item != null)
+                    {
+                        using var so = new SerializedObject(item);
+                        string old = FirstString(so, "Control.name", "PortableControl.Name", "PortableControl.name");
+                        label = MaDisplayName(so, p.name, string.IsNullOrWhiteSpace(old) ? p.name : old).Trim();
+                    }
+                    _maFolderNames[p] = label;
                 }
+                if (label != null) parts.Insert(0, label);
             }
             return string.Join("/", parts);
         }
 
         static readonly HashSet<string> s_furySystem = new HashSet<string> { "FullController", "ParameterCompressor", "ArmatureLink", "UnlimitedParameters", "MoveMenuItem" };
 
-        Feature FromFury(Component c)
+        FuryRead ReadFury(Component c)
         {
-            string typeName, name = null, globalParam = null; bool slider = false;
-            using (var so = new SerializedObject(c))
+            using var so = new SerializedObject(c);
+            var content = so.FindProperty("content");
+            var read = new FuryRead { component = c, type = ManagedTypeName(content) };
+            if (read.type != "Toggle") return read;
+            read.title = FirstString(so, "content.name");
+            read.slider = Bool(so, "content.slider", false);
+            if (Bool(so, "content.useGlobalParam", false)) read.parameter = FirstString(so, "content.globalParam")?.Trim();
+            var objects = new HashSet<GameObject>();
+            bool separateLocal = Bool(so, "content.separateLocal", false);
+            ReadFuryObjects(so.FindProperty("content.state.actions"), objects);
+            if (separateLocal) ReadFuryObjects(so.FindProperty("content.localState.actions"), objects);
+            if (!read.slider && Bool(so, "content.hasTransition", false))
             {
-                var content = so.FindProperty("content");
-                string full = content != null && content.propertyType == SerializedPropertyType.ManagedReference ? content.managedReferenceFullTypename ?? "" : "";
-                int cut = Math.Max(full.LastIndexOf('.'), full.LastIndexOf(' '));
-                typeName = cut >= 0 ? full.Substring(cut + 1) : full;
-                if (typeName == "Toggle")
+                bool simpleOut = Bool(so, "content.simpleOutTransition", true);
+                ReadFuryObjects(so.FindProperty("content.transitionStateIn.actions"), objects);
+                if (!simpleOut) ReadFuryObjects(so.FindProperty("content.transitionStateOut.actions"), objects);
+                if (separateLocal)
                 {
-                    name = FirstString(so, "content.name");
-                    var s = so.FindProperty("content.slider");
-                    slider = s != null && s.propertyType == SerializedPropertyType.Boolean && s.boolValue;
-                    var useGlobal = so.FindProperty("content.useGlobalParam");
-                    if (useGlobal != null && useGlobal.propertyType == SerializedPropertyType.Boolean && useGlobal.boolValue)
-                        globalParam = FirstString(so, "content.globalParam");
+                    ReadFuryObjects(so.FindProperty("content.localTransitionStateIn.actions"), objects);
+                    if (!simpleOut) ReadFuryObjects(so.FindProperty("content.localTransitionStateOut.actions"), objects);
                 }
             }
+            read.visibility = objects.Count;
+            return read;
+        }
+
+        static string ManagedTypeName(SerializedProperty property, bool shortName = true)
+        {
+            string full = property != null && property.propertyType == SerializedPropertyType.ManagedReference ? property.managedReferenceFullTypename ?? "" : "";
+            int cut = shortName ? Math.Max(full.LastIndexOf('.'), full.LastIndexOf(' ')) : full.LastIndexOf(' ');
+            return cut >= 0 ? full.Substring(cut + 1) : full;
+        }
+
+        void ReadFuryObjects(SerializedProperty actions, HashSet<GameObject> objects)
+        {
+            if (actions == null || !actions.isArray) return;
+            for (int i = 0; i < actions.arraySize; i++)
+            {
+                var action = actions.GetArrayElementAtIndex(i);
+                if (ManagedTypeName(action, shortName: false) != FuryObjectToggle) continue;
+                var target = action.FindPropertyRelative("obj");
+                if (target != null && target.propertyType == SerializedPropertyType.ObjectReference &&
+                    target.objectReferenceValue is GameObject go && go.transform.IsChildOf(_root))
+                    objects.Add(go);
+            }
+        }
+
+        Feature FromFury(FuryRead read)
+        {
+            var c = read.component;
+            string typeName = read.type, name = read.title;
             string where = Hierarchy(_root, c.transform);
             if (typeName == "Toggle")
             {
@@ -288,12 +348,14 @@ namespace Avistry.Textures
                 int cut = name.LastIndexOf('/');
                 var f = new Feature
                 {
-                    kind = slider ? FeatureKind.Slider : FeatureKind.Switch,
+                    kind = read.slider ? FeatureKind.Slider : FeatureKind.Switch,
                     owner = OwnerKind.Component, ownerName = "VRCFury", builtAtUpload = true,
-                    label = (cut >= 0 ? name.Substring(cut + 1) : name).Trim(), pathOverride = name.Trim()
+                    label = (cut >= 0 ? name.Substring(cut + 1) : name).Trim(), pathOverride = name.Trim(),
+                    primaryParam = read.parameter ?? "", touchesVisibility = read.visibility > 0
                 };
+                f.changes.gameObjects = read.visibility;
                 f.components.Add(c);
-                if (!string.IsNullOrWhiteSpace(globalParam)) f.paramNames.Add(globalParam.Trim());
+                if (!string.IsNullOrEmpty(read.parameter)) f.paramNames.Add(read.parameter);
                 f.id = "vf" + Hash(where + "|" + name);
                 return f;
             }

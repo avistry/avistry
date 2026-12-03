@@ -48,9 +48,9 @@ namespace Avistry.Textures
         [NonSerialized] Dictionary<int, PerfSnapshot> _baselines;
         [NonSerialized] PerfReport _report;
         [NonSerialized] bool _stale = true;
-        // Set by OnGUI so a closed tab or hidden window never rescans.
-        [NonSerialized] bool _seen;
-        [NonSerialized] double _staleAt;
+        [NonSerialized] bool _refreshNow, _refreshPaintRequested, _refreshPainted, _refreshPaused, _moduleEnabled;
+        [NonSerialized] double _refreshAt;
+        [NonSerialized] BuildTarget _buildTarget;
         [NonSerialized] string _error;
         [NonSerialized] IModuleHost _host;
         // Android build target and no saved choice yet: Android is listed first and its advice is on.
@@ -60,6 +60,7 @@ namespace Avistry.Textures
         [NonSerialized] Dictionary<Texture, KeyValuePair<Renderer, Material>> _editParts;
 
         const string PrefAndroid = PerfSettings.AndroidKey, PrefSwaps = PerfSettings.SwapsKey, PrefIntro = "Avistry.Intro.Performance";
+        const double RefreshDelay = 1.0;
         static bool s_pro;
         static GUIStyle s_chip, s_cell;
 
@@ -68,28 +69,33 @@ namespace Avistry.Textures
             _host = host;
             EditorApplication.hierarchyChanged += OnWorldChanged;
             EditorApplication.projectChanged += OnWorldChanged;
+            Undo.undoRedoPerformed += OnWorldChanged;
+            ObjectChangeEvents.changesPublished += OnObjectsChanged;
             EditorApplication.update += Tick;
             Selection.selectionChanged += OnSelection;
-            ModuleRegistry.Changed += Repaint;
+            ModuleRegistry.Changed += OnModulesChanged;
             AvistryContext.AvatarChanged += OnSharedAvatar;
-            _androidFirst = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android && !EditorPrefs.HasKey(PrefAndroid);
-            _androidAdvice = _androidFirst || EditorPrefs.GetBool(PrefAndroid, _androidAdvice);
             _autoPickChecked = false;
+            _refreshPaused = false;
+            _moduleEnabled = ModuleRegistry.IsEnabled(AvistryContext.Performance);
             _includeSwaps = EditorPrefs.GetBool(PrefSwaps, _includeSwaps);
-            MarkStale();
+            ReadBuildTarget(EditorUserBuildSettings.activeBuildTarget);
             OnSharedAvatar();
-            // Measure on open so the first paint is the result, not a wait for the next idle tick.
-            if (_root != null && _report == null && !EditorApplication.isCompiling && !EditorApplication.isUpdating) { Rescan(); }
+            RefreshNow();
         }
 
         public void Deactivate()
         {
             EditorApplication.hierarchyChanged -= OnWorldChanged;
             EditorApplication.projectChanged -= OnWorldChanged;
+            Undo.undoRedoPerformed -= OnWorldChanged;
+            ObjectChangeEvents.changesPublished -= OnObjectsChanged;
             EditorApplication.update -= Tick;
             Selection.selectionChanged -= OnSelection;
-            ModuleRegistry.Changed -= Repaint;
+            ModuleRegistry.Changed -= OnModulesChanged;
             AvistryContext.AvatarChanged -= OnSharedAvatar;
+            _host = null;
+            ResetRefreshPaint();
         }
 
         public string Page => null;
@@ -102,24 +108,94 @@ namespace Avistry.Textures
         void OnSharedAvatar()
         {
             var root = AvistryContext.CurrentAvatar;
-            if (root == null || root.gameObject == _root) return;
-            _root = root.gameObject;
+            if (root != null) SetRoot(root.gameObject);
+        }
+
+        void SetRoot(GameObject root)
+        {
+            if (root == _root) return;
+            _root = root;
             _report = null;
+            _error = null;
+            _editParts = null;
             ResetShowAll();
-            MarkStale();
+            RefreshNow();
         }
 
         // A long list a viewer opened for one avatar must not stay open for the next one.
         void ResetShowAll() { _adviceAll = _showAllTextures = _showAllGaps = _trianglesAll = _costPartsAll = false; }
 
-        void MarkStale() { _stale = true; _staleAt = EditorApplication.timeSinceStartup; Repaint(); }
+        void ResetRefreshPaint() => _refreshPaintRequested = _refreshPainted = false;
 
-        // A test preview or recording edits the scene on purpose; counting then would measure the temporary state.
-        void OnWorldChanged()
+        void MarkStale()
         {
-            if (TogglePreview.Active || ToggleRecorder.Active) return;
+            _stale = true;
+            _refreshAt = EditorApplication.timeSinceStartup + (_report == null ? 0 : RefreshDelay);
+            ResetRefreshPaint();
+        }
+
+        void RefreshNow()
+        {
+            _refreshNow = true;
             _autoPickChecked = false;
             MarkStale();
+            Repaint();
+        }
+
+        void OnModulesChanged()
+        {
+            bool enabled = ModuleRegistry.IsEnabled(AvistryContext.Performance);
+            bool resumed = enabled && !_moduleEnabled;
+            _moduleEnabled = enabled;
+            if (resumed) RefreshNow();
+            else
+            {
+                if (!enabled) ResetRefreshPaint();
+                Repaint();
+            }
+        }
+
+        void OnWorldChanged()
+        {
+            _autoPickChecked = false;
+            MarkStale();
+        }
+
+        void OnObjectsChanged(ref ObjectChangeEventStream stream)
+        {
+            if (_root == null) return;
+            var scene = _root.scene;
+            for (int i = 0; i < stream.length; i++)
+            {
+                switch (stream.GetEventType(i))
+                {
+                    case ObjectChangeKind.ChangeAssetObjectProperties:
+                        MarkStale();
+                        return;
+                    case ObjectChangeKind.ChangeGameObjectOrComponentProperties:
+                        stream.GetChangeGameObjectOrComponentPropertiesEvent(i, out var change);
+                        if (change.scene != scene || !TouchesAvatar(change.instanceId)) break;
+                        MarkStale();
+                        return;
+                    case ObjectChangeKind.UpdatePrefabInstances:
+                        stream.GetUpdatePrefabInstancesEvent(i, out var updated);
+                        if (updated.scene != scene) break;
+                        foreach (int id in updated.instanceIds)
+                        {
+                            if (!TouchesAvatar(id)) continue;
+                            MarkStale();
+                            return;
+                        }
+                        break;
+                }
+            }
+        }
+
+        bool TouchesAvatar(int instanceId)
+        {
+            var changed = EditorUtility.InstanceIDToObject(instanceId);
+            var target = changed is Component component ? component.transform : (changed as GameObject)?.transform;
+            return target != null && (target.IsChildOf(_root.transform) || _root.transform.IsChildOf(target));
         }
 
         void OnSelection()
@@ -135,10 +211,7 @@ namespace Avistry.Textures
             if (go == null || EditorUtility.IsPersistent(go)) return;
             var root = PerfScan.FindRoot(go, requireAvatar: true);
             if (root == null || root.gameObject == _root) return;
-            _root = root.gameObject;
-            _report = null;
-            ResetShowAll();
-            MarkStale();
+            SetRoot(root.gameObject);
             // The other modules follow the avatar this window follows.
             AvistryContext.SetCurrentAvatar(root);
         }
@@ -150,36 +223,79 @@ namespace Avistry.Textures
             if (_root != null) return;
             var d = Vrc.FindDescriptors();
             if (d.Count != 1) return;
-            _root = d[0].gameObject;
-            _report = null;
-            ResetShowAll();
-            MarkStale();
-            AvistryContext.SetCurrentAvatar(_root.transform);
+            SetRoot(d[0].gameObject);
+            AvistryContext.SetCurrentAvatar(d[0].transform);
         }
 
-        // Rebuilds only after changes settle, never inside OnGUI.
+        void ReadBuildTarget(BuildTarget buildTarget)
+        {
+            _buildTarget = buildTarget;
+            _androidFirst = buildTarget == BuildTarget.Android && !EditorPrefs.HasKey(PrefAndroid);
+            _androidAdvice = EditorPrefs.GetBool(PrefAndroid, _androidFirst);
+        }
+
+        static bool RefreshBlocked => EditorApplication.isCompiling || EditorApplication.isUpdating
+            || EditorApplication.isPlayingOrWillChangePlaymode || TogglePreview.Active || ToggleRecorder.Active
+            || AnimationMode.InAnimationMode();
+
+        bool RefreshDue => _root == null ? !_autoPickChecked
+            : _stale && (_refreshNow || EditorApplication.timeSinceStartup >= _refreshAt);
+
+        // A repaint for this request confirms the view is showing. The next update does the scan outside OnGUI.
+        void NoteRepaint()
+        {
+            if (RefreshDue && !RefreshBlocked) _refreshPainted = true;
+        }
+
         void Tick()
         {
-            if (_seen && _root == null && !_autoPickChecked && !EditorApplication.isCompiling && !EditorApplication.isUpdating)
+            if (_host?.Alive != true || !ModuleRegistry.IsEnabled(AvistryContext.Performance)) return;
+            if (RefreshBlocked)
             {
-                TryAutoPick();
-                Repaint();
+                _refreshPaused = true;
+                ResetRefreshPaint();
+                return;
             }
-            if (!_stale || !_seen || _root == null || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
-            if (_report != null && EditorApplication.timeSinceStartup - _staleAt < 1.0) return;
-            _seen = false;
-            Rescan();
+            if (_refreshPaused)
+            {
+                _refreshPaused = false;
+                OnWorldChanged();
+            }
+            var buildTarget = EditorUserBuildSettings.activeBuildTarget;
+            if (buildTarget != _buildTarget)
+            {
+                ReadBuildTarget(buildTarget);
+                RefreshNow();
+            }
+            if (_root == null && _report != null)
+            {
+                _report = null;
+                _editParts = null;
+                _autoPickChecked = false;
+            }
+            if (!RefreshDue) return;
+            if (!_refreshPainted)
+            {
+                if (!_refreshPaintRequested) { _refreshPaintRequested = true; Repaint(); }
+                return;
+            }
+            ResetRefreshPaint();
+            if (_root == null) TryAutoPick();
+            if (_root != null) Rescan();
             Repaint();
         }
 
         void Rescan()
         {
             _stale = false;
+            _refreshNow = false;
             _error = null;
             _editParts = null;
+            _thryReading = null;
             if (_root == null) { _report = null; return; }
             try
             {
+                ToolUsage.Invalidate(_root.transform);
                 _report = PerfMeasure.Measure(_root.transform, Settings);
                 KeepBaseline();
                 Learn.Did(LearnEvents.PerfMeasured);
@@ -190,6 +306,7 @@ namespace Avistry.Textures
                 _error = e.Message;
                 Debug.LogException(e);
             }
+            if (_report != null && !_stale) RefreshThryTextureMemory();
         }
 
         // The same click as the Open Modules button; tests call it.
@@ -247,7 +364,7 @@ namespace Avistry.Textures
             var icon = StudioGUI.Icon("Refresh", "", tip);
             if (icon.image == null) icon = new GUIContent("⟳", tip);
             // Tick counts on the next update, never inside OnGUI.
-            if (GUI.Button(r, icon, EditorStyles.toolbarButton)) { _stale = true; _staleAt = 0; Repaint(); }
+            if (GUI.Button(r, icon, EditorStyles.toolbarButton)) RefreshNow();
         }
 
         public void AddAvatarItems(GenericMenu menu)
@@ -273,7 +390,6 @@ namespace Avistry.Textures
 
         public void OnGUI(Rect area)
         {
-            _seen = true;
             EnsureStyles();
             if (Event.current.type == EventType.Layout)
             {
@@ -294,6 +410,7 @@ namespace Avistry.Textures
                     ModuleRegistry.SetEnabled("performance", true);
                 return;
             }
+            if (Event.current.type == EventType.Repaint) NoteRepaint();
             if (_root == null)
             {
                 if (StudioGUI.NoAvatarState()) GUIUtility.ExitGUI();
@@ -567,14 +684,7 @@ namespace Avistry.Textures
             Action primary = null;
             bool primaryIsTool = false, primaryIsSelect = false, primaryIsShow = false, primaryIsModels = false;
             // Add goes on the first card it fits, even when an earlier card already shows a tool button.
-            // The renderer scan only runs when no earlier button would win, so a repaint stays cheap.
-            Renderer[] found = null;
             var act = PerfAdvice.MainAction(item, item == PerfAdvice.AddCard(rep, StudioMode.Advanced), toolShown == null, selectable > 0);
-            if ((act == PerfCardAction.SelectModels || act == PerfCardAction.Link || act == PerfCardAction.None) && item.metric >= 0 && selectable == 0 && !isTextures)
-            {
-                found = rep.RenderersFor(m);
-                if (found != null && found.Length > 0) act = PerfCardAction.Select;
-            }
             switch (act)
             {
                 case PerfCardAction.AddOptimiser:
@@ -602,10 +712,8 @@ namespace Avistry.Textures
                     primaryIsShow = true;
                     break;
                 case PerfCardAction.Select:
-                    primaryLabel = Loc.F("Select ({0})", selectable > 0 ? selectable : found.Length); primaryTip = Loc.T("Selects these in the Hierarchy so you can find them. Nothing is changed.");
-                    // Mesh counts keep no component list, so the renderers under the avatar are the thing to find.
-                    if (selectable > 0) primary = () => rep.SelectComponents(m);
-                    else primary = () => Selection.objects = Array.ConvertAll(found, r => (UnityEngine.Object)r.gameObject);
+                    primaryLabel = Loc.F("Select ({0})", selectable); primaryTip = Loc.T("Selects these in the Hierarchy so you can find them. Nothing is changed.");
+                    primary = () => rep.SelectComponents(m);
                     primaryIsSelect = true;
                     break;
                 case PerfCardAction.SelectModels:
@@ -622,7 +730,6 @@ namespace Avistry.Textures
                 }
             }
 
-            // The explanation lives in the tooltip, so an opened card shows only what it has to show.
             string tip = string.IsNullOrEmpty(item.detail) ? item.title : item.title + "\n" + item.detail;
             if (toolId != null && !primaryIsTool && toolShown == toolId)
                 tip += "\n" + Loc.F("Also fixed by {0}", CommunityTools.NameOf(toolId));
@@ -687,11 +794,26 @@ namespace Avistry.Textures
             GUILayout.BeginHorizontal();
             GUILayout.Space(16);
             GUILayout.BeginVertical();
-            if (!string.IsNullOrEmpty(item.detail) && item.metric < 0) GUILayout.Label(item.detail, StudioGUI.Hint);
+            if (!string.IsNullOrEmpty(item.detail)) GUILayout.Label(item.detail, StudioGUI.Hint);
             if (item.questShaders) DrawQuestShaders();
             if (item.metric == (int)PerfMetric.Triangles && !item.mobile) DrawPartRows(3, ref _trianglesAll);
+            else if (item.metric >= 0) DrawCounted(rep.ComponentsOf(m), item.mobile);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
+        }
+
+        static void DrawCounted(List<Component> components, bool mobile)
+        {
+            const int maxLinks = 8;
+            int count = 0;
+            foreach (var component in components)
+            {
+                if (component == null) continue;
+                if (count == 0 && mobile) GUILayout.Label(Loc.T("Current scene objects"), EditorStyles.miniBoldLabel);
+                if (count < maxLinks) StudioGUI.ObjectName(component.name, component.gameObject, EditorStyles.miniLabel);
+                count++;
+            }
+            if (count > maxLinks) GUILayout.Label(Loc.F("+{0} more", count - maxLinks), StudioGUI.Hint);
         }
 
         // Tools beyond the one on the card header: they go in the menu, with the way to add one.
@@ -767,9 +889,7 @@ namespace Avistry.Textures
         {
             if (code == PerfAdvice.Cancelled) return;
             if (!string.IsNullOrEmpty(message)) _host?.NavShell?.Toast(message, added != null ? MessageType.Info : MessageType.Warning);
-            _stale = true;
-            _staleAt = 0;
-            Repaint();
+            RefreshNow();
         }
     }
 }

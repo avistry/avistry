@@ -55,7 +55,7 @@ namespace Avistry.Textures
         static string HealthPlatformWord(bool pc, bool quest) => pc && quest ? "both" : pc ? "pc" : "quest";
 
         // Always with the Android advice, so Quest rows have their text whatever the person's window shows.
-        static PerfReport HealthPerf(Transform root) => PerfMeasure.Measure(root, new PerfSettings(PerfSettings.Saved().swaps, true));
+        static PerfReport HealthPerf(Transform root) => PerfForRead(root, new PerfSettings(PerfSettings.Saved().swaps, true));
 
         static string HealthModuleName(string id)
         {
@@ -250,7 +250,7 @@ namespace Avistry.Textures
 
         static void HealthUploadItems(Transform root, List<HealthItem> list, ref int seq)
         {
-            foreach (var it in UploadCheckView.Check(root))
+            foreach (var it in UploadItems(root))
             {
                 // Checks and Performance rows are already in the list with their own detail.
                 if (it.code.StartsWith("features.", StringComparison.Ordinal) || it.code == "perf.pc" || it.code == "perf.android" || it.code == "perf.quest" || it.code == "perf.quest.tools") continue;
@@ -413,7 +413,7 @@ namespace Avistry.Textures
                     var row = D(("metric", MetricKey(m)), ("label", PerfLimits.Name(m)), ("current", Num(v)), ("limit", Num(limit)),
                         ("must_drop", PerfLimits.IsFlag(m) ? (object)null : Num(Math.Max(0, v - limit))),
                         ("text", PerfLimits.Name(m) + ": " + PerfLimits.Format(m, v) + " → " + PerfLimits.Format(m, limit)), ("how", HealthHow(m)));
-                    string handled = PerfAdvice.HandledBy(rep, m);
+                    string handled = PerfAdvice.HandledBy(rep, m, q);
                     if (handled != null) row["handled_at_upload_by"] = handled;
                     if (m == PerfMetric.TextureMemory)
                     {
@@ -435,8 +435,6 @@ namespace Avistry.Textures
                 ("note", "Every row listed must come down, and none can stand in for another, so this is the smallest set. Avistry only measures these rows and runs what-ifs; it does not change them.")));
         }
 
-        static bool HealthAllowedShader(Shader s) => s != null && s.name.StartsWith("VRChat/Mobile/", StringComparison.Ordinal);
-
         static AgentResult ReadQuestCheck(AgentArgs a)
         {
             if (!RequireAvatar(a.action, out var root, out var fail)) return fail;
@@ -444,14 +442,6 @@ namespace Avistry.Textures
             try { rep = HealthPerf(root); }
             catch (Exception) { return Fail(a.action, AgentResult.Codes.Unsupported, "Performance could not be measured.", "Ask the person to open Performance and look at the Console."); }
 
-            int allowed = 0;
-            var seen = new HashSet<Material>();
-            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
-            {
-                if (r == null || PerfAndroid.IsEditorOnly(r)) continue;
-                foreach (var m in r.sharedMaterials)
-                    if (m != null && m.shader != null && seen.Add(m) && HealthAllowedShader(m.shader)) allowed++;
-            }
             var android = rep.android;
             var groups = android.shaderGroups.Take(MaxHealthNames).Select(g => (object)D(("shader", HealthText(g.shader)), ("materials", g.materials.Count),
                 ("names", g.materials.Where(m => m != null).Take(MaxSharedShown).Select(m => (object)HealthText(m.name)).ToList()))).ToList();
@@ -476,8 +466,9 @@ namespace Avistry.Textures
             bool shadersOk = android.materialsNeedingQuestShader == 0;
             var data = D(("quest_rank", RankWord(rep.mobileWorst)), ("quest_reason", Scrub(PerfLimits.RankReasons(rep, true))),
                 ("ready", shadersOk && within && rep.mobileWorst <= PerfRank.Good),
-                ("shaders", D(("allowed_materials", allowed), ("not_allowed_materials", android.materialsNeedingQuestShader), ("groups", groups),
-                    ("rule", "Materials must use a VRChat/Mobile/* shader; other shaders are replaced by a fallback look."))),
+                ("shaders", D(("allowed_materials", android.allowedMaterials), ("not_allowed_materials", android.materialsNeedingQuestShader), ("groups", groups),
+                    ("rule", PerfAndroid.HasSdkShaderList ? "Materials must use an Android avatar shader allowed by the VRChat SDK."
+                        : "With the SDK unavailable, Avistry checks shader names for the VRChat/Mobile/ prefix."))),
                 ("components_removed_on_quest", removed), ("limits", limits), ("texture_memory_what_if", tex));
             if (rep.coverage.Count > 0) data["not_counted"] = NoteList(rep.coverage);
             return AgentResult.Ok(a.action, data);
@@ -669,7 +660,7 @@ namespace Avistry.Textures
         static AgentResult ReadUploadReady(AgentArgs a)
         {
             if (!RequireAvatar(a.action, out var root, out var fail)) return fail;
-            var items = UploadCheckView.Check(root);
+            var items = UploadItems(root);
             bool androidProject = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android;
 
             string Sev(UploadItem i) =>

@@ -13,7 +13,8 @@ namespace Avistry.Textures
     {
         // (playable layer, layer index) pairs some Layer Control behaviour switches on or off.
         readonly HashSet<long> _controlled = new HashSet<long>();
-        Dictionary<string, List<Transform>> _leaves;
+        Dictionary<string, Transform> _uniqueLeaves;
+        Dictionary<string, string> _suggestedPaths;
 
         static long LayerKeyOf(int playableType, int layer) => ((long)playableType << 32) | (uint)layer;
 
@@ -45,9 +46,9 @@ namespace Avistry.Textures
         // Switches built by another tool at upload or hidden by Avistry are not judged here.
         static bool Judged(Feature f) => !f.hidden && !f.builtAtUpload && f.owner != OwnerKind.System && f.owner != OwnerKind.Component;
 
-        void CheckAnimations()
+        void CheckAnimations(bool hasTwin)
         {
-            CheckMissingParts();
+            CheckMissingParts(hasTwin);
             CheckMissingShapes();
             CheckDeletedShapes();
             CheckMissingInController();
@@ -56,9 +57,8 @@ namespace Avistry.Textures
             CheckDuplicateItems();
         }
 
-        void CheckMissingParts()
+        void CheckMissingParts(bool hasTwin)
         {
-            bool twin = FeatureScanner.FindTwins(_descriptor).Count > 0;
             foreach (var f in _g.features)
             {
                 if (!Judged(f)) continue;
@@ -75,7 +75,7 @@ namespace Avistry.Textures
                     ? Loc.F("'{0}' animates '{1}', which is not on this avatar.", f.label, paths[0])
                     : Loc.F("'{0}' animates {1} parts that are not on this avatar, for example '{2}'.", f.label, paths.Count, paths[0]);
                 // Modular Avatar and VRCFury can add objects at upload, and a twin avatar may have dropped parts on purpose, so there it is a warning.
-                var finding = Add(_g.hasComponents || twin ? FindingSeverity.Warning : FindingSeverity.Problem, "anim.missingpart", text, f);
+                var finding = Add(_g.hasComponents || hasTwin ? FindingSeverity.Warning : FindingSeverity.Problem, "anim.missingpart", text, f);
                 var pairs = new List<KeyValuePair<string, string>>();
                 foreach (var p in paths)
                 {
@@ -246,54 +246,77 @@ namespace Avistry.Textures
         {
             if (path.Length == 0) return null;
             string leaf = LeafOf(path).ToLowerInvariant();
-            if (_leaves == null)
+            if (_suggestedPaths == null)
             {
-                _leaves = new Dictionary<string, List<Transform>>();
+                _suggestedPaths = new Dictionary<string, string>();
+                _uniqueLeaves = new Dictionary<string, Transform>();
                 foreach (var t in _root.GetComponentsInChildren<Transform>(true))
                 {
                     if (t == _root) continue;
                     string key = t.name.ToLowerInvariant();
-                    if (!_leaves.TryGetValue(key, out var list)) _leaves[key] = list = new List<Transform>();
-                    list.Add(t);
+                    // A null entry means the name is shared and cannot identify one target.
+                    _uniqueLeaves[key] = _uniqueLeaves.ContainsKey(key) ? null : t;
                 }
             }
-            if (_leaves.TryGetValue(leaf, out var same)) return same.Count == 1 ? AnimationUtility.CalculateTransformPath(same[0], _root) : null;
-            // The closest unique name within a couple of letters, for a part renamed from "Jacket" to "Jacket_v2" or "Jaket".
-            int limit = Mathf.Clamp(leaf.Length / 4, 1, 3);
-            string best = null;
-            int bestDistance = int.MaxValue;
-            bool tie = false;
-            foreach (var kv in _leaves)
-            {
-                if (kv.Value.Count != 1) continue;
-                int d = Distance(leaf, kv.Key, limit);
-                if (d > limit) continue;
-                if (d < bestDistance) { bestDistance = d; best = kv.Key; tie = false; }
-                else if (d == bestDistance) tie = true;
-            }
-            return best == null || tie ? null : AnimationUtility.CalculateTransformPath(_leaves[best][0], _root);
+            if (_suggestedPaths.TryGetValue(leaf, out var cached)) return cached;
+
+            if (!_uniqueLeaves.TryGetValue(leaf, out var target)) target = FindClosestLeaf(leaf);
+            string suggestion = target != null ? AnimationUtility.CalculateTransformPath(target, _root) : null;
+            _suggestedPaths[leaf] = suggestion;
+            return suggestion;
         }
 
-        // Edit distance, giving up as soon as it is certainly above `limit`.
-        static int Distance(string a, string b, int limit)
+        Transform FindClosestLeaf(string leaf)
         {
-            if (Math.Abs(a.Length - b.Length) > limit) return limit + 1;
-            var prev = new int[b.Length + 1];
-            var cur = new int[b.Length + 1];
-            for (int j = 0; j <= b.Length; j++) prev[j] = j;
+            int bestDistance = Mathf.Clamp(leaf.Length / 4, 1, 3);
+            // A candidate longer than this cannot be close enough. Reuse these rows for all candidates.
+            var previous = new int[leaf.Length + bestDistance + 1];
+            var current = new int[previous.Length];
+            Transform best = null;
+            bool tie = false;
+            foreach (var candidate in _uniqueLeaves)
+            {
+                if (candidate.Value == null) continue;
+                int distance = Distance(leaf, candidate.Key, bestDistance, previous, current);
+                if (distance > bestDistance) continue;
+                if (best == null || distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = candidate.Value;
+                    tie = false;
+                }
+                else tie = true;
+            }
+            return tie ? null : best;
+        }
+
+        // An alignment outside the diagonal band already requires more edits than the limit.
+        static int Distance(string a, string b, int limit, int[] previous, int[] current)
+        {
+            int outside = limit + 1;
+            if (Math.Abs(a.Length - b.Length) > limit) return outside;
+            int firstEnd = Math.Min(b.Length, limit);
+            for (int j = 0; j <= firstEnd; j++) previous[j] = j;
+            if (firstEnd < b.Length) previous[firstEnd + 1] = outside;
+
             for (int i = 1; i <= a.Length; i++)
             {
-                cur[0] = i;
-                int rowMin = cur[0];
-                for (int j = 1; j <= b.Length; j++)
+                int start = Math.Max(1, i - limit);
+                int end = Math.Min(b.Length, i + limit);
+                current[start - 1] = start == 1 ? i : outside;
+                int rowMin = current[start - 1];
+                for (int j = start; j <= end; j++)
                 {
-                    cur[j] = Math.Min(Math.Min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
-                    if (cur[j] < rowMin) rowMin = cur[j];
+                    current[j] = Math.Min(Math.Min(current[j - 1], previous[j]) + 1, previous[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+                    if (current[j] < rowMin) rowMin = current[j];
                 }
-                if (rowMin > limit) return limit + 1;
-                var swap = prev; prev = cur; cur = swap;
+                if (rowMin > limit) return outside;
+                if (end < b.Length) current[end + 1] = outside;
+                var swap = previous;
+                previous = current;
+                current = swap;
             }
-            return prev[b.Length];
+            return previous[b.Length];
         }
     }
 }
